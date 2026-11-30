@@ -18,7 +18,7 @@
   <script src="js/app-config.js?v=20261120orders2"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
 
-  <link rel="stylesheet" href="css/supply-design.css?v=3">
+  <link rel="stylesheet" href="css/supply-design.css?v=4">
 </head>
 
 <body class="page-index ec-site">
@@ -75,6 +75,11 @@
       <a href="tienda.html?q=escoba"><img loading="lazy" src="img/productos/UNI00954.png" alt=""><strong>Escobas</strong><span aria-hidden="true">↗</span></a>
       <a href="tienda.html?q=bolsa"><img loading="lazy" src="img/productos/UNI00218.png" alt=""><strong>Bolsas</strong><span aria-hidden="true">↗</span></a>
     </div>
+  </section>
+
+  <section id="homeBrands" class="container brand-directory" aria-labelledby="brandsTitle" hidden>
+    <h2 id="brandsTitle">Nuestras marcas</h2>
+    <div id="brandLinks" class="brand-links"></div>
   </section>
 
   <!-- CARRUSEL DE PROMOCIONES (ESTILO CATALOGO) -->
@@ -191,6 +196,7 @@
  <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
  <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
+  <script src="js/catalog-brands.js?v=1"></script>
   <script src="js/catalog-store.js?v=20261120promos1"></script>
   <script>
     (() => {
@@ -242,12 +248,16 @@
         const defaultPromoMap = catalogApi.buildDefaultPromoMap(catalogData);
         const configMap = catalogApi.getCatalogConfigMap();
         const items = [];
+        const brands = window.EUREKA_BRANDS;
+        const available = new Set();
 
         Object.entries(catalogData).forEach(([categoryKey, categoryData]) => {
           const sourceItems = categoryData && Array.isArray(categoryData.items) ? categoryData.items : [];
           sourceItems.forEach((item) => {
             const configured = catalogApi.applyConfigToItem(item, configMap, defaultPromoMap);
-            if (!configured || !configured.active || !configured.isPromotion) return;
+            if (!configured || !configured.active) return;
+            available.add(brands.identify(configured));
+            if (!configured.isPromotion) return;
             items.push({
               ...configured,
               categoryKey,
@@ -256,6 +266,13 @@
           });
         });
 
+        const links = document.getElementById("brandLinks");
+        const featured = brands.featured.filter(name => available.has(brands.normalize(name)));
+        links.innerHTML = featured.map(name => {
+          const key = brands.normalize(name);
+          return `<a href="tienda.html?marca=${key}"><img src="img/marcas/${key}.webp" alt="${name}" loading="lazy"></a>`;
+        }).join("");
+        document.getElementById("homeBrands").hidden = featured.length === 0;
         return items
           .sort((a, b) => Number(b.discountPct || 0) - Number(a.discountPct || 0))
           .slice(0, 12);

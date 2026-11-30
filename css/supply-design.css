@@ -256,3 +256,13 @@ html:not(.theme-dark):not(.auth-is-admin) body.ec-site { background: var(--atlas
 /* The home masthead can wrap to two lines on narrow screens. */
 html body.page-index.ec-site { padding-top: 0 !important; }
 .page-index.ec-site .custom-navbar.fixed-top { position: sticky !important; top: 0; }
+.brand-directory { padding-block: 1.5rem 3rem; }
+.brand-directory h2 { color: var(--ec-ink); font-size: clamp(2rem,3vw,3rem); font-weight: 750; letter-spacing: -.045em; margin-bottom: 1.5rem; }
+.brand-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: .5rem; }
+.brand-links a { display: grid; place-items: center; min-height: 5.4rem; padding: .8rem; border: 1px solid var(--ec-line); background: white; border-radius: .5rem; }
+.brand-links a:hover { border-color: var(--ec-accent); }
+.brand-links img { width: 100%; height: 3.35rem; object-fit: contain; }
+.brand-filter { display: flex; align-items: center; gap: .75rem; margin: .75rem 0; }
+.brand-filter label { color: var(--ec-ink); font-weight: 700; }
+.brand-filter select { width: min(18rem,80%); }
+@media(max-width: 575px) { .brand-links { grid-template-columns: repeat(3,minmax(0,1fr)); } }

@@ -18,6 +18,11 @@
     : {};
   const previewStore = window.EUREKA_PREVIEW || null;
   const catalogUrlParams = new URLSearchParams(window.location.search || "");
+  const brands = window.EUREKA_BRANDS;
+  const brandFilter = document.getElementById("brandFilter");
+  const initialBrand = brands.normalize(catalogUrlParams.get("marca"));
+  let currentBrand = brands.labels.has(initialBrand) ? initialBrand : "";
+  let brandOptionsKey = "";
   const requestedParentCategory = String(catalogUrlParams.get("categoria") || "").trim();
   const requestedSubcategory = String(catalogUrlParams.get("subcategoria") || "").trim();
   const requestedPage = Math.max(1, Number.parseInt(String(catalogUrlParams.get("page") || "1"), 10) || 1);
@@ -973,6 +978,8 @@
   function syncCatalogPageUrl() {
     try {
       const url = new URL(window.location.href);
+      if (currentBrand) url.searchParams.set("marca", currentBrand);
+      else url.searchParams.delete("marca");
       const selection = getSelectionUrlParts();
       if (selection.categoria) {
         url.searchParams.set("categoria", selection.categoria);
@@ -1385,7 +1392,7 @@
 
   function buildPromoItems() {
     return getGlobalCatalogItems()
-      .filter((item) => item.isPromotion)
+      .filter((item) => item.isPromotion && (!currentBrand || brands.identify(item) === currentBrand))
       .sort((a, b) => Number(b.discountPct || 0) - Number(a.discountPct || 0))
       .slice(0, 12);
   }
@@ -1613,7 +1620,17 @@
     const sourceItems = isGlobalSearch
       ? getGlobalCatalogItems()
       : categoryItems;
-    const filteredItems = getFilteredItems(sourceItems, currentSearch);
+    const availableBrands = new Set(sourceItems.map(brands.identify).filter(Boolean));
+    if (currentBrand) availableBrands.add(currentBrand);
+    const keys = Array.from(availableBrands).sort((a, b) => a.localeCompare(b, "es"));
+    if (brandFilter && keys.join("|") !== brandOptionsKey) {
+      brandOptionsKey = keys.join("|");
+      brandFilter.replaceChildren(new Option("Todas las marcas", ""),
+        ...keys.map(key => new Option(brands.labels.get(key), key)));
+      brandFilter.value = currentBrand;
+    }
+    const brandedItems = currentBrand ? sourceItems.filter(item => brands.identify(item) === currentBrand) : sourceItems;
+    const filteredItems = getFilteredItems(brandedItems, currentSearch);
     const totalPages = Math.max(1, Math.ceil(filteredItems.length / activePageSize));
     if (!requestedPageApplied && filteredItems.length) {
       currentPage = Math.min(Math.max(1, requestedPage), totalPages);
@@ -1632,6 +1649,8 @@
     titleEl.textContent = isGlobalSearch
       ? "Resultados globales"
       : (isAllProductsCategory ? "Todos los productos" : categoryData.label);
+
+    if (currentBrand) titleEl.textContent += " · " + brands.labels.get(currentBrand);
 
     const selectedParent = allSidebarGroups[0];
     if (requestedParentCategory && selectedParent && storeHeroEl) {
@@ -1681,7 +1700,7 @@
       const categoriesCount = new Set(filteredItems.map((item) => item.categoryKey)).size;
       subtitleEl.textContent = `${filteredItems.length} resultados en ${categoriesCount} categorias - Mostrando ${visibleStart}-${visibleEnd} - Pagina ${currentPage} de ${totalPages}`;
     } else {
-      subtitleEl.textContent = `Mostrando ${visibleStart}-${visibleEnd} de ${categoryItems.length} - Pagina ${currentPage} de ${totalPages}`;
+      subtitleEl.textContent = `Mostrando ${visibleStart}-${visibleEnd} de ${filteredItems.length} - Pagina ${currentPage} de ${totalPages}`;
     }
 
     const resolvedView = getResolvedCatalogView();
@@ -1979,6 +1998,15 @@
     }
   });
 
+  brandFilter.addEventListener("change", () => {
+    currentBrand = brandFilter.value;
+    currentPage = 1;
+    requestedPageApplied = true;
+    syncCatalogPageUrl();
+    renderPromoCarousel();
+    renderCatalog();
+  });
+
   if (catalogSearchInput) {
     catalogSearchInput.addEventListener("input", () => {
       currentSearch = catalogSearchInput.value.trim();
@@ -2068,7 +2096,17 @@
         : (currentCategory === ALL_PRODUCTS_CATEGORY
           ? getGlobalCatalogItems()
           : getConfiguredItemsForSelection(selection));
-      const filteredItems = getFilteredItems(sourceItems, currentSearch);
+      const availableBrands = new Set(sourceItems.map(brands.identify).filter(Boolean));
+    if (currentBrand) availableBrands.add(currentBrand);
+    const keys = Array.from(availableBrands).sort((a, b) => a.localeCompare(b, "es"));
+    if (brandFilter && keys.join("|") !== brandOptionsKey) {
+      brandOptionsKey = keys.join("|");
+      brandFilter.replaceChildren(new Option("Todas las marcas", ""),
+        ...keys.map(key => new Option(brands.labels.get(key), key)));
+      brandFilter.value = currentBrand;
+    }
+    const brandedItems = currentBrand ? sourceItems.filter(item => brands.identify(item) === currentBrand) : sourceItems;
+    const filteredItems = getFilteredItems(brandedItems, currentSearch);
       const totalPages = Math.max(1, Math.ceil(filteredItems.length / getActivePageSize(currentSearch)));
       const nextPage = Number(target.dataset.page);
 
