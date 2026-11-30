@@ -1,0 +1,74 @@
+/* Shared editorial treatment for the storefront and category entrance. */
+.supply-cover {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 5rem;
+  background: #073e35;
+  color: white;
+}
+.supply-copy {
+  align-self: center;
+  padding: clamp(3rem, 6vw, 7rem) clamp(1.5rem, 5vw, 6rem);
+}
+.supply-copy h1, .page-tienda .store-hero-title {
+  font-size: clamp(2.65rem, 5.1vw, 5.6rem);
+  font-weight: 750;
+  letter-spacing: -.055em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.supply-copy h1 span { color: #c8eb93; }
+.supply-copy p { font-size: 1.1rem; max-width: 36ch; margin: 1.6rem 0 2rem; }
+.supply-photo { width: 100%; height: 100%; min-height: 24rem; object-fit: cover; object-position: 70% center; }
+.supply-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2rem;
+  padding: .95rem 1.4rem;
+  border-radius: .6rem;
+  background: #d9f7ad;
+  color: #093d32;
+  font-weight: 700;
+  text-decoration: none;
+}
+.supply-button:hover { color: #073e35; background: white; }
+.supply-categories { padding-block: clamp(2.5rem, 5vw, 5rem) 1rem; }
+.supply-categories h2 { font-weight: 750; letter-spacing: -.045em; margin-bottom: 1.5rem; font-size: clamp(2rem, 3vw, 3rem); }
+.supply-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.supply-grid a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .75rem;
+  padding: clamp(.75rem, 1.5vw, 1.4rem);
+  background: #fff;
+  color: #173e35;
+  border: 1px solid #cbdad3;
+  border-radius: 1rem;
+  text-decoration: none;
+}
+.supply-grid img { grid-column: 1 / -1; width: 100%; height: clamp(7rem, 11vw, 11rem); object-fit: contain; }
+.supply-grid a:focus-visible, .supply-button:focus-visible { outline: 3px solid #138363; outline-offset: 4px; }
+.page-tienda .store-hero .store-hero-card { background: #073e35; color: white; border-radius: 1rem; padding: clamp(2rem, 4vw, 4rem); }
+.page-tienda .store-hero-card .store-hero-title { color: #ecffd8; }
+.page-tienda .store-hero-card .store-hero-text { color: white; max-width: 50ch; }
+@media (max-width: 767px) {
+  .supply-cover { grid-template-columns: 1fr; }
+  .supply-copy { padding: 3.5rem 1.25rem 2.5rem; }
+  .supply-photo { min-height: 0; height: clamp(11rem, 45vw, 19rem); }
+  .supply-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .supply-copy { animation: supply-appear .45s ease-out both; }
+  .supply-grid a { transition: transform .2s ease, border-color .2s ease; }
+  @media (hover: hover) {
+    .supply-grid a:hover { transform: translateY(-4px); border-color: #348469; }
+  }
+  @supports (animation-timeline: view()) {
+    .supply-grid a { animation: supply-appear linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+  }
+}
+@keyframes supply-appear {
+  from { opacity: .65; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
