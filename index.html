@@ -17,6 +17,7 @@
   <script src="js/runtime-config.js?v=20261120orders2"></script>
   <script src="js/app-config.js?v=20261120orders2"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
+  <link rel="stylesheet" href="css/supply-design.css?v=1">
 </head>
 
 <body class="page-index">
@@ -58,24 +59,21 @@
   </nav>
 
   <!-- HERO -->
-  <section id="hero-principal" class="hero">
-    <div class="container text-white">
-      <div class="hero-content">
-        <h1 class="display-4 fw-bold mb-3">
-          Soluciones Profesionales en Limpieza
-        </h1>
-        <p class="lead mb-4">
-          Productos industriales y domésticos de alta calidad para empresas y hogares.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-          <a href="tienda.html" class="btn btn-success btn-lg fw-semibold rounded-pill px-4">
-            Ver Catalogo
-          </a>
-          <a href="#blog-limpieza" class="btn btn-outline-light btn-lg fw-semibold rounded-pill px-4">
-            Leer Blog
-          </a>
-        </div>
-      </div>
+  <section id="hero-principal" class="supply-cover">
+    <div class="supply-copy">
+      <h1>Limpieza profesional<span> para tu empresa.</span></h1>
+      <p>Encuentra suministros para edificios, hoteles y oficinas. Elige tus productos y arma tu proforma en línea.</p>
+      <a class="supply-button" href="tienda.html">Explorar catálogo <span aria-hidden="true">↗</span></a>
+    </div>
+    <img class="supply-photo" src="img/home/hero-home-cleaning-custom.png" alt="" fetchpriority="high">
+  </section>
+  <section class="container supply-categories" aria-labelledby="supply-title">
+    <h2 id="supply-title">Compra por categoría</h2>
+    <div class="supply-grid">
+      <a href="tienda.html?q=papel%20higienico"><img loading="lazy" src="https://raw.githubusercontent.com/sevenxfake-cmyk/Inventario_Hugo-demo-vercel/main/assets/products/UNI01613-891df2d27ba7.png" alt=""><strong>Papel higiénico</strong><span aria-hidden="true">↗</span></a>
+      <a href="tienda.html?q=dispensador"><img loading="lazy" src="https://raw.githubusercontent.com/sevenxfake-cmyk/Inventario_Hugo-demo-vercel/main/assets/products/UNI00934-1366dee133cb.png" alt=""><strong>Dispensadores</strong><span aria-hidden="true">↗</span></a>
+      <a href="tienda.html?q=escoba"><img loading="lazy" src="https://raw.githubusercontent.com/sevenxfake-cmyk/Inventario_Hugo-demo-vercel/main/assets/products/UNI00953-f5b6d749e5d4.png" alt=""><strong>Escobas</strong><span aria-hidden="true">↗</span></a>
+      <a href="tienda.html?q=bolsa"><img loading="lazy" src="img/productos/UNI00218.png" alt=""><strong>Bolsas</strong><span aria-hidden="true">↗</span></a>
     </div>
   </section>
 
@@ -87,7 +85,7 @@
           <div>
             <span class="promo-kicker">PROMOCIONES DESTACADAS</span>
             <h2 class="promo-title mb-1">Productos en promoción</h2>
-            <p class="promo-subtitle mb-0">Al iniciar el catalogo veras primero ofertas destacadas.</p>
+            <p class="promo-subtitle mb-0">Consulta los descuentos disponibles para tu pedido.</p>
           </div>
           <span id="promoCountBadgeHome" class="promo-count-badge">0 items</span>
         </div>
@@ -111,36 +109,6 @@
     </div>
   </section>
 
-  <section class="featured-sellers py-5">
-    <div class="container">
-      <div class="featured-sellers-shell">
-        <div class="featured-sellers-head">
-          <div>
-            <span class="featured-sellers-kicker">TOP VENTAS · DEMO</span>
-            <h2 class="fw-bold mb-1">9 productos más vendidos (demo)</h2>
-            <p class="featured-sellers-subtitle mb-0">Selección aleatoria de demostración, no basada en ventas reales. Cambia al recargar la página.</p>
-          </div>
-          <span id="featuredSellersBadge" class="featured-sellers-badge">0 productos</span>
-        </div>
-
-        <div class="featured-sellers-frame">
-          <div id="featuredSellersCarousel" class="carousel slide featured-sellers-carousel" data-bs-pause="hover">
-            <div id="featuredSellersIndicators" class="carousel-indicators featured-sellers-indicators"></div>
-            <div id="featuredSellersInner" class="carousel-inner"></div>
-
-            <button class="carousel-control-prev" type="button" data-bs-target="#featuredSellersCarousel"
-              data-bs-slide="prev" aria-label="Producto anterior">
-              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#featuredSellersCarousel"
-              data-bs-slide="next" aria-label="Producto siguiente">
-              <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- NUEVO PRODUCTO -->
   <section class="new-product py-5">
@@ -262,7 +230,6 @@
   </footer>
 
   <script src="js/catalog-store.js?v=20261120promos1"></script>
-  <script src="js/catalog-top-sellers.js?v=20261120demo1"></script>
   <script>
     (() => {
       const promoCountBadge = document.getElementById("promoCountBadgeHome");
@@ -271,27 +238,14 @@
       const promoCarouselEl = document.getElementById("homePromoCarousel");
       const promoPrevControl = promoCarouselEl ? promoCarouselEl.querySelector(".carousel-control-prev") : null;
       const promoNextControl = promoCarouselEl ? promoCarouselEl.querySelector(".carousel-control-next") : null;
-      const featuredSellersBadge = document.getElementById("featuredSellersBadge");
-      const featuredSellersIndicators = document.getElementById("featuredSellersIndicators");
-      const featuredSellersInner = document.getElementById("featuredSellersInner");
-      const featuredSellersCarouselEl = document.getElementById("featuredSellersCarousel");
-      const featuredSellersPrev = featuredSellersCarouselEl ? featuredSellersCarouselEl.querySelector(".carousel-control-prev") : null;
-      const featuredSellersNext = featuredSellersCarouselEl ? featuredSellersCarouselEl.querySelector(".carousel-control-next") : null;
       const mobilePromoMedia = window.matchMedia("(max-width: 767.98px)");
       let homePromoItemsPerSlide = mobilePromoMedia.matches ? 1 : 3;
-      let featuredItemsPerSlide = mobilePromoMedia.matches ? 1 : 3;
       const catalogApi = window.EUREKA_CATALOG;
-      const topSellerPicker = window.EUREKA_TOP_SELLERS;
       if (!promoCountBadge || !promoIndicators || !promoInner || !catalogApi) return;
 
       function togglePromoControls(show) {
         if (promoPrevControl) promoPrevControl.classList.toggle("d-none", !show);
         if (promoNextControl) promoNextControl.classList.toggle("d-none", !show);
-      }
-
-      function toggleFeaturedControls(show) {
-        if (featuredSellersPrev) featuredSellersPrev.classList.toggle("d-none", !show);
-        if (featuredSellersNext) featuredSellersNext.classList.toggle("d-none", !show);
       }
 
       function chunkItems(items, chunkSize) {
@@ -312,16 +266,6 @@
         carousel.pause();
       }
 
-      function syncFeaturedSellersCarousel() {
-        if (!featuredSellersCarouselEl || !window.bootstrap || !window.bootstrap.Carousel) return;
-        const carousel = window.bootstrap.Carousel.getOrCreateInstance(featuredSellersCarouselEl, {
-          interval: false,
-          touch: true,
-          wrap: true
-        });
-        carousel.pause();
-      }
-
       function escapeHtml(value) {
         return String(value || "")
           .replace(/&/g, "&amp;")
@@ -329,40 +273,6 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
-      }
-
-      function formatMoney(value) {
-        return Number(value || 0).toFixed(2);
-      }
-
-      function buildFeaturedFallbackImage(item) {
-        const safeName = escapeHtml(String(item && item.name ? item.name : "Producto").slice(0, 34));
-        const safeCategory = escapeHtml(String(item && item.categoryLabel ? item.categoryLabel : "Catalogo"));
-        const svg = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="800" height="620" viewBox="0 0 800 620">
-            <defs>
-              <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
-                <stop offset="0%" stop-color="#f2fbf5"/>
-                <stop offset="100%" stop-color="#dff1e8"/>
-              </linearGradient>
-            </defs>
-            <rect width="800" height="620" rx="32" fill="url(#g)"/>
-            <rect x="40" y="40" width="720" height="540" rx="28" fill="#fbfffd" stroke="#d2e7da" stroke-width="4"/>
-            <circle cx="196" cy="180" r="66" fill="#d9efe1"/>
-            <rect x="290" y="138" width="286" height="32" rx="16" fill="#d9efe1"/>
-            <rect x="290" y="190" width="228" height="24" rx="12" fill="#e6f6ee"/>
-            <rect x="118" y="326" width="564" height="96" rx="28" fill="#1f8d63"/>
-            <text x="400" y="384" text-anchor="middle" font-size="34" font-family="Montserrat, Arial, sans-serif" font-weight="800" fill="#ffffff">${safeCategory}</text>
-            <text x="400" y="488" text-anchor="middle" font-size="28" font-family="Montserrat, Arial, sans-serif" font-weight="700" fill="#204234">${safeName}</text>
-          </svg>
-        `.trim();
-        return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-      }
-
-      function renderFeaturedImage(item) {
-        const src = String(item && item.image ? item.image : "").trim() || buildFeaturedFallbackImage(item);
-        const alt = escapeHtml(item && item.name ? item.name : "Producto destacado");
-        return `<img src="${escapeHtml(src)}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`;
       }
 
       function getPromoItems() {
@@ -387,35 +297,6 @@
         return items
           .sort((a, b) => Number(b.discountPct || 0) - Number(a.discountPct || 0))
           .slice(0, 12);
-      }
-
-      function getTopSellers() {
-        const catalogData = catalogApi.getCatalogData();
-        const defaultPromoMap = catalogApi.buildDefaultPromoMap(catalogData);
-        const configMap = catalogApi.getCatalogConfigMap();
-        const catalogByCode = new Map();
-
-        Object.entries(catalogData).forEach(([categoryKey, categoryData]) => {
-          const sourceItems = categoryData && Array.isArray(categoryData.items) ? categoryData.items : [];
-          sourceItems.forEach((item) => {
-            const configured = catalogApi.applyConfigToItem(item, configMap, defaultPromoMap);
-            if (!configured || !configured.active) return;
-            catalogByCode.set(String(configured.code || "").trim(), {
-              ...configured,
-              categoryKey,
-              categoryLabel: categoryData.label
-            });
-          });
-        });
-
-        const selectedCodes = topSellerPicker && typeof topSellerPicker.pick === "function"
-          ? topSellerPicker.pick(Array.from(catalogByCode.values()), 9)
-          : [];
-
-        return selectedCodes
-          .map((code) => catalogByCode.get(String(code || "").trim()))
-          .filter(Boolean)
-          .slice(0, 9);
       }
 
       function renderHomePromos() {
@@ -480,65 +361,6 @@
         syncHomePromoCarousel();
       }
 
-      function renderFeaturedSellers() {
-        if (!featuredSellersBadge || !featuredSellersIndicators || !featuredSellersInner) return;
-        const items = getTopSellers();
-        featuredSellersBadge.textContent = `${items.length} productos`;
-
-        if (!items.length) {
-          featuredSellersIndicators.innerHTML = "";
-          featuredSellersInner.innerHTML = `
-            <div class="carousel-item active">
-              <div class="text-center text-muted py-4">No hay productos destacados disponibles por ahora.</div>
-            </div>
-          `;
-          toggleFeaturedControls(false);
-          return;
-        }
-
-        const slides = chunkItems(items, featuredItemsPerSlide);
-        toggleFeaturedControls(slides.length > 1);
-
-        featuredSellersIndicators.innerHTML = slides.map((_, index) => `
-          <button
-            type="button"
-            data-bs-target="#featuredSellersCarousel"
-            data-bs-slide-to="${index}"
-            class="${index === 0 ? "active" : ""}"
-            ${index === 0 ? 'aria-current="true"' : ""}
-            aria-label="Producto destacado ${index + 1}"
-          ></button>
-        `).join("");
-
-        featuredSellersInner.innerHTML = slides.map((slideItems, slideIndex) => `
-          <div class="carousel-item ${slideIndex === 0 ? "active" : ""}">
-            <div class="row g-3">
-              ${slideItems.map((item) => `
-                <div class="col-md-4">
-                  <article class="featured-seller-card h-100">
-                    <div class="featured-seller-thumb">
-                      ${renderFeaturedImage(item)}
-                    </div>
-                    <div class="featured-seller-body">
-                      <div class="featured-seller-meta">
-                        <span class="featured-seller-category">${escapeHtml(item.categoryLabel)}</span>
-                        <span class="featured-seller-rank">Popular · demo</span>
-                      </div>
-                      <h3 class="featured-seller-name">${escapeHtml(item.name)}</h3>
-                      <p class="featured-seller-code">${escapeHtml(item.code)}</p>
-                      <p class="featured-seller-price">S/. ${formatMoney(item.price)}</p>
-                    </div>
-                    <a href="tienda.html?q=${encodeURIComponent(item.code)}" class="btn btn-success btn-sm w-100 rounded-pill">Ver producto</a>
-                  </article>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-        `).join("");
-
-        syncFeaturedSellersCarousel();
-      }
-
       window.addEventListener("storage", (event) => {
         if (
           event.key !== catalogApi.CATALOG_EDITOR_KEY
@@ -546,35 +368,28 @@
           && event.key !== catalogApi.CATALOG_SYNC_KEY
         ) return;
         renderHomePromos();
-        renderFeaturedSellers();
       });
 
       window.addEventListener("catalog:changed", () => {
         renderHomePromos();
-        renderFeaturedSellers();
       });
 
       window.addEventListener("resize", () => {
         const nextItemsPerSlide = mobilePromoMedia.matches ? 1 : 3;
-        if (nextItemsPerSlide === homePromoItemsPerSlide && nextItemsPerSlide === featuredItemsPerSlide) return;
+        if (nextItemsPerSlide === homePromoItemsPerSlide) return;
         homePromoItemsPerSlide = nextItemsPerSlide;
-        featuredItemsPerSlide = nextItemsPerSlide;
         renderHomePromos();
-        renderFeaturedSellers();
       });
 
       window.addEventListener("load", () => {
         syncHomePromoCarousel();
-        syncFeaturedSellersCarousel();
       });
 
       renderHomePromos();
-      renderFeaturedSellers();
       catalogApi.refreshBackendCatalog(true)
         .then((updated) => {
           if (!updated) return;
           renderHomePromos();
-          renderFeaturedSellers();
         })
         .catch(() => null)
         .finally(() => {
