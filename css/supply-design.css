@@ -72,3 +72,91 @@
   from { opacity: .65; translate: 0 8px; }
   to { opacity: 1; translate: 0 0; }
 }
+
+/* Shared colors and surfaces for the catalog, account and ordering flow. */
+.ec-site {
+  --ec-paper: #f4f6f1;
+  --ec-surface: #fff;
+  --ec-line: #d1dcd5;
+  --ec-ink: #153c32;
+  --ec-accent: #176b50;
+  --ec-focus: #007c70;
+  --ec-shadow: 0 6px 22px rgba(12, 55, 41, .06);
+}
+:is(.theme-dark, .auth-is-admin) .ec-site {
+  --ec-paper: #101b1b;
+  --ec-surface: #1c2b2b;
+  --ec-line: #3d5350;
+  --ec-ink: #e8f6ec;
+  --ec-accent: #a7e2bd;
+  --ec-focus: #b8ec91;
+  --ec-shadow: none;
+}
+html body.ec-site { background: var(--ec-paper); }
+.ec-site :is(h1, h2, h3) { text-wrap: balance; letter-spacing: -.035em; }
+.ec-site :is(.footer, .custom-navbar.navbar) { background: #073e35 !important; }
+.ec-site .footer .footer-bottom { border-top: 1px solid #447067; }
+.ec-site :is(.form-control, .form-select) { border-radius: .65rem; min-height: 2.75rem; }
+.ec-site :is(.form-control, .form-select):focus-visible,
+.ec-site :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--ec-focus) !important;
+  outline-offset: 2px;
+}
+.ec-site .custom-navbar :focus-visible { outline-color: #c8eb93 !important; }
+.ec-site .btn-success, .ec-site .btn-brand {
+  --bs-btn-bg: #126448;
+  --bs-btn-border-color: #126448;
+  --bs-btn-hover-bg: #0c4b38;
+  --bs-btn-hover-border-color: #0c4b38;
+}
+html body.ec-site :is(.info-card, .blog-card, .form-card, .contact-card, .visit-card, .auth-card, .proforma-card, .editor-main-shell, .product-box, .promo-card) {
+  background: var(--ec-surface) !important;
+  border: 1px solid var(--ec-line) !important;
+  border-radius: 1rem !important;
+  box-shadow: var(--ec-shadow) !important;
+}
+.ec-site .supply-grid a { background: var(--ec-surface); color: var(--ec-ink); border-color: var(--ec-line); }
+.ec-site .supply-grid img { background: white; border-radius: .5rem; }
+.ec-site .supply-categories h2 { color: var(--ec-ink); }
+.ec-site .about-hero { --ec-photo: url("../img/home/hero-about-cleaning.jpg"); }
+.ec-site .contact-hero { --ec-photo: url("../img/home/hero-contact-cleaning.jpg"); }
+.ec-site :is(.about-hero, .contact-hero) {
+  background: linear-gradient(90deg, #073e35 8%, rgba(7,62,53,.94) 42%, rgba(7,62,53,.38)), var(--ec-photo) center / cover;
+  text-align: left;
+}
+.ec-site :is(.about-hero, .contact-hero) h1 {
+  max-width: 19ch; font-size: clamp(2.4rem, 4.8vw, 5rem); line-height: 1.03;
+}
+.ec-site :is(.about-hero, .contact-hero) .lead { max-width: 56ch; margin-inline: 0; }
+.ec-site .auth-layout {
+  width: min(100%, 58rem); display: grid; grid-template-columns: .85fr 1.15fr;
+  background: var(--ec-surface); border-radius: 1.3rem; overflow: hidden; box-shadow: var(--ec-shadow);
+}
+.ec-site .auth-photo { background: #073e35 url("../img/home/hero-home-cleaning-custom.png") 65% center / cover; }
+html body.ec-site .auth-layout .auth-card {
+  padding: clamp(1.5rem, 3vw, 3rem); max-width: none; border: 0 !important; border-radius: 0 !important;
+}
+.ec-site .auth-title { font-size: clamp(1.9rem, 3vw, 2.7rem); }
+.ec-site .proforma-head, .ec-site .editor-head {
+  padding: clamp(1rem, 2.2vw, 2rem);
+  border-inline-start: .35rem solid var(--ec-accent); color: var(--ec-ink);
+}
+.ec-site .proforma-head h1, .ec-site .editor-head h1 { font-size: clamp(1.9rem, 3.5vw, 3rem); }
+.ec-site :is(.proforma-summary, .product-price-wrap, .editor-add-summary-price) { font-variant-numeric: tabular-nums; }
+.ec-site .proforma-card, .ec-site .form-card { padding: clamp(1rem, 2vw, 2rem); }
+.ec-site .proforma-send-actions .btn { min-height: 2.75rem; align-content: center; }
+.ec-site .product-box .product-price-wrap { margin-block: .55rem; }
+@media (min-width: 992px) {
+  .ec-site .proforma-send-actions { position: sticky; top: 8rem; }
+}
+@media (max-width: 767px) {
+  .ec-site .auth-layout { grid-template-columns: 1fr; }
+  .ec-site .auth-photo { height: 6rem; background-position: center 45%; }
+  .ec-site :is(.form-control, .form-select) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ec-site :is(.about-hero, .contact-hero) .container,
+  .ec-site :is(.auth-layout, .proforma-head, .editor-head, .store-hero-card) {
+    animation: supply-appear .32s ease-out both;
+  }
+}
