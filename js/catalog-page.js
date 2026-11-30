@@ -208,7 +208,7 @@
 
     if (catalogMobileFilterChipBtn) {
       catalogMobileFilterChipBtn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
-      catalogMobileFilterChipBtn.setAttribute("aria-label", shouldOpen ? "Cerrar categorias" : "Abrir categorias");
+      catalogMobileFilterChipBtn.setAttribute("aria-label", shouldOpen ? "Cerrar filtros" : "Abrir filtros");
     }
 
     if (catalogMobileBackdrop) {
@@ -2000,6 +2000,7 @@
 
   brandFilter.addEventListener("change", () => {
     currentBrand = brandFilter.value;
+    if (isCatalogDrawerViewport()) closeMobileCatalogDrawer();
     currentPage = 1;
     requestedPageApplied = true;
     syncCatalogPageUrl();

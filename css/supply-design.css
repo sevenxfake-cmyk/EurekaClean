@@ -266,3 +266,14 @@ html body.page-index.ec-site { padding-top: 0 !important; }
 .brand-filter label { color: var(--ec-ink); font-weight: 700; }
 .brand-filter select { width: min(18rem,80%); }
 @media(max-width: 575px) { .brand-links { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+
+.brand-directory { scroll-margin-top: 9rem; padding-top: clamp(2rem,4vw,4rem); }
+.brand-head, .brand-controls { display: flex; align-items: center; gap: .5rem; }
+.brand-head { justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; }
+.brand-head h2 { margin: 0; }
+.brand-controls button { min-width: 2.65rem; min-height: 2.65rem; background: var(--ec-surface); color: var(--ec-ink); border: 1px solid var(--ec-line); border-radius: 2rem; padding-inline: .75rem; }
+.brand-directory .brand-links { display: flex; gap: .65rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: .25rem .2rem .65rem; scrollbar-width: thin; }
+.brand-links a { flex: 0 0 clamp(8rem,14vw,12rem); scroll-snap-align: start; text-decoration: none; color: #183d32; }
+.brand-links strong { font-size: 1.2rem; text-align: center; }
+.ec-site .catalog-sidebar .brand-filter { display: grid; gap: .35rem; padding-bottom: 1rem; margin: .6rem 0 1rem; border-bottom: 1px solid var(--ec-line); }
+.ec-site .catalog-sidebar .brand-filter select { width: 100%; }

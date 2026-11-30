@@ -12,7 +12,7 @@
   <script src="js/runtime-config.js?v=20261120orders2"></script>
   <script src="js/app-config.js?v=20261120orders2"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
-  <link rel="stylesheet" href="css/supply-design.css?v=4">
+  <link rel="stylesheet" href="css/supply-design.css?v=5">
 </head>
 <body class="page-tienda ec-site">
   <nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
@@ -84,10 +84,6 @@
         >
         <button id="catalogSearchClearBtn" type="button" class="btn btn-outline-secondary btn-sm">Limpiar</button>
       </div>
-      <div class="brand-filter">
-        <label for="brandFilter">Marca</label>
-        <select id="brandFilter" class="form-select"><option value="">Todas las marcas</option></select>
-      </div>
       <div class="catalog-search-meta">
         <span id="catalogSearchHint" class="catalog-search-hint">Busca por nombre, SKU, categoria o subcategoria.</span>
         <strong id="catalogSearchStats" class="catalog-search-stats">0 productos visibles</strong>
@@ -101,10 +97,10 @@
         class="catalog-mobile-filter-chip"
         aria-expanded="false"
         aria-controls="catalogSidebarDrawer"
-        aria-label="Abrir categorias"
+        aria-label="Abrir filtros"
       >
         <span class="catalog-mobile-filter-icon" aria-hidden="true">&#9776;</span>
-        <span>Categorias</span>
+        <span>Filtros</span>
       </button>
       <div class="catalog-mobile-toolbar-copy">
         <span id="catalogMobileActiveLabel" class="catalog-mobile-active-label">Todos los productos</span>
@@ -122,7 +118,7 @@
         aria-label="Mostrar categorias"
       >
         <span class="catalog-mobile-arrow" aria-hidden="true">&#10095;</span>
-        <span class="catalog-mobile-callout">PRESIONE AQUI PARA VER NUESTRO CATALOGO</span>
+        <span class="catalog-mobile-callout">Ver filtros y categorías</span>
       </button>
     </div>
     <div id="catalogMobileBackdrop" class="catalog-mobile-backdrop" aria-hidden="true"></div>
@@ -163,7 +159,7 @@
               <span class="catalog-mobile-grabber" aria-hidden="true"></span>
               <div class="catalog-mobile-apphead-top">
                 <span class="catalog-mobile-app-kicker">MENU CATALOGO</span>
-                <button id="catalogMobileCloseBtn" type="button" class="catalog-mobile-close-btn" aria-label="Cerrar categorias">
+                <button id="catalogMobileCloseBtn" type="button" class="catalog-mobile-close-btn" aria-label="Cerrar filtros">
                   <span class="catalog-mobile-close-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
                       <path d="M6 6l12 12"></path>
@@ -177,12 +173,16 @@
                 <span class="catalog-mobile-avatar">E</span>
                 <div>
                   <strong>EUREKACLEAN</strong>
-                  <p>Categorias y subcategorias</p>
+                  <p>Marcas y categorías</p>
                 </div>
               </div>
             </div>
             <div class="catalog-mobile-drawer-head">
               <p class="mb-0">Explora nuestro catalogo</p>
+            </div>
+            <div class="brand-filter">
+              <label for="brandFilter">Marca</label>
+              <select id="brandFilter" class="form-select"><option value="">Todas las marcas</option></select>
             </div>
             <button id="catalogAllProductsBtn" type="button" class="btn btn-outline-secondary w-100 catalog-btn" data-category="all-products">
               Todos los productos
@@ -309,7 +309,7 @@
   <script src="js/catalog-brands.js?v=1"></script>
   <script src="js/catalog-store.js?v=20261120orders2"></script>
   <script src="js/catalog-market-priority.js?v=20260604scan2"></script>
-  <script src="js/catalog-page.js?v=20261130marcas"></script>
+  <script src="js/catalog-page.js?v=20261130filtros"></script>
   <script src="js/auth-ui.js?v=20261120orders2"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>
