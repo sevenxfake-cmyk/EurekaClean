@@ -14,9 +14,10 @@
   <script src="js/runtime-config.js?v=20261120orders2"></script>
   <script src="js/app-config.js?v=20261120orders2"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
+  <link rel="stylesheet" href="css/supply-design.css?v=3">
 </head>
 
-<body class="page-contacto">
+<body class="page-contacto ec-site">
   <nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
     <div class="container nav-shell">
       <a class="navbar-brand fw-bold text-white d-inline-flex align-items-center gap-2" href="index.html">
@@ -26,11 +27,11 @@
 
       <button class="navbar-toggler nav-menu-pill" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
         <span class="nav-menu-icon" aria-hidden="true">&#9776;</span>
-        <span>Menu</span>
+        <span>Menú</span>
       </button>
 
       <form class="nav-search" action="tienda.html" method="get" role="search">
-        <input name="q" type="search" placeholder="Busca productos, marcas y mas..." aria-label="Buscar productos">
+        <input name="q" type="search" placeholder="Buscar productos y marcas" aria-label="Buscar productos">
         <button type="submit" aria-label="Buscar">&#128269;</button>
       </form>
 
@@ -46,24 +47,16 @@
           <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
           <li class="nav-item"><a class="nav-link" href="acerca.html">Acerca</a></li>
           <li class="nav-item"><a class="nav-link active" href="contacto.html">Contacto</a></li>
-          <li class="nav-item"><a class="nav-link" href="tienda.html">Catalogo</a></li>
+          <li class="nav-item"><a class="nav-link" href="tienda.html">Catálogo</a></li>
           <li class="nav-item" data-admin-only><a class="nav-link nav-editor-link" href="editor.html">Editor</a></li>
         </ul>
       </div>
     </div>
   </nav>
 
-  <section class="contact-hero">
-    <div class="container">
-      <h1 class="display-5 mb-3">Canales directos de atención</h1>
-      <p class="lead mb-0">
-        Si necesitas una cotización o recomendación técnica, escríbenos por WhatsApp o usa el formulario.
-        Nuestro equipo responde en horario laboral y prioriza consultas comerciales.
-      </p>
-    </div>
-  </section>
+  <header class="atlas-spread"><div><h1>Hablemos de tu pedido.</h1><p>Escríbenos para cotizar materiales, consultar disponibilidad o coordinar una entrega.</p></div><img src="img/home/hero-contact-cleaning.jpg" alt="Escoba de uso profesional"></header>
 
-  <section class="py-4">
+  <section class="py-4 atlas-contact">
     <div class="container">
       <div class="row g-4">
         <div class="col-lg-5">
@@ -113,15 +106,15 @@
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="name">Nombre</label>
-                  <input id="name" type="text" class="form-control" placeholder="Tu nombre" required>
+                  <input id="name" autocomplete="name" type="text" class="form-control" placeholder="Tu nombre" required>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="phone">Teléfono</label>
-                  <input id="phone" type="tel" class="form-control" placeholder="999 000 111" required>
+                  <input id="phone" autocomplete="tel" type="tel" class="form-control" placeholder="999 000 111" required>
                 </div>
                 <div class="col-12">
                   <label class="form-label fw-semibold" for="email">Correo</label>
-                  <input id="email" type="email" class="form-control" placeholder="nombre@correo.com" required>
+                  <input id="email" autocomplete="email" type="email" class="form-control" placeholder="nombre@correo.com" required>
                 </div>
                 <div class="col-12">
                   <label class="form-label fw-semibold" for="subject">Asunto</label>  <input id="subject" type="text" class="form-control" placeholder="Ejemplo : Cotización para oficina" required>
@@ -179,19 +172,9 @@
     </div>
   </section>
 
-  <footer class="footer py-4">
-    <div class="container text-center">
-      <img src="img/logo.png" alt="Logo EUREKACLEAN" style="height:48px;width:auto;" class="mb-2">
-      <h5 class="fw-bold">EUREKACLEAN</h5>
-      <p class="mb-2">Tu aliado en limpieza profesional.</p>
-      <div class="mb-2">
-        <a href="acerca.html" class="me-3">Nosotros</a>
-        <a href="contacto.html" class="me-3">Contacto</a>
-        <a href="tienda.html">Catalogo</a>
-      </div>
-      <small>&copy; 2026 EUREKACLEAN - Todos los derechos reservados.</small>
-    </div>
-  </footer>
+  <footer class="atlas-footer"><div class="atlas-footer-inner"><a class="atlas-wordmark" href="index.html">Eureka<span>Clean</span></a>
+ <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
+ <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
   <a class="wa-float" href="https://wa.me/51981292376?text=Hola%20EUREKACLEAN,%20quiero%20asesor%C3%ADa%20de%20productos." target="_blank" rel="noopener" aria-label="Abrir chat de WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
 
@@ -253,6 +236,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>
 </html>
+
 
 
 
