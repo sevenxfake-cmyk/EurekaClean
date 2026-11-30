@@ -18,7 +18,7 @@
   <script src="js/app-config.js?v=20261120orders2"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
 
-  <link rel="stylesheet" href="css/supply-design.css?v=2">
+  <link rel="stylesheet" href="css/supply-design.css?v=3">
 </head>
 
 <body class="page-index ec-site">
@@ -60,20 +60,19 @@
   </nav>
 
   <!-- HERO -->
-  <section id="hero-principal" class="supply-cover">
-    <div class="supply-copy">
-      <h1>Limpieza profesional<span> para tu empresa.</span></h1>
-      <p>Encuentra suministros para edificios, hoteles y oficinas. Elige tus productos y arma tu proforma en línea.</p>
-      <a class="supply-button" href="tienda.html">Explorar catálogo <span aria-hidden="true">↗</span></a>
-    </div>
-    <img class="supply-photo" src="img/home/hero-home-cleaning-custom.png" alt="" fetchpriority="high">
-  </section>
+  <header class="atlas-front" id="hero-principal">
+    <div class="atlas-lead"><h1>Limpieza<br>en <em>serio.</em></h1>
+      <p>Suministros profesionales para edificios, hoteles y empresas.</p>
+      <form class="atlas-search" action="tienda.html" role="search"><input type="search" name="q" placeholder="¿Qué producto necesitas?" aria-label="Buscar un producto"><button>Buscar <span aria-hidden="true">↗</span></button></form>
+      <a class="atlas-link" href="tienda.html">Ver todo el catálogo ↗</a>
+    </div><div class="atlas-photo"><img src="img/banner-cleaning-bucket.jpg" alt="Balde y útiles de limpieza para pisos" fetchpriority="high"></div>
+  </header>
   <section class="container supply-categories" aria-labelledby="supply-title">
-    <h2 id="supply-title">Compra por categoría</h2>
+    <h2 id="supply-title">Explora por familia</h2>
     <div class="supply-grid">
-      <a href="tienda.html?q=papel%20higienico"><img loading="lazy" src="https://raw.githubusercontent.com/sevenxfake-cmyk/Inventario_Hugo-demo-vercel/main/assets/products/UNI01613-891df2d27ba7.png" alt=""><strong>Papel higiénico</strong><span aria-hidden="true">↗</span></a>
-      <a href="tienda.html?q=dispensador"><img loading="lazy" src="https://raw.githubusercontent.com/sevenxfake-cmyk/Inventario_Hugo-demo-vercel/main/assets/products/UNI00934-1366dee133cb.png" alt=""><strong>Dispensadores</strong><span aria-hidden="true">↗</span></a>
-      <a href="tienda.html?q=escoba"><img loading="lazy" src="https://raw.githubusercontent.com/sevenxfake-cmyk/Inventario_Hugo-demo-vercel/main/assets/products/UNI00953-f5b6d749e5d4.png" alt=""><strong>Escobas</strong><span aria-hidden="true">↗</span></a>
+      <a href="tienda.html?q=guante"><img loading="lazy" src="img/productos/UNI01061.png" alt=""><strong>Guantes</strong><span aria-hidden="true">↗</span></a>
+      <a href="tienda.html?q=dispensador"><img loading="lazy" src="img/productos/UNI00911.png" alt=""><strong>Dispensadores</strong><span aria-hidden="true">↗</span></a>
+      <a href="tienda.html?q=escoba"><img loading="lazy" src="img/productos/UNI00954.png" alt=""><strong>Escobas</strong><span aria-hidden="true">↗</span></a>
       <a href="tienda.html?q=bolsa"><img loading="lazy" src="img/productos/UNI00218.png" alt=""><strong>Bolsas</strong><span aria-hidden="true">↗</span></a>
     </div>
   </section>
@@ -188,47 +187,9 @@
   </section>
 
   <!-- FOOTER -->
-  <footer class="footer text-white pt-5">
-    <div class="container">
-      <div class="row">
-
-        <div class="col-md-3 mb-4">
-          <img src="img/logo.png" alt="Logo EUREKACLEAN" style="height:50px;width:auto;" class="mb-2">
-          <h5>EUREKACLEAN</h5>
-          <p>Especialistas en productos de limpieza profesional e industrial.</p>
-        </div>
-
-        <div class="col-md-3 mb-4">
-          <h5>Empresa</h5>
-          <ul class="list-unstyled">
-            <li><a href="acerca.html">Nosotros</a></li>
-            <li><a href="acerca.html">Misión y Visión</a></li>
-            <li><a href="acerca.html">Política de calidad</a></li>
-          </ul>
-        </div>
-
-        <div class="col-md-3 mb-4">
-          <h5>Contacto</h5>
-          <p>Email : eurekaclean@gmail.com</p>
-          <p>Tel : +51 981 292 376</p>
-          <p>Lima, Perú</p>
-        </div>
-
-        <div class="col-md-3 mb-4">
-          <h5>Explorar</h5>
-          <ul class="list-unstyled">
-            <li><a href="tienda.html">Ver Catalogo</a></li>
-            <li><a href="contacto.html">Contáctanos</a></li>
-          </ul>
-        </div>
-
-      </div>
-    </div>
-
-    <div class="footer-bottom text-center text-white">
-      &copy; 2026 EUREKACLEAN - Todos los derechos reservados
-    </div>
-  </footer>
+  <footer class="atlas-footer"><div class="atlas-footer-inner"><a class="atlas-wordmark" href="index.html">Eureka<span>Clean</span></a>
+ <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
+ <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
   <script src="js/catalog-store.js?v=20261120promos1"></script>
   <script>
@@ -405,6 +366,7 @@
 </body>
 
 </html>
+
 
 
 
