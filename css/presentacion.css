@@ -115,3 +115,32 @@ html.theme-dark :is(.ec-shipping,.ec-service) { --panel:#20372d; --rule:#637f6d;
 .ec-service > div { padding:clamp(1.25rem,3vw,3rem); }
 .ec-service dt { margin-top:.85rem; border-top:1px solid var(--rule); padding-top:.65rem; }
 @media(max-width:760px) { .ec-shipping-options,.ec-service { grid-template-columns:1fr; } }
+
+.company-opening,.company-purpose { width:min(94%,90rem); margin-inline:auto; }
+.company-opening { margin-top:clamp(.75rem,2vw,2rem); overflow:hidden; border-radius:1rem; background:#173e32; color:#f8f8ec; }
+.company-portrait { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); align-items:center; }
+.company-copy { padding:clamp(1.5rem,4vw,4.4rem); }
+.ec-company .company-copy h1 { color:#fffbed; font-size:clamp(3rem,5.5vw,6rem); line-height:1; }
+.company-copy h1 em { display:block; color:#c9e99e; }
+.ec-company .company-copy p { max-width:41ch; margin:1.3rem 0; color:#edf4e9; }
+.company-actions { display:flex; align-items:center; gap:1.2rem; flex-wrap:wrap; }
+.ec-company .company-actions .ec-button { background:#d8edba; color:#16382b; }
+.company-gallery { padding:clamp(.8rem,1.5vw,1.5rem); }
+.company-gallery > img { display:block; width:100%; height:auto; object-fit:contain; border-radius:.65rem .65rem 0 0; }
+.company-gallery nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:#f5f6ee; border-radius:0 0 .65rem .65rem; overflow:hidden; }
+.company-gallery nav a,html.theme-dark body .ec-public .company-gallery nav a:not(.btn):not(.nav-link) { display:flex; align-items:center; justify-content:center; gap:.5rem; min-height:3.5rem; text-decoration:none; font-weight:650; font-size:.92rem; color:#183e30; border-right:1px solid #cbd6ca; }
+.company-gallery nav a:hover { background:#d6eac3; }
+.company-gallery nav img { width:2.3rem; height:2.3rem; object-fit:contain; }
+.company-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:#213f34; border-top:1px solid #547061; }
+.company-facts > div { display:grid; align-content:start; gap:.25rem; padding:clamp(.85rem,2vw,1.75rem); border-inline-end:1px solid #547061; }
+.company-facts strong { color:#e1efbf; font:500 clamp(1.85rem,3.2vw,3rem)/1 Georgia,serif; }
+.company-facts span { color:#f4f6ed; font-size:.94rem; }
+.company-purpose { display:grid; grid-template-columns:1fr 1fr; gap:2rem; padding-block:clamp(1.8rem,3.5vw,3.5rem); }
+.company-purpose article { border-inline-start:3px solid #85a66a; padding-inline-start:1.1rem; }
+.ec-company .company-purpose h2 { font-size:clamp(1.7rem,2.5vw,2.6rem); margin-bottom:.55rem; }
+@media(max-width:740px) {
+  .company-portrait,.company-purpose { grid-template-columns:1fr; }
+  .company-purpose { gap:1.25rem; }
+  .company-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .company-gallery nav a { flex-direction:column; gap:.15rem; padding:.45rem .1rem; font-size:.8rem; }
+}
