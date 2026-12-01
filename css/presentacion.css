@@ -15,10 +15,9 @@ body.ec-site:has(.ec-public) .custom-navbar.fixed-top { position:sticky!importan
 .ec-cover { display:grid; grid-template-columns:1fr 1.1fr; background:var(--mint); min-height:clamp(28rem,65vh,48rem); }
 .ec-cover-type,.ec-feature>div,.ec-map>div { padding:clamp(2rem,6vw,7rem); align-self:center; }
 .ec-cover-type p,.ec-desk header p,.ec-invite p,.ec-feature p { max-width:32rem; margin:1.3rem 0 1.7rem; }
-.ec-cover figure,.ec-panorama { overflow:hidden; }
-.ec-cover img,.ec-feature>img,.ec-panorama img,.ec-desk header img { width:100%; height:100%; object-fit:cover; display:block; }
-.ec-cover figure { position:relative; min-height:20rem; }
-.ec-cover img { position:absolute; inset:0; }
+.ec-cover figure { display:grid; align-items:center; background:var(--paper); }
+.ec-cover img,.ec-feature>img,.ec-panorama img,.ec-desk header img,.ec-service img { display:block; width:100%; height:auto; object-fit:contain; align-self:center; }
+
 .ec-family,.ec-deals,.ec-columns,.ec-intro { padding-block:clamp(3.2rem,7vw,7rem); }
 .ec-title { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:2rem; }
 .ec-public a:not(.ec-button) { color:inherit; text-underline-offset:.3em; }
@@ -36,7 +35,7 @@ body.ec-site:has(.ec-public) .custom-navbar.fixed-top { position:sticky!importan
 #brandLinks img { max-width:100%; max-height:3rem; }
 .ec-deals .promo-card { border:1px solid #d4dace; border-radius:0; box-shadow:none; }
 .ec-feature,.ec-map,.ec-intro,.ec-columns,.ec-desk { display:grid; grid-template-columns:1fr 1fr; }
-.ec-feature>img { min-height:20rem; max-height:34rem; }
+.ec-feature>img { max-height:34rem; }
 .ec-feature .ec-button,.ec-map .ec-button { background:var(--mint); color:var(--ink); }
 .ec-columns,.ec-intro { gap:clamp(2rem,7vw,8rem); }
 .ec-public details { border-block-start:1px solid #aabbb0; padding:1.2rem 0; }
@@ -44,14 +43,15 @@ body.ec-site:has(.ec-public) .custom-navbar.fixed-top { position:sticky!importan
 .ec-public summary { font-weight:650; cursor:pointer; }
 .ec-public details p,.ec-columns h3:not(:first-child) { margin-top:1rem; }
 .ec-intro { align-items:end; }
-.ec-panorama { height:clamp(16rem,33vw,32rem); }
+.ec-panorama { width:min(88%,82rem); margin-inline:auto; }
+.ec-panorama img { max-height:32rem; width:auto; max-width:100%; margin-inline:auto; }
 .ec-process ol { padding-left:1.5rem; margin-top:2rem; }
 .ec-process li { padding:.85rem .4rem; border-top:1px solid #677d70; }
 .ec-invite { background:var(--mint); color:var(--ink); text-align:center; padding:clamp(3rem,7vw,7rem) 1rem; }
 .ec-invite p { margin-inline:auto; }
 .ec-invite .ec-button { margin-right:1rem; }
 .ec-desk { background:#e7ecdb; padding:clamp(2rem,5vw,6rem) 6%; gap:6%; align-items:start; }
-.ec-desk header img { height:clamp(13rem,22vw,23rem); border-radius:0 4rem 0 0; }
+.ec-desk header img { max-width:32rem; }
 .ec-paper { background:white; padding:clamp(1.35rem,3vw,3.5rem); }
 .ec-paper h2 { font-size:clamp(2rem,3vw,3rem); }
 .ec-paper p,.ec-paper button { margin-block:1rem; }
@@ -80,7 +80,7 @@ body.ec-site:has(.ec-public) .custom-navbar.fixed-top { position:sticky!importan
  .ec-enter .ec-products a:nth-child(4) { animation-delay:.21s; }
  details[open] p { animation:ec-title-in .3s ease-out; }
  @keyframes ec-title-in { from { opacity:0; transform:translateY(1.1rem); } }
- @keyframes ec-photo-in { from { clip-path:inset(0 0 9% 0); transform:scale(1.035); } }
+ @keyframes ec-photo-in { from { opacity:0; } }
 }
 @media(prefers-reduced-motion:reduce) { .ec-public * { transition:none!important; } }
 
@@ -111,7 +111,7 @@ html.theme-dark :is(.ec-shipping,.ec-service) { --panel:#20372d; --rule:#637f6d;
 .ec-shipping-options article h3 { font-size:clamp(1.24rem,1.7vw,1.7rem); margin:.6rem 0 .8rem; }
 .ec-shipping-options article > p:last-child,.ec-service dd { font-size:1rem; line-height:1.55; }
 .ec-service { display:grid; grid-template-columns:minmax(0,.85fr) 1.15fr; align-items:stretch; margin-block:1rem clamp(2rem,4vw,4rem); background:var(--panel); border-radius:.65rem; overflow:hidden; }
-.ec-service img { width:100%; height:100%; min-height:17rem; object-fit:cover; }
+
 .ec-service > div { padding:clamp(1.25rem,3vw,3rem); }
 .ec-service dt { margin-top:.85rem; border-top:1px solid var(--rule); padding-top:.65rem; }
-@media(max-width:760px) { .ec-shipping-options,.ec-service { grid-template-columns:1fr; } .ec-service img { height:13rem; min-height:0; } }
+@media(max-width:760px) { .ec-shipping-options,.ec-service { grid-template-columns:1fr; } }
