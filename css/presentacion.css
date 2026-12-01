@@ -99,3 +99,19 @@ html.theme-dark .ec-paper .form-control { color:#eff6f2; background:#101f19; bor
 html.theme-dark .ec-paper .form-control::placeholder { color:#afc2b5; }
 html.theme-dark .ec-public :is(details,.ec-directory dt,.ec-products span) { border-color:#7c9385; }
 html.theme-dark .ec-public .form-control:focus { outline:2px solid #b6e39b; outline-offset:2px; }
+
+.ec-shipping, .ec-service { --panel:#eaf0e2; --rule:#a3b6a6; }
+html.theme-dark :is(.ec-shipping,.ec-service) { --panel:#20372d; --rule:#637f6d; }
+.ec-shipping { padding-block:clamp(2rem,4vw,4rem) 1.6rem; }
+.ec-company :is(.ec-shipping,.ec-service) h2 { font-size:clamp(2rem,3.3vw,3.5rem); margin-bottom:.8rem; }
+.ec-shipping > p { max-width:65ch; }
+.ec-shipping-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-top:1.4rem; }
+.ec-shipping-options article { padding:clamp(1rem,2vw,1.8rem); background:var(--panel); border-top:3px solid var(--rule); border-radius:0 0 .55rem .55rem; }
+.ec-shipping-options article > p:first-child { font-weight:650; font-size:.93rem; }
+.ec-shipping-options article h3 { font-size:clamp(1.24rem,1.7vw,1.7rem); margin:.6rem 0 .8rem; }
+.ec-shipping-options article > p:last-child,.ec-service dd { font-size:1rem; line-height:1.55; }
+.ec-service { display:grid; grid-template-columns:minmax(0,.85fr) 1.15fr; align-items:stretch; margin-block:1rem clamp(2rem,4vw,4rem); background:var(--panel); border-radius:.65rem; overflow:hidden; }
+.ec-service img { width:100%; height:100%; min-height:17rem; object-fit:cover; }
+.ec-service > div { padding:clamp(1.25rem,3vw,3rem); }
+.ec-service dt { margin-top:.85rem; border-top:1px solid var(--rule); padding-top:.65rem; }
+@media(max-width:760px) { .ec-shipping-options,.ec-service { grid-template-columns:1fr; } .ec-service img { height:13rem; min-height:0; } }
