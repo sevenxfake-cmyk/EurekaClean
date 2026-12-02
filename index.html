@@ -93,7 +93,7 @@
  <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
  <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
-  <script src="js/catalog-brands.js?v=1"></script>
+  <script src="js/catalog-brands.js?v=logos2"></script>
   <script src="js/catalog-store.js?v=20261120promos1"></script>
   <script>
     (() => {
@@ -169,9 +169,7 @@
         if (links.dataset.brands !== signature) {
           links.dataset.brands = signature;
           links.innerHTML = entries.map(([key, name]) => {
-            const face = brands.featured.includes(name)
-              ? `<img src="img/marcas/${key}.webp" alt="${name}" loading="lazy">`
-              : `<strong>${name}</strong>`;
+            const face = `<img src="${brands.logoUrl(key)}" alt="${name}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
             return `<a href="tienda.html?marca=${encodeURIComponent(key)}">${face}</a>`;
           }).join("");
         }
