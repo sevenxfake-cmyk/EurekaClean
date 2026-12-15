@@ -13,8 +13,8 @@
   <script src="js/app-config.js?v=ec1214"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
-  <link rel="stylesheet" href="css/shop.css?v=2">
-  <link rel="stylesheet" href="css/inventory.css?v=2">
+  <link rel="stylesheet" href="css/shop.css?v=3">
+  <link rel="stylesheet" href="css/inventory.css?v=3">
 </head>
 <body class="page-editor ec-site">
   <script src="js/shop-icons.js"></script>
@@ -148,7 +148,7 @@
               <div>
                 <p class="editor-add-kicker mb-1">IMPORTACIÓN</p>
                 <h2 class="h5 mb-1">Actualizar inventario desde Excel</h2>
-                <p class="editor-help-note mt-2 mb-0">Inserta un Excel (.xlsx/.xls) con columnas tipo: SKU EUREKA, PRODUCTO, UM, ESTADO, CATEGORIA, SUBCATEGORIA y P VENTA. PROMO e IMAGEN siguen siendo opcionales.</p>
+                <p class="editor-help-note mt-2 mb-0">Carga un archivo .xlsx o .xls con las columnas SKU EUREKA, PRODUCTO, UM, ESTADO, CATEGORIA, SUBCATEGORIA y P VENTA. PROMO e IMAGEN son opcionales.</p>
               </div>
             </div>
 
@@ -228,18 +228,18 @@
     <div class="editor-confirm-backdrop" data-confirm-close></div>
     <section class="editor-confirm-card" role="dialog" aria-modal="true" aria-labelledby="editorConfirmTitle">
       <p id="editorConfirmStepLabel" class="editor-confirm-kicker">PASO 1 DE 2</p>
-      <h2 id="editorConfirmTitle" class="h5 mb-2">Confirmar accion</h2>
+      <h2 id="editorConfirmTitle" class="h5 mb-2">Confirmar acción</h2>
       <p id="editorConfirmMessage" class="editor-confirm-message mb-3"></p>
 
       <div id="editorConfirmStepOne" class="editor-confirm-step">
-        <p class="mb-0 small text-muted">Revisa la accion y continua al paso final.</p>
+        <p class="mb-0 small text-muted">Revisa la acción y continúa al paso final.</p>
       </div>
 
       <div id="editorConfirmStepTwo" class="editor-confirm-step d-none">
-        <label for="editorConfirmKeywordInput" class="form-label small fw-semibold mb-1">Confirmacion final</label>
-        <p class="small mb-2">Escribe <strong id="editorConfirmKeywordView">GUARDAR</strong> para completar la accion.</p>
+        <label for="editorConfirmKeywordInput" class="form-label small fw-semibold mb-1">Confirmación final</label>
+        <p class="small mb-2">Escribe <strong id="editorConfirmKeywordView">GUARDAR</strong> para completar la acción.</p>
         <input id="editorConfirmKeywordInput" type="text" class="form-control form-control-sm" autocomplete="off">
-        <p id="editorConfirmError" class="editor-confirm-error d-none mt-2 mb-0">Texto de confirmacion incorrecto.</p>
+        <p id="editorConfirmError" class="editor-confirm-error d-none mt-2 mb-0">Texto de confirmación incorrecto.</p>
       </div>
 
       <div class="editor-confirm-actions mt-3">

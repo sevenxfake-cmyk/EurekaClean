@@ -1184,7 +1184,7 @@
             </div>
             <div class="proforma-drawer-side">
               <strong>${formatMoneyLabel(itemTotal)}</strong>
-              <button type="button" class="proforma-drawer-remove" data-drawer-action="remove" data-id="${itemId}" aria-label="Eliminar ${escapeHtml(item.name)}">&#128465;</button>
+              <button type="button" class="proforma-drawer-remove" data-drawer-action="remove" data-id="${itemId}" aria-label="Eliminar ${escapeHtml(item.name)}"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
             </div>
           </article>
         `;

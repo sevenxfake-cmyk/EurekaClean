@@ -105,7 +105,13 @@ html .ec-site :is(.btn-outline-dark,.btn-outline-secondary,.btn-outline-light,.b
 html body.ec-site .proforma-shell,html body.ec-site .proforma-head,html body.ec-site .atlas-document{background:none!important;color:var(--ink)!important;box-shadow:none!important;border:0!important;padding:0!important}
 html body.ec-site .proforma-section .container{max-width:1500px;padding-inline:var(--gutter)}
 html body.ec-site .atlas-document{align-items:center}
-html body.ec-site .atlas-rail a{color:var(--green)!important}
+html body.ec-site :is(.atlas-rail,.atlas-account) a{color:var(--green)!important;background:var(--surface)!important;padding:11px 16px;border-radius:12px;border:1px solid var(--line);font-weight:620;font-size:14px;text-decoration:none}
+html body.ec-site :is(.atlas-rail,.atlas-account) a:hover{background:var(--soft)!important}
+html body.ec-site .atlas-document .proforma-head h1{font:750 clamp(28px,3vw,48px)/1.1 system-ui;letter-spacing:-.05em}
+html body.ec-site .atlas-document .atlas-rail{padding:0}
+html body.ec-site .proforma-card .qty-btn{min-width:36px;min-height:36px}
+html body.ec-site .proforma-card .form-select{padding-right:26px}
+@media(max-width:920px){html body.ec-site .atlas-document{grid-template-columns:1fr;gap:12px}}
 html body.ec-site .proforma-card :is(.proforma-summary,.proforma-item){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important;border-radius:14px;padding:16px}
 html body.ec-site .proforma-item{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}
 .proforma-item>div{grid-column:2;min-width:0;flex-wrap:wrap}
@@ -116,7 +122,7 @@ html body.ec-site .proforma-card .qty-btn{background:var(--surface)!important;bo
 html body.ec-site .atlas-footer{background:#072f29!important;padding:42px var(--gutter);color:white}
 .ec-site .atlas-footer-inner{max-width:unset;align-items:center}
 .ec-site .atlas-wordmark{font:750 clamp(28px,3vw,46px)/1 system-ui;letter-spacing:-.055em;color:white}
-.ec-site .atlas-wordmark span{font-style:normal;color:var(--lime)}
+.ec-site .atlas-footer .atlas-wordmark span{font:inherit;color:var(--lime)}
 @media(max-width:1080px){
  .shopbar .cart-label,.shopbar .bar-catalog{display:none}
  .shopbar .nav-cart-link{padding:0;width:44px}

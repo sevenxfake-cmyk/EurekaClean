@@ -189,7 +189,7 @@
     }
 
     function formatMoney(value) {
-      return `S/. ${Number(value || 0).toFixed(2)}`;
+      return `S/ ${Number(value || 0).toFixed(2)}`;
     }
 
     function sanitizeLabel(text) {

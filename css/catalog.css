@@ -77,6 +77,7 @@ html body.page-tienda #proformaDrawer :is(h2,h3,span,strong,small,.proforma-draw
 #proformaDrawer .proforma-drawer-secondary{background:var(--soft)!important;color:var(--green)!important;box-shadow:none}
 #proformaDrawer .proforma-drawer-primary,#productPreviewAddBtn,html .ec-site .promo-card .add-proforma-btn{background:var(--action)!important;color:white!important;box-shadow:none}
 #proformaDrawer :is(.proforma-drawer-secondary,.proforma-drawer-primary){border-radius:12px}
+html body.page-tienda #proformaDrawer .proforma-drawer-remove{color:#ac3925!important;background:#fff0e9!important;border:none!important;display:grid;place-items:center}
 #productPreviewModal .product-preview-media{overflow:hidden}
 #productPreviewModal #productPreviewCategory{color:var(--green)!important;background:var(--soft)!important}
 #productPreviewModal .product-preview-stock{background:var(--soft)!important;color:var(--green)!important}

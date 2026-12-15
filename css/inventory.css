@@ -63,6 +63,18 @@ html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56p
 #editorPagination{flex-wrap:wrap;gap:5px}
 #editorPanel :is(.editor-add-panel,.editor-excel-panel,.editor-add-summary,.editor-add-side,.editor-excel-dropzone),html body.page-editor :is(.editor-confirm-card,.editor-product-preview-modal .modal-content){background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:16px!important}
 #editorPanel :is(h2,label,.editor-help-note,.editor-excel-drop-title,.editor-add-summary-price,.editor-add-summary-label,.editor-add-kicker,.editor-excel-drop-subtitle),#editorProductPreviewModal :is(h3,label,p,.product-preview-price),#editorConfirmModal :is(h2,p,label){color:var(--ink)!important}
+#editorPanel #editorAddPanel,#editorPanel #importar{padding:clamp(14px,1.6vw,28px);margin:0!important}
+#editorPanel :is(.editor-add-head,.editor-excel-head){margin-bottom:18px}
+#editorPanel :is(.editor-add-main,.editor-add-summary,.editor-image-preview-box,.editor-excel-dropzone){background:var(--paper)!important;border-color:var(--line)!important;box-shadow:none!important}
+#editorPanel :is(.editor-add-main,.editor-add-side,.editor-add-layout){min-width:0}
+#editorPanel :is(.editor-image-empty,.editor-excel-drop-icon),#editorPanel .editor-image-preview-box.is-broken::before,#editorPanel #editorExcelFileName{color:var(--sub)!important}
+#editorPanel .editor-promo-status{color:var(--green)!important;background:var(--soft)!important;border:1px solid var(--line)!important}
+#editorPanel :is(.editor-add-kicker,.editor-excel-drop-icon){color:var(--green)!important}
+#editorPanel .editor-excel-dropzone{padding:32px 12px;border:2px dashed var(--line)!important}
+#editorPanel .editor-excel-dropzone:is(:hover,:focus-within,.is-dragover){border-color:var(--green)!important;background:var(--soft)!important}
+#editorPanel :is(.editor-add-actions,.editor-excel-actions) .btn,#editorConfirmModal .btn{min-height:42px;border-radius:10px;font-weight:600}
+#editorPanel .editor-add-actions .btn{width:100%}
+#editorConfirmModal #editorConfirmError{color:#b12b26!important;background:#fff1ec;padding:8px;border-radius:8px}
 #excelMeter{display:block;width:100%;height:14px;accent-color:var(--action);margin-top:14px}
 #editorProductPreviewModal #editorProductPreviewCategory{color:var(--green)!important;background:var(--soft)!important}
 #editorProductPreviewModal #editorProductPreviewState{color:var(--ink)!important;background:var(--paper)!important}
