@@ -11,8 +11,9 @@ html .ec-site [hidden] {display:none!important}
 .shopbar a,.shopbar button,.shop-primary,.tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;color:inherit;border:none;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;padding:0;transition:color .18s,background .18s,transform .18s}
 .shopbar a:hover,.shopbar button:hover{color:var(--green)}
 .shopbar .shop-logo,.shopbar .shop-logo:hover{font-size:clamp(22px,2vw,32px);letter-spacing:-.065em;font-weight:800;line-height:1;color:var(--ink);gap:6px}
-.shop-logo .ico{width:1.28em;height:1.28em;stroke-width:2.1}
-.shop-logo b,.shop-logo .ico,.bar-catalog .ico{color:var(--green)}
+.shopbar .shop-logo img{display:block;flex:none;width:auto;height:clamp(38px,1.75em,48px);object-fit:contain}
+html.theme-dark .shop-logo img{filter:drop-shadow(0 0 1px #fff9)}
+.shop-logo b,.bar-catalog .ico{color:var(--green)}
 .shop-logo b{font-weight:570}
 .shopbar .shop-search {position:relative;display:flex;align-items:center;gap:2px;flex:1;min-width:0;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:14px;background:var(--paper);transition:border-color .2s,box-shadow .2s}
 .shopbar .shop-search:focus-within{border-color:var(--green);box-shadow:0 0 0 3px var(--soft)}
@@ -133,7 +134,7 @@ html body.ec-site .atlas-footer{background:#072f29!important;padding:42px var(--
 @media(max-width:760px){
  :root{--gutter:14px}
  .bar-inner{gap:6px;flex-wrap:wrap;padding:10px 0}
- .shopbar .shop-logo{margin-right:auto;font-size:22px}
+ .shopbar .shop-logo{margin-right:auto;font-size:clamp(18px,5.8vw,22px)}
  .shopbar .shop-search{flex:0 0 100%;order:10;height:42px}
  .shopbar #menu{top:55px}
  html .shopbar :is(.auth-user-pill,.auth-logout-btn,.nav-account-link,#menuButton),.shopbar .nav-cart-link{height:38px!important;min-height:38px;width:38px!important}

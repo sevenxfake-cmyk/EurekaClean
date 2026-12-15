@@ -31,21 +31,22 @@
 .discount-label,.detail-icon{position:absolute;top:6px;left:6px;color:#9d3516;background:#ffeadb;font-weight:760;font-size:13px;border-radius:8px;padding:5px 9px}
 .detail-icon{left:auto;right:6px;color:#005e46;background:#e3f7ed;border-radius:50%;padding:8px;opacity:0;transform:translateY(6px);transition:transform .23s,opacity .23s}
 .photo-open:focus-visible .detail-icon{opacity:1;transform:none}
-.item-copy{flex:1;min-width:0}
+/* El nombre completo determina la altura de cada fila, incluidas las tallas y presentaciones. */
+.item-copy{flex:1 0 auto;min-width:0}
 .item-copy small{display:block;color:var(--green);font-weight:720;font-size:10.5px;text-transform:uppercase;letter-spacing:.065em;margin-bottom:6px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.shop-item .item-copy h2{font-size:clamp(14px,1.05vw,19px);font-weight:650;line-height:1.4;color:var(--ink);margin:0;letter-spacing:-.015em;text-wrap:pretty;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.item-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
-.item-price strong{font-size:clamp(21px,1.6vw,30px);font-weight:760;line-height:1.15;letter-spacing:-.04em}
+.shop-item .item-copy h2{font-size:clamp(14px,1.05vw,16px);font-weight:650;line-height:1.4;color:var(--ink);margin:0;letter-spacing:-.015em;text-wrap:pretty;overflow-wrap:anywhere}
+.item-price{display:flex;flex:none;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.item-price strong{white-space:nowrap;font-size:clamp(21px,1.6vw,26px);font-weight:760;line-height:1.15;letter-spacing:-.04em}
 .item-price del{font-size:13px;color:var(--sub)}
-#catalogGrid .add-proforma-actions{display:flex;align-items:center;gap:8px;flex-flow:row nowrap;width:100%;padding:0;margin:0;height:auto}
+#catalogGrid .add-proforma-actions{display:flex;align-items:center;gap:8px;flex-flow:row wrap;width:100%;padding:0;margin:0;height:auto}
 #catalogGrid .add-qty-picker{display:flex;flex:0 0 auto;gap:0;align-items:center;justify-content:space-around;min-width:0;width:auto;height:40px;border-radius:11px;padding:0;background:var(--paper)!important;border:1px solid var(--line)!important;box-shadow:none}
 #catalogGrid .add-qty-btn,#catalogGrid .add-qty-value{display:grid;place-items:center;min-width:18px;width:auto;height:auto;font-size:14px;font-weight:650;background:none!important;box-shadow:none;border:0;color:var(--ink)!important;padding:0}
-#catalogGrid .add-qty-btn{width:clamp(25px,2.1vw,38px);min-width:0;height:36px;font-size:18px;font-weight:500}
-#catalogGrid .add-proforma-btn,#catalogGrid .edit-link{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:40px;padding:6px 8px;width:auto;border-radius:11px;border:none;background:var(--action)!important;color:#fff!important;font-weight:660;font-size:14px;box-shadow:none;transition:filter .2s,transform .2s}
+#catalogGrid .add-qty-btn{width:clamp(25px,2.1vw,32px);min-width:0;height:36px;font-size:18px;font-weight:500}
+#catalogGrid .add-proforma-btn,#catalogGrid .edit-link{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:4px;min-width:max-content;min-height:40px;padding:6px 8px;width:auto;border-radius:11px;border:none;background:var(--action)!important;color:#fff!important;font-weight:660;font-size:14px;box-shadow:none;transition:filter .2s,transform .2s}
 #catalogGrid .add-proforma-btn .ico{width:16px;height:16px}
 #catalogGrid .edit-link{flex-grow:0}
 #catalogGrid.catalog-grid-list{grid-template-columns:1fr;gap:10px}
-.catalog-grid-list .shop-item{display:grid;grid-template-columns:106px 1fr minmax(125px,16%) minmax(200px,22%);align-items:center;gap:20px}
+.catalog-grid-list .shop-item{display:grid;grid-template-columns:106px minmax(0,1fr) minmax(125px,16%) minmax(200px,22%);align-items:center;gap:20px}
 .catalog-grid-list .photo-open{height:90px}
 .catalog-grid-list .item-copy h2{font-size:16px}
 .catalog-grid-list .discount-label{font-size:11px;padding:2px 4px}
@@ -128,7 +129,7 @@ html .expanded-store{--gutter:12px}
  #catalogGrid .add-proforma-actions{flex-wrap:wrap;gap:6px}
  #catalogGrid .add-qty-picker{height:36px}
  #catalogGrid .add-qty-btn{width:32px}
- #catalogGrid .add-proforma-btn{min-width:86px;font-size:13px;min-height:38px}
+ #catalogGrid .add-proforma-btn{min-width:max-content;font-size:13px;min-height:38px}
  #catalogPagination{gap:3px}
  #catalogPagination .page-link{min-width:32px;height:36px;padding:4px}
  #mobileProformaBar:not(.d-none){display:flex!important;position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom));z-index:1031;justify-content:space-between;align-items:center;padding:12px 18px;border-radius:14px;background:var(--action);color:#fff}

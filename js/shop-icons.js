@@ -1,6 +1,5 @@
 // Local SVG sprite. No external font or icon requests.
 document.body.insertAdjacentHTML("afterbegin", '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>\
-<symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2C10 6 4 10 4 15a8 8 0 0 0 16 0c0-1.4-.5-2.9-1.4-4.5 M8 15c0 2 1.4 3.5 3.5 4 M18 1l1.3 3.7L23 6l-3.7 1.3L18 11l-1.3-3.7L13 6l3.7-1.3Z"/></symbol>\
 <symbol id="i-user" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0"/></symbol>\
 <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></symbol>\
 <symbol id="i-search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></symbol>\
