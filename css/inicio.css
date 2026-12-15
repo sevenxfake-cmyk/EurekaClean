@@ -1,0 +1,170 @@
+/* Portada */
+.page-index .ec-public{--section-space:clamp(32px,3.2vw,68px);--tile-gap:clamp(12px,1.12vw,26px)}
+.page-index .welcome{min-height:clamp(382px,33vw,640px)}
+.page-index .welcome-copy{padding-block:clamp(34px,3.3vw,68px)}
+.welcome .zone{padding:7px 13px;border-radius:30px;border:1px solid #cdf9df44;background:#bdeccd12;line-height:1.3}
+.welcome .zone .ico{width:18px;height:18px}
+.page-index .welcome-links{gap:12px;flex-wrap:wrap}
+.page-index .welcome-links a{min-height:50px;border-radius:13px;padding:13px 21px}
+.welcome-links .see-deals{border:1px solid #ffffff60;background:#ffffff09}
+.welcome-links .see-deals:hover{background:#ffffff18}
+.page-index .ec-title{gap:14px;margin-bottom:clamp(18px,1.65vw,32px)}
+.page-index .ec-title .all-link,#allBrands{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.page-index .ec-title .all-link{color:var(--green)!important}
+.all-link .ico,.family-go .ico,.offer-action .ico{width:18px;height:18px;transition:transform .22s}
+.all-link:hover .ico,.home-offer:hover .ico{transform:translateX(3px)}
+/* Las fotos comparten un único archivo. El ligero recorte evita líneas entre celdas. */
+.departments,.home-discounts{padding-block:var(--section-space)}
+.family-grid{display:grid;gap:var(--tile-gap);grid-template-columns:repeat(6,minmax(0,1fr))}
+.family-tile,.home-offer{display:grid;text-decoration:none;background:var(--surface);border-radius:clamp(16px,1.4vw,26px);overflow:hidden;box-shadow:0 3px 9px #12452b07,0 0 0 1px #31544610;transition:box-shadow .25s,transform .3s}
+.family-tile{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:center;column-gap:4px;--pad:clamp(12px,1vw,22px)}
+.family-picture{grid-column:1/-1;display:block;aspect-ratio:1;overflow:hidden;position:relative;background:var(--soft)}
+.family-picture:before{content:"";position:absolute;inset:-1.2%;background:url("../img/home/categorias.webp") var(--x,0%) var(--y,0%)/300% 200% no-repeat;transition:transform .55s cubic-bezier(.2,.7,.24,1)}
+.family-tile:nth-child(3n+2){--x:50%}
+.family-tile:nth-child(3n){--x:100%}
+.family-tile:nth-child(n+4){--y:100%}
+.family-label{display:grid;gap:4px;padding:var(--pad) 0 var(--pad) var(--pad);min-width:0;overflow-wrap:anywhere}
+.family-label strong{font-size:clamp(16px,1.2vw,23px);line-height:1.22;font-weight:710;color:var(--ink);letter-spacing:-.035em}
+.family-label small{font-size:clamp(12px,.83vw,15px);color:var(--sub);line-height:1.4}
+.family-go{display:grid;place-items:center;width:clamp(30px,2.3vw,42px);aspect-ratio:1;margin-right:var(--pad);border-radius:50%;background:var(--soft);color:var(--green);transition:background .22s,color .22s}
+.family-go .ico{transform:rotate(-40deg)}
+.family-tile:is(:hover,:focus-visible) .family-go{background:var(--action);color:white}
+.family-tile:is(:hover,:focus-visible) .ico{transform:rotate(0)}
+@media(hover:hover){
+ .family-tile:hover,.home-offer:hover{transform:translateY(-5px);box-shadow:0 14px 26px #11352419}
+ .family-tile:hover .family-picture:before,.home-offer:hover img{transform:scale(1.065)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .family-tile{animation:family-rise .5s ease-out backwards}
+ .family-tile:nth-child(2){animation-delay:50ms}
+ .family-tile:nth-child(3){animation-delay:100ms}
+ .family-tile:nth-child(4){animation-delay:150ms}
+ .family-tile:nth-child(5){animation-delay:200ms}
+ .family-tile:nth-child(6){animation-delay:250ms}
+ @keyframes family-rise{from{opacity:0;transform:translateY(14px)}}
+}
+/* Marcas */
+#homeBrands{background:radial-gradient(ellipse at 90% -60%,#087958 0,transparent 64%),#073d33;padding:clamp(26px,2.5vw,44px) 0;position:relative;isolation:isolate;overflow:hidden}
+#homeBrands:before{content:"";position:absolute;z-index:-1;right:-10%;top:5%;width:69%;aspect-ratio:2;border-radius:50%;border:1px solid #91d7ad26;box-shadow:0 0 0 25px #91d7ad09,0 0 0 54px #91d7ad0a,0 0 0 90px #91d7ad08;transform:rotate(-14deg)}
+#homeBrands h2{color:#fff}
+.rail-buttons,.rail-actions{display:flex;align-items:center;gap:8px}
+.rail-actions{gap:20px}
+.rail-buttons button,#closeDirectory,#allBrands{border-radius:50%;border:1px solid var(--line);color:var(--ink);background:var(--surface);display:grid;place-items:center;width:40px;height:40px;transition:background .2s,color .2s}
+.rail-buttons button:hover,#closeDirectory:hover{background:var(--soft);color:var(--green)}
+#homeBrands .rail-buttons button{color:white;border-color:#ffffff4d;background:#ffffff08}
+#homeBrands .rail-buttons button:hover{background:#ffffff25}
+#pauseBrands[aria-pressed=false] path+path,#pauseBrands[aria-pressed=true] path:first-child{display:none}
+#allBrands{display:flex;width:auto;padding:0 16px;border-radius:99px;background:var(--lime);color:#0f3a28;border-color:transparent}
+#allBrands:hover{background:#e2ff9f}
+#allBrands .ico{width:17px;height:17px}
+[data-rail]{scroll-snap-type:x mandatory;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-inline:contain}
+[data-rail]::-webkit-scrollbar{display:none}
+[data-rail] a{scroll-snap-align:start}
+[data-rail] a:focus-visible{outline:3px solid #f18d32;outline-offset:-4px}
+#homeBrands #brandLinks{width:100%;gap:14px;align-items:stretch}
+#homeBrands #brandLinks .maker-link{width:auto;flex:0 0 calc((100% - 98px)/8);height:auto;min-width:0;display:grid;grid-template-rows:64px auto;justify-items:stretch;gap:8px;background:white;border:none;border-radius:16px;padding:12px 10px;transition:opacity .2s}
+#brandLinks:hover .maker-link:not(:hover){opacity:.93}
+.maker-face{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0;transition:transform .23s}
+#brandLinks .maker-logo{width:100%;height:100%;max-width:140px;max-height:62px;object-fit:contain;justify-self:center}
+#brandLinks .maker-product{width:31%;height:52px;object-fit:contain}
+.maker-name{font-size:clamp(15px,1.2vw,21px);line-height:1.13;overflow-wrap:anywhere;letter-spacing:-.045em}
+.maker-link:hover .maker-face{transform:scale(1.05)}
+.maker-link small{text-align:center;font-size:12px;font-weight:550;letter-spacing:0;color:#536862}
+html:has(#brandDirectory[open]){overflow:hidden}
+#brandDirectory{color:var(--ink);background:var(--surface);width:min(740px,94vw);max-height:min(80dvh,800px);border:0;border-radius:22px;padding:clamp(17px,2vw,28px);overflow:hidden}
+#brandDirectory[open]{display:flex;flex-direction:column;gap:15px}
+#brandDirectory::backdrop{background:#041e1ab3;backdrop-filter:blur(5px)}
+.directory-header,.maker-search,#brandResults a{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#brandDirectory h2{font-size:clamp(23px,2vw,32px)}
+#closeDirectory{flex-shrink:0}
+.maker-search{background:var(--paper);border:1px solid var(--line);color:var(--sub);border-radius:12px;padding:0 14px;flex:none}
+.maker-search:focus-within{border-color:var(--green)}
+.maker-search input{background:transparent;color:var(--ink);outline:0;border:none;height:46px;flex:1;min-width:0;font-size:16px}
+#matchedBrands{font-size:14px;color:var(--sub)}
+#brandResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain}
+#brandResults .directory-link{border-radius:12px;text-decoration:none;background:var(--paper);padding:14px;color:var(--ink)!important;overflow-wrap:anywhere;outline-offset:-3px}
+#brandResults .directory-link:hover{background:var(--soft)}
+#brandResults small{color:var(--sub);font-size:12px;white-space:nowrap}
+/* Ofertas y compras por volumen */
+#ofertas{scroll-margin-top:96px}
+#dealRail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3 * var(--tile-gap))/4);gap:var(--tile-gap);margin:-8px -2px -16px;padding:8px 2px 16px}
+#dealRail .home-offer{position:relative;grid-template-rows:auto 1fr;color:var(--ink)!important;border:1px solid var(--line)}
+.offer-photo{display:grid;place-items:center;background:#fff;color:#455b53;height:clamp(158px,14vw,284px);padding:14px;overflow:hidden}
+.offer-photo img{height:100%;width:100%;min-height:0;object-fit:contain;transition:transform .38s}
+.saving{position:absolute;top:14px;left:14px;background:#ae361b;color:#fff;font-size:13px;line-height:1;border-radius:8px;padding:8px 10px;font-weight:740}
+.offer-info{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:clamp(14px,1.35vw,25px)}
+.offer-info small{font-weight:750;color:var(--green);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.offer-info h3{color:var(--ink);font-size:clamp(14px,1vw,18px);line-height:1.4;font-weight:650;overflow-wrap:anywhere;letter-spacing:-.02em;margin:0 0 4px}
+.offer-prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:auto}
+.offer-prices strong{font-size:clamp(22px,1.75vw,30px);line-height:1.2;letter-spacing:-.045em}
+.offer-prices del{font-size:14px;color:var(--sub)}
+.offer-action{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--soft);color:var(--green);padding:11px;width:100%;border-radius:11px;font-size:14px;font-weight:650;margin-top:4px}
+.home-offer:hover .offer-action{color:white;background:var(--action)}
+.quote-banner{display:grid;grid-template-columns:1.2fr 1fr;background:#d6f4e2;color:#0e3930;overflow:hidden;border-radius:24px}
+.quote-banner>div{padding:clamp(24px,3.5vw,72px)}
+.quote-banner>img{width:100%;height:100%;min-height:0;object-fit:cover}
+.quote-banner span{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:670;margin-bottom:18px}
+.ec-public .quote-banner h2{color:#0e3930}
+.ec-public .quote-banner p{color:#325448;font-size:clamp(15px,1.1vw,19px);margin:14px 0 22px;max-width:50ch}
+@media(max-width:1499px){
+ #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 70px)/6)}
+}
+@media(max-width:1280px){
+ .family-go{display:none}
+ .family-tile .family-label{padding-right:8px}
+}
+@media(max-width:1090px){
+ .family-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .family-go{display:grid}
+ .family-tile{--pad:16px}
+ .family-label strong{font-size:18px}
+ #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 56px)/5)}
+ #dealRail{grid-auto-columns:calc((100% - 2 * var(--tile-gap))/3)}
+}
+@media(max-width:830px){
+ #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 42px)/4)}
+ #dealRail{grid-auto-columns:calc((100% - var(--tile-gap))/2)}
+ .quote-banner{grid-template-columns:1fr}
+ .quote-banner>img{height:220px}
+ .family-go{display:none}
+ .family-tile{--pad:12px}
+ .family-label strong{font-size:16px}
+ .page-index .ec-title h2{font-size:24px}
+}
+@media(max-width:760px){
+ .page-index .welcome-copy{padding:24px 18px 0}
+ .page-index .welcome-links a,.page-index .welcome-links a.shop-primary{padding:11px 12px;font-size:13px;min-height:42px}
+ .page-index .welcome-links{gap:8px}
+ .page-index .welcome .zone{font-size:12px;padding:5px 10px}
+ .page-index .welcome-links .ico{width:15px;height:15px}
+ #ofertas{scroll-margin-top:125px}
+ .rail-actions{gap:10px}
+ .rail-buttons{gap:6px}
+ .rail-buttons button{width:36px;height:36px}
+ #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 28px)/3)}
+ .page-index .ec-title .all-link{font-size:13px;gap:4px}
+ .page-index .ec-title h2{font-size:21px}
+}
+@media(max-width:620px){
+ .family-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #homeBrands .ec-title,.home-discounts .ec-title{display:grid;grid-template-columns:1fr}
+ .rail-actions{justify-content:space-between}
+ #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 24px)/2.4);grid-template-rows:51px auto}
+ #brandLinks .maker-logo{max-height:50px}
+ #brandResults{grid-template-columns:1fr}
+ #dealRail{grid-auto-columns:76%}
+ .offer-photo{height:192px}
+ .family-tile{--pad:11px}
+ .family-label strong{font-size:15px}
+ #allBrands{font-size:13px;height:38px;padding-inline:13px}
+ .ec-site .departments .ec-title .all-link .ico{display:none}
+ .page-index .departments .ec-title{gap:7px}
+ .page-index .departments .ec-title h2{font-size:clamp(18px,5.1vw,22px)}
+}
+@media(max-width:369px){
+ .page-index .welcome-links a,.page-index .welcome-links a.shop-primary{font-size:12px;gap:4px;padding:10px 8px}
+ .page-index .ec-title .all-link{font-size:12px}
+ .family-label strong{font-size:14px}
+ .family-tile{--pad:9px}
+ #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 14px)/2)}
+}
