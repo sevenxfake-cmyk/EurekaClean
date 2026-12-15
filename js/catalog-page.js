@@ -1,7 +1,5 @@
 (() => {
   window.EUREKA_CATALOG_PAGE_BUILD = "20260604drawer2";
-  const DEFAULT_PAGE_SIZE = 12;
-  const SEARCH_PAGE_SIZE = 12;
   const SESSION_SYNC_KEY = window.EUREKA_CONFIG && window.EUREKA_CONFIG.sessionSyncKey
     ? String(window.EUREKA_CONFIG.sessionSyncKey)
     : "eurekaclean_session_sync";
@@ -27,6 +25,21 @@
   const requestedSubcategory = String(catalogUrlParams.get("subcategoria") || "").trim();
   const requestedPage = Math.max(1, Number.parseInt(String(catalogUrlParams.get("page") || "1"), 10) || 1);
 
+  const byId = id => document.getElementById(id);
+  const sizeSelect = byId("pageSize");
+  const sortSelect = byId("orderProducts");
+  const drawer = byId("catalogSidebarDrawer");
+  const quickFilters = byId("quickFilters");
+  const offers = byId("offers");
+  const expand = byId("expand");
+  let offersOnly = catalogUrlParams.get("ofertas") === "1";
+  let pageCount = 1;
+  let snapshot = null;
+  const preferredSize = catalogUrlParams.get("cantidad") || localStorage.getItem("ecPageSize");
+  sizeSelect.value = ["12","24","36","48"].includes(preferredSize) ? preferredSize : "24";
+  if (Array.from(sortSelect.options).some(o => o.value === catalogUrlParams.get("orden"))) sortSelect.value = catalogUrlParams.get("orden");
+  const featuredCodes = new Map(["UNI01333","UNI00151","UNI01061","UNI00860","UNI01615","UNI00106",
+    "UNI00954","UNI00222","UNI02113","UNI00834","UNI01252","UNI01532","UNI00911","UNI00055"].map((code,i) => [code,i]));
   const catalogApi = window.EUREKA_CATALOG;
   if (!catalogApi) return;
 
@@ -54,6 +67,7 @@
   let catalogReady = false;
   let lastCatalogLayoutSignature = "";
   let lastProformaUiSignature = "";
+  let returnFocus = null;
   let lastProformaDrawerSignature = "";
   let lastSidebarSignature = "";
   let catalogGridReleaseTimer = null;
@@ -70,7 +84,7 @@
   const paginationEl = document.getElementById("catalogPagination");
   const paginationTopEl = document.getElementById("catalogPaginationTop");
   const catalogSidebarGroupsEl = document.getElementById("catalogSidebarGroups");
-  const catalogSidebarEl = document.querySelector(".catalog-sidebar");
+  const catalogSidebarEl = document.querySelector(".shop-filters");
   const allProductsButton = document.getElementById("catalogAllProductsBtn");
   const storeHeroStatsEl = document.getElementById("storeHeroStats");
   const catalogSearchHintEl = document.getElementById("catalogSearchHint");
@@ -127,27 +141,6 @@
   )}`;
   const marketPriorityIndexMap = buildMarketPriorityIndexMap(MARKET_PRIORITY_SOURCE);
 
-  function isCatalogDrawerViewport() {
-    return window.matchMedia("(max-width: 991.98px)").matches;
-  }
-
-  function bindCatalogNavObserver() {
-    document.body.classList.remove("catalog-nav-compact");
-    if (!storeHeroEl || !("IntersectionObserver" in window)) return;
-
-    const observer = new IntersectionObserver((entries) => {
-      const entry = entries[0];
-      const compact = Boolean(entry && !entry.isIntersecting);
-      document.body.classList.toggle("catalog-nav-compact", compact);
-    }, {
-      root: null,
-      threshold: 0,
-      rootMargin: "-86px 0px 0px 0px"
-    });
-
-    observer.observe(storeHeroEl);
-  }
-
   function isCompactCatalogViewport() {
     return window.matchMedia("(max-width: 767.98px)").matches;
   }
@@ -192,52 +185,19 @@
     document.body.style.scrollBehavior = previousBodyScrollBehavior;
   }
 
-  function setMobileCatalogDrawer(open) {
-    const shouldOpen = isCatalogDrawerViewport() && Boolean(open);
-    document.body.classList.toggle("catalog-mobile-open", shouldOpen);
-    if (shouldOpen) {
-      lockCatalogBodyScroll();
-    } else {
-      unlockCatalogBodyScroll();
-    }
-
-    if (catalogMobileToggleBtn) {
-      catalogMobileToggleBtn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
-      catalogMobileToggleBtn.setAttribute("aria-label", shouldOpen ? "Ocultar categorias" : "Mostrar categorias");
-    }
-
-    if (catalogMobileFilterChipBtn) {
-      catalogMobileFilterChipBtn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
-      catalogMobileFilterChipBtn.setAttribute("aria-label", shouldOpen ? "Cerrar filtros" : "Abrir filtros");
-    }
-
-    if (catalogMobileBackdrop) {
-      catalogMobileBackdrop.setAttribute("aria-hidden", shouldOpen ? "false" : "true");
-    }
-
-    if (shouldOpen && catalogMobileCloseBtn) {
-      window.setTimeout(() => {
-        catalogMobileCloseBtn.focus({ preventScroll: true });
-      }, 120);
-    }
-  }
-
   function closeMobileCatalogDrawer() {
-    setMobileCatalogDrawer(false);
-    const returnTarget = catalogMobileFilterChipBtn || catalogMobileToggleBtn;
-    if (returnTarget) {
-      window.setTimeout(() => {
-        returnTarget.focus({ preventScroll: true });
-      }, 80);
-    }
+    if (drawer.open) drawer.close();
   }
 
   function setProformaDrawer(open) {
     if (!proformaDrawer) return;
     const shouldOpen = Boolean(open);
-    if (shouldOpen) closeMobileCatalogDrawer();
+    if (shouldOpen) { returnFocus = document.activeElement; closeMobileCatalogDrawer(); }
+    else if (proformaDrawer.contains(document.activeElement)) document.activeElement.blur();
     document.body.classList.toggle("proforma-drawer-open", shouldOpen);
     proformaDrawer.classList.toggle("is-open", shouldOpen);
+    proformaDrawer.inert = !shouldOpen;
+    document.querySelectorAll(".shopbar,.shop-main,.atlas-footer,#mobileProformaBar").forEach(n => n.inert = shouldOpen);
     proformaDrawer.setAttribute("aria-hidden", shouldOpen ? "false" : "true");
     if (proformaDrawerBackdrop) {
       proformaDrawerBackdrop.setAttribute("aria-hidden", shouldOpen ? "false" : "true");
@@ -251,6 +211,7 @@
       return;
     }
     unlockCatalogBodyScroll();
+    returnFocus?.focus({preventScroll:true});
   }
 
   function openProformaDrawer() {
@@ -271,62 +232,22 @@
   }
 
   function toggleMobileCatalogDrawer() {
-    const isOpen = document.body.classList.contains("catalog-mobile-open");
-    setMobileCatalogDrawer(!isOpen);
+    if (drawer.open) return drawer.close();
+    drawer.showModal();
+    catalogMobileFilterChipBtn.setAttribute("aria-expanded", "true");
+    document.documentElement.classList.add("filtering");
   }
-
-  function clearDrawerTipTimer() {
-    if (!drawerTipTimer) return;
-    clearTimeout(drawerTipTimer);
-    drawerTipTimer = null;
-  }
-
-  function getDrawerTipStateKey() {
-    const session = getSession();
-    return session && session.email ? "auth" : "guest";
-  }
-
-  function getDrawerTipStorageKey() {
-    return `${DRAWER_TIP_KEY_PREFIX}${getDrawerTipStateKey()}`;
-  }
-
-  function markDrawerTipSeen() {
-    clearDrawerTipTimer();
-    try {
-      localStorage.setItem(getDrawerTipStorageKey(), "1");
-    } catch (error) {
-      // Ignore storage errors and just hide the hint.
-    }
-    document.body.classList.remove("catalog-tip-visible");
-  }
-
-  function maybeShowDrawerTip() {
-    clearDrawerTipTimer();
-
-    if (!isCatalogDrawerViewport() || document.body.classList.contains("catalog-search-mode")) {
-      document.body.classList.remove("catalog-tip-visible");
-      return;
-    }
-
-    let alreadySeen = false;
-    try {
-      alreadySeen = localStorage.getItem(getDrawerTipStorageKey()) === "1";
-    } catch (error) {
-      alreadySeen = false;
-    }
-
-    if (alreadySeen) {
-      document.body.classList.remove("catalog-tip-visible");
-      return;
-    }
-
-    document.body.classList.add("catalog-tip-visible");
-    drawerTipTimer = setTimeout(() => {
-      markDrawerTipSeen();
-    }, 5200);
-  }
+  drawer.addEventListener("close", () => {
+    document.documentElement.classList.remove("filtering");
+    catalogMobileFilterChipBtn.setAttribute("aria-expanded", "false");
+  });
+  drawer.addEventListener("click", e => {
+    if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) drawer.close();
+  });
+  byId("applyFilters").onclick = closeMobileCatalogDrawer;
 
   function refreshCatalogSnapshot() {
+    snapshot = null;
     catalogData = catalogApi.getCatalogData();
     defaultPromoMap = catalogApi.buildDefaultPromoMap(catalogData);
   }
@@ -337,6 +258,8 @@
     const mobileView = isCompactCatalogViewport();
 
     gridEl.classList.toggle("catalog-grid-list", resolvedView === "list");
+    catalogViewGridBtn.setAttribute("aria-pressed", String(resolvedView === "grid"));
+    catalogViewListBtn.setAttribute("aria-pressed", String(resolvedView === "list"));
     if (catalogViewGridBtn) {
       catalogViewGridBtn.classList.toggle("active", resolvedView === "grid");
       catalogViewGridBtn.classList.toggle("w-100", mobileView);
@@ -845,6 +768,7 @@
       if (!cached || cached.html !== html || !cached.node) {
         cached = { html, node: createCatalogNodeFromHtml(html) };
         catalogProductNodeCache.set(key, cached);
+        if (catalogProductNodeCache.size > 144) catalogProductNodeCache.delete(catalogProductNodeCache.keys().next().value);
       }
       if (cached.node) fragment.appendChild(cached.node);
     });
@@ -949,13 +873,7 @@
     if (modal) modal.show();
   }
 
-  function getActivePageSize(searchValue) {
-    const isSearch = Boolean(normalizeSearchText(searchValue).length);
-    if (isNarrowCatalogViewport()) return isSearch ? 6 : 6;
-    if (isCompactCatalogViewport()) return isSearch ? 6 : 6;
-    if (getResolvedCatalogView() === "list") return isSearch ? 12 : 12;
-    return isSearch ? SEARCH_PAGE_SIZE : DEFAULT_PAGE_SIZE;
-  }
+  function getActivePageSize() { return Number(sizeSelect.value); }
 
   function getSelectionUrlParts() {
     const groups = buildCatalogSidebarGroups({ applyFilter: false });
@@ -978,6 +896,10 @@
   function syncCatalogPageUrl() {
     try {
       const url = new URL(window.location.href);
+      for (const [key,val] of Object.entries({q:currentSearch, ofertas:offersOnly?"1":"", cantidad:sizeSelect.value, orden:sortSelect.value==="featured"?"":sortSelect.value})) {
+        if (val) url.searchParams.set(key,val);
+        else url.searchParams.delete(key);
+      }
       if (currentBrand) url.searchParams.set("marca", currentBrand);
       else url.searchParams.delete("marca");
       const selection = getSelectionUrlParts();
@@ -1002,32 +924,11 @@
     }
   }
 
-  function updateCatalogSearchMeta(options = {}) {
-    const settings = options && typeof options === "object" ? options : {};
-    const totalItems = Number(settings.totalItems || 0);
-    const visibleStart = Number(settings.visibleStart || 0);
-    const visibleEnd = Number(settings.visibleEnd || 0);
-    const searchValue = String(settings.searchValue || "").trim();
-    const activeLabel = String(settings.activeLabel || "Todo el catalogo").trim() || "Todo el catalogo";
-
-    if (catalogSearchHintEl) {
-      catalogSearchHintEl.textContent = searchValue
-        ? `Buscando "${searchValue}" dentro de ${activeLabel}.`
-        : "";
-    }
-
-    if (catalogSearchStatsEl) {
-      catalogSearchStatsEl.textContent = totalItems
-        ? `Mostrando ${visibleStart}-${visibleEnd} de ${totalItems}`
-        : "0 productos visibles";
-    }
-  }
-
   function scrollCatalogToTop() {
     const anchorEl = document.querySelector(".catalog-products-col");
     if (!anchorEl) return;
 
-    const navbarEl = document.querySelector(".custom-navbar");
+    const navbarEl = document.querySelector(".shopbar");
     const navbarHeight = navbarEl ? navbarEl.offsetHeight : 56;
     const y = window.pageYOffset + anchorEl.getBoundingClientRect().top - navbarHeight - 10;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1046,33 +947,87 @@
     if (toggle) toggle.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
   }
 
-  function syncCatalogSearchMode(isActive) {
-    const searchMode = Boolean(isActive);
-    if (catalogLayoutEl) {
-      catalogLayoutEl.classList.toggle("search-mode", searchMode);
-    }
-    document.body.classList.toggle("catalog-search-mode", searchMode);
-    if (searchMode) {
-      closeMobileCatalogDrawer();
-      markDrawerTipSeen();
-    } else {
-      maybeShowDrawerTip();
-    }
-
-    if (catalogSidebarColEl) {
-      catalogSidebarColEl.setAttribute("aria-hidden", searchMode ? "true" : "false");
-    }
-
-    getCategoryButtons().forEach((button) => {
-      button.disabled = searchMode;
-      button.tabIndex = searchMode ? -1 : 0;
-    });
-
-    getCatalogGroupToggles().forEach((toggle) => {
-      toggle.disabled = searchMode;
-      toggle.tabIndex = searchMode ? -1 : 0;
-    });
+  function refreshResults() {
+    currentPage = 1;
+    requestedPageApplied = true;
+    renderCatalog();
+    if (!drawer.open && scrollY > 90) window.scrollTo(0, 0);
   }
+
+  function resetResults() {
+    currentBrand = currentSearch = currentCategoryFilter = "";
+    catalogSearchInput.value = brandFilter.value = catalogCategoryFilterInput.value = "";
+    offersOnly = false;
+    currentCategory = ALL_PRODUCTS_CATEGORY;
+    requestedParentCategoryApplied = requestedSubcategoryApplied = true;
+    refreshResults();
+    renderPromoCarousel();
+  }
+
+  function syncTools(total, selection) {
+    const selected = [];
+    if (selection) selected.push([selection.label, () => { currentCategory = ALL_PRODUCTS_CATEGORY; }]);
+    if (currentBrand) selected.push([brands.labels.get(currentBrand), () => { currentBrand = ""; }]);
+    if (offersOnly) selected.push(["Ofertas", () => { offersOnly = false; }]);
+    if (currentSearch) selected.push([currentSearch, () => { catalogSearchInput.value = currentSearch = ""; }]);
+    const tags = byId("chosenFilters");
+    tags.replaceChildren();
+    for (const [label,clear] of selected) {
+      const button = document.createElement("button");
+      button.textContent = label + " ×";
+      button.setAttribute("aria-label","Quitar filtro " + label);
+      button.onclick = () => { clear(); refreshResults(); renderPromoCarousel(); };
+      tags.append(button);
+    }
+    if (selected.length > 1) {
+      const reset = document.createElement("button");
+      reset.textContent = "Limpiar todo";
+      reset.onclick = resetResults;
+      tags.append(reset);
+    }
+    byId("filterCount").hidden = !selected.length;
+    byId("filterCount").textContent = selected.length;
+    byId("applyFilters").textContent = `Ver ${total} producto${total===1?"":"s"}`;
+    catalogSearchClearBtn.hidden = !currentSearch;
+    brandFilter.value = currentBrand;
+    offers.setAttribute("aria-pressed",String(offersOnly));
+    quickFilters.querySelectorAll("[data-group-key]").forEach(b => {
+      const key = b.dataset.groupKey;
+      b.setAttribute("aria-pressed",String(key === "all" ? !selected.length : currentCategory === buildParentCategorySelectionKey(key)));
+    });
+    if (getGlobalCatalogItems().length) syncCatalogPageUrl();
+  }
+  byId("resetFilters").onclick = resetResults;
+  quickFilters.addEventListener("click", event => {
+    const chip = event.target.closest("button");
+    if (!chip) return;
+    if (chip === offers) offersOnly = !offersOnly;
+    else if (chip.dataset.groupKey === "all") return resetResults();
+    else {
+      const key = buildParentCategorySelectionKey(chip.dataset.groupKey);
+      currentCategory = currentCategory === key ? ALL_PRODUCTS_CATEGORY : key;
+    }
+    refreshResults();
+  });
+  sizeSelect.onchange = () => {
+    try { localStorage.setItem("ecPageSize",sizeSelect.value); } catch {}
+    refreshResults();
+  };
+  sortSelect.onchange = refreshResults;
+  function expandCatalog(active) {
+    document.body.classList.toggle("expanded-store",active);
+    expand.setAttribute("aria-pressed",String(active));
+    expand.title = active ? "Restaurar catálogo" : "Expandir catálogo";
+    expand.setAttribute("aria-label",expand.title);
+  }
+  expand.onclick = () => expandCatalog(!document.body.classList.contains("expanded-store"));
+  catalogSearchInput.form.onsubmit = e => {
+    e.preventDefault();
+    clearTimeout(searchRenderTimer);
+    currentSearch = catalogSearchInput.value.trim();
+    refreshResults();
+    catalogSearchInput.blur();
+  };
 
   function getSession() {
     const session = authStore && typeof authStore.getSession === "function"
@@ -1352,6 +1307,7 @@
   }
 
   function getGlobalCatalogItems() {
+    if (snapshot) return snapshot;
     const map = getConfigMap();
     const allItems = [];
 
@@ -1360,7 +1316,7 @@
         const configured = catalogApi.applyConfigToItem(item, map, defaultPromoMap);
         if (!configured.active) return;
         const sourceMeta = parseCatalogSourceMeta(configured, categoryData.label);
-        if (requestedParentCategory && slugifyCatalogLabel(sourceMeta.parentLabel, categoryKey) !== requestedParentCategory) return;
+
         allItems.push({
           ...configured,
           categoryKey,
@@ -1369,7 +1325,8 @@
       });
     });
 
-    return allItems;
+    snapshot = allItems;
+    return snapshot;
   }
 
   function getFilteredItems(items, query) {
@@ -1386,7 +1343,7 @@
         sourceMeta.childLabel,
         item.description
       ].join(" "));
-      return searchable.includes(normalizedQuery);
+      return normalizedQuery.split(/\s+/).every(part => searchable.includes(part));
     });
   }
 
@@ -1581,6 +1538,7 @@
     }
     if (requestedSubcategory && !requestedSubcategoryApplied) {
       const requestedSelection = allSidebarGroups
+        .filter(group => !requestedParentCategory || group.key === requestedParentCategory)
         .flatMap((group) => group.children)
         .find((child) => child.selectionKey.endsWith(`::${requestedSubcategory}`));
       if (requestedSelection) {
@@ -1613,13 +1571,11 @@
     const normalizedSearch = normalizeSearchText(currentSearch);
     const isGlobalSearch = Boolean(normalizedSearch);
     const activePageSize = getActivePageSize(currentSearch);
-    syncCatalogSearchMode(isGlobalSearch);
+
     const categoryItems = isAllProductsCategory
       ? getGlobalCatalogItems()
       : getConfiguredItemsForSelection(resolvedSelection);
-    const sourceItems = isGlobalSearch
-      ? getGlobalCatalogItems()
-      : categoryItems;
+    const sourceItems = offersOnly ? categoryItems.filter(i => i.isPromotion) : categoryItems;
     const availableBrands = new Set(sourceItems.map(brands.identify).filter(Boolean));
     if (currentBrand) availableBrands.add(currentBrand);
     const keys = Array.from(availableBrands).sort((a, b) => a.localeCompare(b, "es"));
@@ -1630,8 +1586,17 @@
       brandFilter.value = currentBrand;
     }
     const brandedItems = currentBrand ? sourceItems.filter(item => brands.identify(item) === currentBrand) : sourceItems;
-    const filteredItems = getFilteredItems(brandedItems, currentSearch);
+    const filteredItems = getFilteredItems(brandedItems, currentSearch).slice();
+    const sorters = {
+      price: (a,b) => Number(a.price)-Number(b.price),
+      priceDesc: (a,b) => Number(b.price)-Number(a.price),
+      name: (a,b) => a.name.localeCompare(b.name,"es",{numeric:true}),
+      featured: (a,b) => (featuredCodes.get(a.code) ?? 100) - (featuredCodes.get(b.code) ?? 100)
+        || Number(b.isPromotion) - Number(a.isPromotion) || Number(!a.image) - Number(!b.image)
+    };
+    filteredItems.sort(sorters[sortSelect.value]);
     const totalPages = Math.max(1, Math.ceil(filteredItems.length / activePageSize));
+    pageCount = totalPages;
     if (!requestedPageApplied && filteredItems.length) {
       currentPage = Math.min(Math.max(1, requestedPage), totalPages);
       requestedPageApplied = true;
@@ -1646,47 +1611,20 @@
     const visibleStart = filteredItems.length ? start + 1 : 0;
     const visibleEnd = filteredItems.length ? Math.min(start + activePageSize, filteredItems.length) : 0;
 
-    titleEl.textContent = isGlobalSearch
-      ? "Resultados globales"
-      : (isAllProductsCategory ? "Todos los productos" : categoryData.label);
-
-    if (currentBrand) titleEl.textContent += " · " + brands.labels.get(currentBrand);
-
-    const selectedParent = allSidebarGroups[0];
-    if (requestedParentCategory && selectedParent && storeHeroEl) {
-      const heroTitle = storeHeroEl.querySelector(".store-hero-title");
-      const heroText = storeHeroEl.querySelector(".store-hero-text");
-      if (heroTitle) heroTitle.textContent = selectedParent.label;
-      if (heroText) heroText.textContent = `Explora las subcategorias y productos disponibles en ${selectedParent.label}.`;
-    }
-
-    const mobileActiveLabel = isGlobalSearch
-      ? `Busqueda: ${currentSearch}`
-      : (isAllProductsCategory ? "Todo el catalogo" : categoryData.label);
-    const mobileRangeCopy = filteredItems.length
-      ? `Mostrando ${visibleStart}-${visibleEnd} de ${filteredItems.length}`
-      : "0 productos disponibles";
-    updateMobileCatalogSummary(mobileActiveLabel, mobileRangeCopy);
-    updateCatalogSearchMeta({
-      totalItems: filteredItems.length,
-      visibleStart,
-      visibleEnd,
-      searchValue: currentSearch,
-      activeLabel: isAllProductsCategory ? "Todo el catalogo" : categoryData.label
-    });
+    titleEl.textContent = isGlobalSearch ? "Resultados" : offersOnly ? "Ofertas" : "Catálogo";
+    subtitleEl.textContent = `${visibleStart}–${visibleEnd} de ${filteredItems.length.toLocaleString("es-PE")} productos`;
+    syncTools(filteredItems.length, resolvedSelection);
+    gridEl.setAttribute("aria-busy","false");
 
     beginCatalogGridUpdate();
 
     if (!filteredItems.length) {
-      subtitleEl.textContent = isGlobalSearch
-        ? `0 items encontrados para "${currentSearch}" en todo el catalogo`
-        : `0 items encontrados para "${currentSearch}"`;
-      updateMobileCatalogSummary(mobileActiveLabel, "Sin resultados por ahora");
+      subtitleEl.textContent = "0 productos";
       gridEl.innerHTML = `
-        <div class="col-12">
+        <div class="empty-row">
           <div class="catalog-empty">
             <strong>No encontramos coincidencias</strong>
-            <span>Prueba con otro nombre, codigo o vuelve a una categoria distinta.</span>
+            <span>Prueba otro nombre o quita algún filtro.</span>
           </div>
         </div>
       `;
@@ -1696,146 +1634,40 @@
       return;
     }
 
-    if (isGlobalSearch) {
-      const categoriesCount = new Set(filteredItems.map((item) => item.categoryKey)).size;
-      subtitleEl.textContent = `${filteredItems.length} resultados en ${categoriesCount} categorias - Mostrando ${visibleStart}-${visibleEnd} - Pagina ${currentPage} de ${totalPages}`;
-    } else {
-      subtitleEl.textContent = `Mostrando ${visibleStart}-${visibleEnd} de ${filteredItems.length} - Pagina ${currentPage} de ${totalPages}`;
-    }
-
-    const resolvedView = getResolvedCatalogView();
-
-    if (resolvedView === "list") {
-      setCatalogGridEntries(paginatedItems
-        .map((item, index) => {
-          const html = `
-          <div class="col-12 ${isGlobalSearch ? "catalog-search-item" : ""}">
-            <article class="product-box product-box-list border rounded shadow-sm h-100 product-preview-trigger" ${buildPreviewDataAttrs(item, isGlobalSearch ? item.categoryLabel : categoryData.label)}>
-              <div class="product-list-media">
-                <div class="product-thumb product-thumb-list${item.image ? "" : " placeholder"}">
-                  ${renderCatalogImage(item.image, item.name)}
-                  ${item.isPromotion ? `<span class="product-promo-corner">-${item.discountPct}%</span>` : ""}
-                </div>
-              </div>
-              <div class="product-list-body">
-                ${isGlobalSearch ? `<p class="product-category-pill mb-2">${escapeHtml(buildCatalogDisplayCategoryLabel(parseCatalogSourceMeta(item, item.categoryLabel), item.categoryLabel))}</p>` : ""}
-                <h5>${escapeHtml(item.name)}</h5>
-                ${showCodes ? `<p class="small text-muted mb-2" data-admin-only>Codigo: ${escapeHtml(item.code)}</p>` : ""}
-                <p class="product-list-meta mb-0">Producto disponible para compra inmediata.</p>
-              </div>
-              <div class="product-list-side">
-                ${item.isPromotion
-                  ? `
-                    <p class="product-price-wrap product-price-wrap-list">
-                      <span class="product-current-price">S/. ${item.price}</span>
-                      <span class="product-old-price">Antes: S/. ${item.originalPrice}</span>
-                    </p>
-                  `
-                  : `<p class="fw-bold text-success product-list-single-price">S/. ${item.price}</p>`
-                }
-                <div class="add-proforma-actions">
-                  <div class="add-qty-picker" aria-label="Cantidad a agregar">
-                    <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">-</button>
-                    <span class="add-qty-value" aria-live="polite">1</span>
-                    <button type="button" class="add-qty-btn" data-action="inc-add-qty" aria-label="Aumentar cantidad">+</button>
-                  </div>
-                  <button
-                    class="btn btn-sm w-100 add-proforma-btn"
-                    data-product="${escapeHtml(item.name)}"
-                    data-code="${escapeHtml(item.code)}"
-                    data-price="${item.price}"
-                    data-image="${escapeHtml(item.image || "")}"
-                    data-original-price="${item.originalPrice || item.price}"
-                    data-discount-pct="${item.discountPct || 0}"
-                    data-promo="${item.isPromotion ? "1" : "0"}"
-                  >
-                    Agregar
-                  </button>
-                </div>
-              </div>
-            </article>
-          </div>`;
-          return {
-            key: [
-              "list",
-              isGlobalSearch ? "search" : "category",
-              showCodes ? "admin" : "public",
-              item.code,
-              item.price,
-              item.originalPrice,
-              item.discountPct,
-              item.image,
-              isGlobalSearch ? item.categoryLabel : categoryData.label
-            ].join("|"),
-            html
-          };
-        }));
-    } else {
-      const productColumnClass = isNarrowCatalogViewport()
-        ? "col-12"
-        : (isGlobalSearch
-          ? "col-xl-3 col-lg-4 col-md-4 col-sm-6 col-6"
-          : "col-lg-3 col-md-4 col-sm-6 col-6");
-      setCatalogGridEntries(paginatedItems
-        .map((item, index) => {
-          const html = `
-          <div class="${productColumnClass} ${isGlobalSearch ? "catalog-search-item" : ""}">
-            <div class="product-box text-center p-3 border rounded shadow-sm h-100 product-preview-trigger" ${buildPreviewDataAttrs(item, isGlobalSearch ? item.categoryLabel : categoryData.label)}>
-              <div class="product-thumb${item.image ? "" : " placeholder"}">
-                ${renderCatalogImage(item.image, item.name)}
-                ${item.isPromotion ? `<span class="product-promo-corner">-${item.discountPct}%</span>` : ""}
-              </div>
-              ${isGlobalSearch ? `<p class="product-category-pill mb-2">${escapeHtml(buildCatalogDisplayCategoryLabel(parseCatalogSourceMeta(item, item.categoryLabel), item.categoryLabel))}</p>` : ""}
-              <h5>${escapeHtml(item.name)}</h5>
-              ${showCodes ? `<p class="small text-muted mb-1" data-admin-only>Codigo: ${escapeHtml(item.code)}</p>` : ""}
-              ${item.isPromotion
-                ? `
-                  <p class="product-price-wrap">
-                    <span class="product-current-price">S/. ${item.price}</span>
-                    <span class="product-old-price">Antes: S/. ${item.originalPrice}</span>
-                  </p>
-                `
-                : `<p class="fw-bold text-success">S/. ${item.price}</p>`
-              }
-              <div class="add-proforma-actions">
-                <div class="add-qty-picker" aria-label="Cantidad a agregar">
-                  <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">-</button>
-                  <span class="add-qty-value" aria-live="polite">1</span>
-                  <button type="button" class="add-qty-btn" data-action="inc-add-qty" aria-label="Aumentar cantidad">+</button>
-                </div>
-                <button
-                  class="btn btn-sm w-100 add-proforma-btn"
-                  data-product="${escapeHtml(item.name)}"
-                  data-code="${escapeHtml(item.code)}"
-                  data-price="${item.price}"
-                  data-image="${escapeHtml(item.image || "")}"
-                  data-original-price="${item.originalPrice || item.price}"
-                  data-discount-pct="${item.discountPct || 0}"
-                  data-promo="${item.isPromotion ? "1" : "0"}"
-                >
-                  Agregar
-                </button>
-              </div>
+    const list = getResolvedCatalogView() === "list";
+    setCatalogGridEntries(paginatedItems.map((item,index) => {
+      const brand = brands.labels.get(brands.identify(item));
+      const name = escapeHtml(item.name);
+      const code = escapeHtml(item.code);
+      const meta = escapeHtml(brand || item.categoryLabel);
+      const html = `
+        <article class="shop-item product-preview-trigger" style="--delay:${Math.min(index,8)*27}ms" ${buildPreviewDataAttrs(item, item.categoryLabel)}>
+          <button class="photo-open" type="button" aria-label="Ver detalles de ${name}">
+            ${renderCatalogImage(item.image, item.name)}
+            ${item.isPromotion ? `<span class="discount-label">−${item.discountPct}%</span>` : ""}
+            <span class="detail-icon"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></span>
+          </button>
+          <div class="item-copy">
+            <small>${meta}${showCodes ? " · "+code : ""}</small>
+            <h2 title="${name}">${name}</h2>
+          </div>
+          <div class="item-price"><strong>S/ ${item.price}</strong>${item.isPromotion ? `<del>S/ ${item.originalPrice}</del>` : ""}</div>
+          ${showCodes ? `<a href="editor.html?sku=${encodeURIComponent(item.code)}" class="shop-primary edit-link">Editar producto</a>` : `
+          <div class="add-proforma-actions">
+            <div class="add-qty-picker" aria-label="Cantidad a agregar">
+              <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">−</button>
+              <span class="add-qty-value" aria-live="polite">1</span>
+              <button type="button" class="add-qty-btn" data-action="inc-add-qty" aria-label="Aumentar cantidad">+</button>
             </div>
-          </div>`;
-          return {
-            key: [
-              "grid",
-              productColumnClass,
-              isGlobalSearch ? "search" : "category",
-              showCodes ? "admin" : "public",
-              item.code,
-              item.price,
-              item.originalPrice,
-              item.discountPct,
-              item.image,
-              isGlobalSearch ? item.categoryLabel : categoryData.label
-            ].join("|"),
-            html
-          };
-        }));
-    }
-
+            <button type="button" class="add-proforma-btn" data-product="${name}" data-code="${code}" data-price="${item.price}"
+              data-image="${escapeHtml(item.image || "")}" data-original-price="${item.originalPrice || item.price}"
+              data-discount-pct="${item.discountPct || 0}" data-promo="${item.isPromotion ? "1":"0"}">
+              <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Agregar
+            </button>
+          </div>`}
+        </article>`;
+      return { key: [item.code,list,showCodes].join("|"), html };
+    }));
     renderPagination(totalPages);
     endCatalogGridUpdate();
   }
@@ -1878,11 +1710,11 @@
 
     if (existingIndex >= 0) {
       items[existingIndex].qty += qtyToAdd;
-      if (isPromotion) {
+      {
         items[existingIndex].price = productPrice;
         items[existingIndex].originalPrice = productOriginalPrice > 0 ? productOriginalPrice : productPrice;
         items[existingIndex].discountPct = productDiscountPct;
-        items[existingIndex].isPromotion = true;
+        items[existingIndex].isPromotion = isPromotion;
       }
     } else {
       items.push({
@@ -1954,8 +1786,7 @@
         setCatalogGroupOpen(entry.closest(".catalog-group"), false);
       });
       setCatalogGroupOpen(button.closest(".catalog-group"), true);
-      closeMobileCatalogDrawer();
-      markDrawerTipSeen();
+
       renderCatalog();
     });
   }
@@ -2000,7 +1831,7 @@
 
   brandFilter.addEventListener("change", () => {
     currentBrand = brandFilter.value;
-    if (isCatalogDrawerViewport()) closeMobileCatalogDrawer();
+
     currentPage = 1;
     requestedPageApplied = true;
     syncCatalogPageUrl();
@@ -2015,7 +1846,7 @@
       if (searchRenderTimer) clearTimeout(searchRenderTimer);
       searchRenderTimer = setTimeout(() => {
         searchRenderTimer = null;
-        renderCatalog();
+        refreshResults();
       }, 130);
     });
   }
@@ -2039,7 +1870,7 @@
     catalogCategoryFilterInput.addEventListener("input", () => {
       currentCategoryFilter = catalogCategoryFilterInput.value.trim();
       renderCatalogSidebar();
-      syncCatalogSearchMode(Boolean(normalizeSearchText(currentSearch)));
+
     });
   }
 
@@ -2051,35 +1882,8 @@
     catalogViewListBtn.addEventListener("click", () => setCatalogView("list"));
   }
 
-  if (catalogMobileToggleBtn) {
-    catalogMobileToggleBtn.addEventListener("click", () => {
-      if (document.body.classList.contains("catalog-search-mode")) return;
-      markDrawerTipSeen();
-      toggleMobileCatalogDrawer();
-    });
-  }
-
-  if (catalogMobileFilterChipBtn) {
-    catalogMobileFilterChipBtn.addEventListener("click", () => {
-      if (document.body.classList.contains("catalog-search-mode")) return;
-      markDrawerTipSeen();
-      toggleMobileCatalogDrawer();
-    });
-  }
-
-  if (catalogMobileCloseBtn) {
-    catalogMobileCloseBtn.addEventListener("click", () => {
-      closeMobileCatalogDrawer();
-      markDrawerTipSeen();
-    });
-  }
-
-  if (catalogMobileBackdrop) {
-    catalogMobileBackdrop.addEventListener("click", () => {
-      closeMobileCatalogDrawer();
-      markDrawerTipSeen();
-    });
-  }
+  catalogMobileFilterChipBtn.addEventListener("click", toggleMobileCatalogDrawer);
+  catalogMobileCloseBtn.addEventListener("click", closeMobileCatalogDrawer);
 
   function bindPaginationClick(paginationNode, options) {
     if (!paginationNode) return;
@@ -2088,27 +1892,7 @@
       const target = event.target;
       if (!target.matches("button[data-page]")) return;
 
-      const normalizedSearch = normalizeSearchText(currentSearch);
-      const selection = currentCategory === ALL_PRODUCTS_CATEGORY
-        ? null
-        : getCatalogSelection(buildCatalogSidebarGroups({ applyFilter: false }), currentCategory);
-      const sourceItems = normalizedSearch
-        ? getGlobalCatalogItems()
-        : (currentCategory === ALL_PRODUCTS_CATEGORY
-          ? getGlobalCatalogItems()
-          : getConfiguredItemsForSelection(selection));
-      const availableBrands = new Set(sourceItems.map(brands.identify).filter(Boolean));
-    if (currentBrand) availableBrands.add(currentBrand);
-    const keys = Array.from(availableBrands).sort((a, b) => a.localeCompare(b, "es"));
-    if (brandFilter && keys.join("|") !== brandOptionsKey) {
-      brandOptionsKey = keys.join("|");
-      brandFilter.replaceChildren(new Option("Todas las marcas", ""),
-        ...keys.map(key => new Option(brands.labels.get(key), key)));
-      brandFilter.value = currentBrand;
-    }
-    const brandedItems = currentBrand ? sourceItems.filter(item => brands.identify(item) === currentBrand) : sourceItems;
-    const filteredItems = getFilteredItems(brandedItems, currentSearch);
-      const totalPages = Math.max(1, Math.ceil(filteredItems.length / getActivePageSize(currentSearch)));
+      const totalPages = pageCount;
       const nextPage = Number(target.dataset.page);
 
       if (nextPage < 1 || nextPage > totalPages) return;
@@ -2125,6 +1909,7 @@
 
   if (gridEl) {
     gridEl.addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
       const qtyButton = event.target.closest(".add-qty-btn");
       if (qtyButton) {
         adjustAddQty(qtyButton);
@@ -2144,6 +1929,7 @@
 
   if (promoInner) {
     promoInner.addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
       const qtyButton = event.target.closest(".add-qty-btn");
       if (qtyButton) {
         adjustAddQty(qtyButton);
@@ -2172,6 +1958,7 @@
     });
 
     productPreviewModalEl.addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
       const qtyButton = event.target.closest(".add-qty-btn");
       if (qtyButton) {
         adjustAddQty(qtyButton);
@@ -2195,17 +1982,17 @@
 
   window.addEventListener("auth:logout", () => {
     updateProformaButton();
-    maybeShowDrawerTip();
+
   });
 
   window.addEventListener("auth:session-changed", () => {
-    maybeShowDrawerTip();
+
     updateProformaButton();
   });
 
   window.addEventListener("storage", (event) => {
     if (event.key === SESSION_SYNC_KEY) {
-      maybeShowDrawerTip();
+
       updateProformaButton();
       return;
     }
@@ -2232,24 +2019,13 @@
   });
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMobileCatalogDrawer();
+    if (event.key === "Escape" && !drawer.open && !document.querySelector(".modal.show") && !document.body.classList.contains("proforma-drawer-open")) expandCatalog(false);
   });
 
   window.addEventListener("resize", () => {
     if (viewResizeTimer) clearTimeout(viewResizeTimer);
     viewResizeTimer = setTimeout(() => {
       viewResizeTimer = null;
-      if (!isCatalogDrawerViewport()) {
-        closeMobileCatalogDrawer();
-        document.body.classList.remove("catalog-tip-visible");
-        clearDrawerTipTimer();
-        if (!document.body.classList.contains("proforma-drawer-open")) {
-          unlockCatalogBodyScroll();
-        }
-      } else {
-        maybeShowDrawerTip();
-      }
-
       const nextPromoItemsPerSlide = getPromoItemsPerSlide();
       if (nextPromoItemsPerSlide !== lastPromoItemsPerSlide) {
         lastPromoItemsPerSlide = nextPromoItemsPerSlide;
@@ -2277,32 +2053,27 @@
     catalogSearchInput.value = currentSearch;
   }
 
-  bindCatalogNavObserver();
+
   closeMobileCatalogDrawer();
-  maybeShowDrawerTip();
+
   updateProformaButton();
 
   async function initializeCatalog() {
+    await catalogApi.refreshBackendCatalog(true).catch(() => false);
     refreshCatalogSnapshot();
     lastCatalogLayoutSignature = getCatalogLayoutSignature();
     applyCatalogView();
     renderPromoCarousel();
     renderCatalog();
     catalogReady = true;
-
-    try {
-      const changed = await catalogApi.refreshBackendCatalog(true);
-      if (!changed) return;
-      refreshCatalogSnapshot();
-      renderPromoCarousel();
-      renderCatalog();
-    } catch (error) {
-      // Use the locally cached catalog when the backend is unavailable.
-    } finally {
-      document.documentElement.classList.remove("page-data-pending", "auth-preload");
-      document.body.classList.remove("auth-preload");
-    }
+    document.documentElement.classList.remove("page-data-pending", "auth-preload");
+    document.body.classList.remove("auth-preload");
   }
 
-  initializeCatalog();
+  proformaDrawer.inert = true;
+  initializeCatalog().catch(error => {
+    console.error(error);
+    gridEl.innerHTML = '<p>No se pudo cargar el catálogo. <a href="tienda.html">Reintentar</a></p>';
+    document.documentElement.classList.remove("page-data-pending","auth-preload");
+  });
 })();

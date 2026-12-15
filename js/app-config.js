@@ -155,12 +155,24 @@
     ? previewFromMeta
     : (previewStorageAllowed && previewFromStorage !== null ? previewFromStorage : isFile));
   const previewModeFromMeta = normalizePreviewMode(readMetaContent("eureka-design-preview-mode"));
-  const previewModeFromStorage = previewStorageAllowed
+  const previewModeFromStorage = designPreviewEnabled && (previewStorageAllowed || window.EUREKA_DEMO_ENABLED === true)
     ? normalizePreviewMode(safeGetLocalStorage(DESIGN_PREVIEW_MODE_KEY))
     : "";
   let currentPreviewMode = designPreviewEnabled
     ? (previewModeFromStorage || previewModeFromMeta || "guest")
     : "";
+
+  // Sólo se sincroniza el perfil de la demostración, nunca credenciales reales.
+  window.addEventListener("storage", event => {
+    if (!designPreviewEnabled || event.key !== DESIGN_PREVIEW_MODE_KEY) return;
+    const mode = normalizePreviewMode(event.newValue) || "guest";
+    if (mode !== currentPreviewMode) window.location.reload();
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted || !designPreviewEnabled) return;
+    const mode = normalizePreviewMode(safeGetLocalStorage(DESIGN_PREVIEW_MODE_KEY)) || "guest";
+    if (mode !== currentPreviewMode) window.location.reload();
+  });
 
   function buildApiCandidates() {
     const explicitApiBase = normalizeApiBase(window.EUREKA_API_BASE);
@@ -342,14 +354,24 @@
     name: "Invitado", email: "invitado@demo.eurekaclean.local", role: "guest", token: "", preview: true
   });
 
+  // La vista cliente del editor demo se limita a esta pestaña.
+  const viewKey = "ec_client_view";
+  const view = new URLSearchParams(location.search).get("vista");
+  if (currentPreviewMode !== "admin" || view === "editor" || location.pathname.endsWith("/editor.html")) safeRemoveStorage(sessionStorage,viewKey);
+  else if (view === "cliente" && window.EUREKA_DEMO_ENABLED) safeSetStorage(sessionStorage,viewKey,"1");
+  let clientView = false;
+  try { clientView = currentPreviewMode === "admin" && sessionStorage.getItem(viewKey) === "1"; } catch {}
   window.EUREKA_PREVIEW = window.EUREKA_PREVIEW || {
     enabled: designPreviewEnabled,
+    get clientView() { return clientView; },
     getMode() {
       return currentPreviewMode || "guest";
     },
     setMode(mode) {
       if (!designPreviewEnabled) return "";
       const safeMode = normalizePreviewMode(mode) || "guest";
+      clientView = false;
+      safeRemoveStorage(sessionStorage,viewKey);
       currentPreviewMode = safeMode;
       safeSetStorage(localStorage, DESIGN_PREVIEW_MODE_KEY, safeMode);
       window.EUREKA_CONFIG.designPreviewMode = safeMode;
@@ -370,7 +392,7 @@
     getSession() {
       if (!designPreviewEnabled) return null;
       const mode = currentPreviewMode || "guest";
-      if (mode === "admin") return buildPreviewSession("admin");
+      if (mode === "admin") return buildPreviewSession(clientView ? "customer" : "admin");
       if (mode === "customer") return buildPreviewSession("customer");
       return null;
     },

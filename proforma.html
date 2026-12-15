@@ -11,45 +11,34 @@
   <link rel="stylesheet" href="css/style-auth-admin.css?v=20260605noflicker1">
   <link rel="stylesheet" href="css/style-mobile.css?v=20260605noflicker1">
   <script src="js/runtime-config.js?v=20261120orders2"></script>
-  <script src="js/app-config.js?v=20261120orders2"></script>
+  <script src="js/app-config.js?v=ec1214"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
+  <link rel="stylesheet" href="css/shop.css?v=1">
 </head>
 <body class="page-proforma ec-site">
-  <nav class="navbar navbar-expand-lg navbar-dark fixed-top custom-navbar">
-    <div class="container nav-shell">
-      <a class="navbar-brand fw-bold text-white d-inline-flex align-items-center gap-2" href="index.html">
-        <img src="img/logo.png" alt="Logo EUREKACLEAN">
-        <span>EUREKACLEAN</span>
-      </a>
-
-      <button class="navbar-toggler nav-menu-pill" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
-        <span class="nav-menu-icon" aria-hidden="true">&#9776;</span>
-        <span>Menú</span>
-      </button>
-
-      <form class="nav-search" action="tienda.html" method="get" role="search">
-        <input name="q" type="search" placeholder="Buscar productos y marcas" aria-label="Buscar productos">
-        <button type="submit" aria-label="Buscar">&#128269;</button>
+  <script src="js/shop-icons.js"></script>
+  <nav class="shopbar" aria-label="Principal">
+    <div class="bar-inner">
+      <a class="shop-logo" href="index.html" aria-label="Eureka Clean, inicio"><svg class="ico" aria-hidden="true"><use href="#i-logo"/></svg><span>Eureka<b>Clean</b></span></a>
+      <a class="bar-catalog" href="tienda.html"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Catálogo</a>
+      <form class="nav-search shop-search " action="tienda.html" method="get" role="search">
+        <button type="submit" aria-label="Buscar"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <input  name="q" type="search" autocomplete="off" placeholder="Buscar productos, marcas o código" aria-label="Buscar productos">
+        
       </form>
-
-      <div class="nav-action-row">
-        <div class="nav-auth-action" id="navAuthSlot">
-          <a class="nav-icon-link nav-account-link" href="login.html" aria-label="Iniciar sesion">&#128100;</a>
-        </div>
-        <a class="nav-icon-link nav-cart-link" href="proforma.html" aria-label="Ver proforma">&#128722;<span class="nav-cart-count" hidden>0</span></a>
-      </div>
-
-      <div class="collapse navbar-collapse nav-menu-panel" id="menu">
-        <ul class="navbar-nav align-items-center">
-          <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
-          <li class="nav-item"><a class="nav-link" href="acerca.html">Acerca</a></li>
-          <li class="nav-item"><a class="nav-link" href="contacto.html">Contacto</a></li>
-          <li class="nav-item"><a class="nav-link" href="tienda.html">Catálogo</a></li>
-          <li class="nav-item" data-admin-only><a class="nav-link nav-editor-link" href="editor.html">Editor</a></li>
-          <li class="nav-item"><a class="nav-link active" href="proforma.html">Proforma</a></li>
-        </ul>
-      </div>
+      <a class="bar-editor" data-admin-only href="editor.html">Editor</a>
+      <div id="navAuthSlot"></div>
+      <a class="nav-cart-link" href="proforma.html" aria-label="Ver proforma"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg><span class="cart-label">Mi proforma</span><span class="nav-cart-count" hidden>0</span></a>
+      <button id="menuButton" aria-expanded="false" aria-controls="menu" aria-label="Menú principal"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <div id="menu" hidden><ul class="navbar-nav">
+        <li><a class="nav-link" href="index.html">Inicio</a></li>
+        <li><a class="nav-link" href="tienda.html">Catálogo</a></li>
+        <li><a class="nav-link" href="tienda.html?ofertas=1">Ofertas</a></li>
+        <li><a class="nav-link" href="acerca.html">Nosotros</a></li>
+        <li><a class="nav-link" href="contacto.html">Contacto</a></li>
+        <li data-admin-only><a class="nav-link nav-editor-link" href="editor.html">Editor</a></li>
+      </ul></div>
     </div>
   </nav>
 
@@ -57,8 +46,8 @@
     <div class="container">
       <div class="proforma-shell">
         <div class="atlas-document"><div class="proforma-head mb-3">
-          <h1>Proforma de prueba</h1>
-          <p>Arma tu carrito como invitado o cliente demo. Recibirás una proforma referencial, no una boleta fiscal ni un cobro.</p>
+          <h1>Mi proforma</h1>
+          <p>Revisa las cantidades y completa tus datos. Esta cotización de prueba es referencial y no genera cobros.</p>
         </div><nav class="atlas-rail" aria-label="Navegación de proforma"><a href="tienda.html">Catálogo <span aria-hidden="true">↗</span></a><a href="login.html">Mi cuenta <span aria-hidden="true">↗</span></a></nav></div>
 
         <div id="accessAlert" class="alert d-none" role="alert"></div>
@@ -67,9 +56,9 @@
           <div class="row g-4">
             <div class="col-lg-8">
               <div class="proforma-card">
-                <h2 class="h5 fw-bold mb-3">Productos en proforma</h2>
+                <h2 class="h5 fw-bold mb-3">Productos seleccionados</h2>
                 <div id="proformaItems" class="proforma-items"></div>
-                <p id="proformaEmpty" class="text-muted small mb-0">No hay productos agregados. Ve al catalogo y agrega items.</p>
+                <p id="proformaEmpty" class="text-muted small mb-0">Tu proforma está vacía. <a class="shop-primary" href="tienda.html">Explorar catálogo <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
               </div>
             </div>
 
@@ -77,12 +66,12 @@
               <div class="proforma-card">
                 <h2 class="h5 fw-bold mb-3">Datos del cliente</h2>
 
-                <label for="rucInput" class="form-label fw-semibold">RUC (opcional en el demo)</label>
+                <label for="rucInput" class="form-label fw-semibold">RUC (opcional)</label>
                 <div class="input-group mb-2">
                   <input id="rucInput" type="text" class="form-control" maxlength="11" placeholder="Ejemplo : 20123456789" inputmode="numeric">
                   <button id="lookupRucBtn" type="button" class="btn btn-outline-primary btn-sm">Consultar SUNAT</button>
                 </div>
-                <label for="customerNameInput" class="form-label fw-semibold">Nombre / Razon social</label>
+                <label for="customerNameInput" class="form-label fw-semibold">Nombre / Razón social</label>
                 <input id="customerNameInput" type="text" class="form-control mb-2" maxlength="180" placeholder="Escribe tu nombre o razón social">
                 <div class="row g-2">
                   <div class="col-md-6">
@@ -142,7 +131,7 @@
                     </select>
                   </div>
                 </div>
-                <label for="customerAddressInput" class="form-label fw-semibold">Direccion exacta</label>
+                <label for="customerAddressInput" class="form-label fw-semibold">Dirección exacta</label>
                 <input id="customerAddressInput" type="text" class="form-control mb-2" maxlength="180" placeholder="Av./Jr./Calle, numero, referencia">
                 <label for="customerPhoneInput" class="form-label fw-semibold">Número de teléfono para coordinar *</label>
                 <input id="customerPhoneInput" type="tel" class="form-control mb-2" maxlength="15" placeholder="Ej. 987654321" inputmode="tel">
@@ -153,7 +142,7 @@
 
                 <div class="proforma-summary">
                   <div class="d-flex justify-content-between mb-2">
-                    <span>Items</span>
+                    <span>Unidades</span>
                     <strong id="summaryItems">0</strong>
                   </div>
                   <div class="d-flex justify-content-between mb-3">
@@ -208,9 +197,9 @@
  <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
  <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
-  <script src="js/catalog-store.js?v=20261120orders2"></script>
-  <script src="js/proforma-page.js?v=20261120orders2"></script>
-  <script src="js/auth-ui.js?v=20261120orders2"></script>
+  <script src="js/catalog-store.js?v=ec1214"></script>
+  <script src="js/proforma-page.js?v=ec1214"></script>
+  <script src="js/auth-ui.js?v=ec1214"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>
 </html>

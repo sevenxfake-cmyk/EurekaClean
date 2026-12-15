@@ -111,7 +111,7 @@
     const normalized = normalizeSearchText(query);
     if (normalized.length < 2) return [];
     return items
-      .filter((item) => item.haystack.includes(normalized))
+      .filter((item) => normalized.split(" ").every(part => item.haystack.includes(part)))
       .sort((left, right) => {
         const leftName = normalizeSearchText(left.name);
         const rightName = normalizeSearchText(right.name);
@@ -126,11 +126,11 @@
   function goToCatalogSearch(value) {
     const query = String(value || "").trim();
     if (!query) return;
-    window.location.href = `categoria.html?q=${encodeURIComponent(query)}`;
+    window.location.href = `tienda.html?q=${encodeURIComponent(query)}`;
   }
 
   function bindNavbarSearchSuggestions() {
-    document.querySelectorAll(".nav-search").forEach((form) => {
+    document.querySelectorAll(".nav-search:not(.live-search)").forEach((form) => {
       if (form.dataset.suggestionsBound === "1") return;
       form.dataset.suggestionsBound = "1";
 
@@ -199,7 +199,7 @@
         panel.innerHTML = `<div class="nav-search-empty">Buscando productos...</div>`;
         panel.hidden = false;
         const items = await getNavbarCatalogItems();
-        renderMatches(getNavbarSearchMatches(items, query), query);
+        if (input.value === query && form.contains(document.activeElement)) renderMatches(getNavbarSearchMatches(items, query), query);
       }
 
       input.addEventListener("input", updateSuggestions);
@@ -417,7 +417,7 @@
     if (!themeItem.isConnected) {
       navList.insertBefore(themeItem, slot.closest("ul.navbar-nav") ? slot : null);
     }
-    themeItem.hidden = isAdminSession(session);
+    themeItem.hidden = false;
     if (themeItem.hidden) return;
     bindThemeToggle(themeItem);
     syncThemeButtons();
@@ -446,7 +446,7 @@
     if (!proformaItem.isConnected) {
       navList.insertBefore(proformaItem, slot.closest("ul.navbar-nav") ? slot : null);
     }
-    proformaItem.hidden = !isCustomerSession(session) && !window.EUREKA_DEMO_ENABLED;
+    proformaItem.hidden = isAdminSession(session) || (!isCustomerSession(session) && !window.EUREKA_DEMO_ENABLED);
     if (proformaItem.hidden) return;
 
     const currentPage = String(window.location.pathname || "").split("/").pop().toLowerCase();
@@ -508,7 +508,7 @@
     syncThemeNavbar(slot, session);
 
     if (!email) {
-      slot.innerHTML = `<a class="nav-icon-link nav-account-link" href="login.html" aria-label="Iniciar sesion">&#128100;</a>`;
+      slot.innerHTML = `<a class="nav-icon-link nav-account-link" href="login.html" aria-label="Iniciar sesión"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></a>`;
       slot.dataset.authSignature = authSignature;
       updateNavbarCartCount(null);
       return;
@@ -599,112 +599,36 @@
   }
 
   function bindMobileNavbarBehavior() {
-    if (mobileNavbarBound) return;
-
-    const navbar = document.querySelector(".navbar");
-    if (!navbar) return;
-
-    const toggler = navbar.querySelector(".navbar-toggler");
-    const collapse = navbar.querySelector(".navbar-collapse");
-    if (!toggler || !collapse) return;
-
-    mobileNavbarBound = true;
-
-    const isMobileViewport = () => window.matchMedia("(max-width: 991.98px)").matches;
-    const bootstrapApi = window.bootstrap;
-    const collapseApi = bootstrapApi && bootstrapApi.Collapse
-      ? bootstrapApi.Collapse.getOrCreateInstance(collapse, { toggle: false })
-      : null;
-
-    const applyBodyState = (isOpen) => {
-      const open = Boolean(isOpen) && isMobileViewport();
-      document.body.classList.toggle("nav-menu-open", open);
-      toggler.setAttribute("aria-expanded", open ? "true" : "false");
-      toggler.classList.toggle("collapsed", !open);
+    const menu = document.getElementById("menu");
+    const toggle = document.getElementById("menuButton");
+    if (!menu || !toggle) return;
+    const setMenu = open => {
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
     };
-
-    const closeMenu = () => {
-      if (!collapse.classList.contains("show")) {
-        applyBodyState(false);
-        return;
-      }
-      if (collapseApi && isMobileViewport()) {
-        collapseApi.hide();
-        return;
-      }
-      collapse.classList.remove("show", "collapsing");
-      collapse.style.height = "";
-      applyBodyState(false);
-    };
-
-    const openMenuFallback = () => {
-      collapse.classList.add("show");
-      collapse.classList.remove("collapsing");
-      collapse.style.height = "";
-      applyBodyState(true);
-    };
-
-    collapse.addEventListener("show.bs.collapse", () => applyBodyState(true));
-    collapse.addEventListener("shown.bs.collapse", () => applyBodyState(true));
-    collapse.addEventListener("hide.bs.collapse", () => applyBodyState(false));
-    collapse.addEventListener("hidden.bs.collapse", () => applyBodyState(false));
-
-    if (!collapseApi) {
-      toggler.addEventListener("click", (event) => {
-        if (!isMobileViewport()) return;
-        event.preventDefault();
-        if (collapse.classList.contains("show")) {
-          closeMenu();
-        } else {
-          openMenuFallback();
-        }
-      });
+    toggle.addEventListener("click", () => setMenu(menu.hidden));
+    document.addEventListener("click", e => {
+      if (!toggle.contains(e.target) && !menu.contains(e.target)) setMenu(false);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !menu.hidden) { setMenu(false); toggle.focus(); }
+    });
+    const bar = document.querySelector(".shopbar");
+    if (previewStore?.clientView) {
+      const back = document.createElement("a");
+      back.href = "editor.html?vista=editor";
+      back.className = "return-editor";
+      back.textContent = "Vista de cliente · Volver al editor →";
+      bar.prepend(back);
     }
-
-    collapse.addEventListener("click", (event) => {
-      if (!isMobileViewport()) return;
-      const target = event.target.closest("a.nav-link, a.btn, button.auth-logout-btn, button.theme-min-toggle");
-      if (!target) return;
-      window.setTimeout(() => {
-        closeMenu();
-      }, 80);
+    const compact = () => bar.classList.toggle("is-scrolled", scrollY > 60);
+    addEventListener("scroll", compact, {passive:true});
+    compact();
+    window.addEventListener("auth:logout", () => location.replace("login.html"));
+    window.addEventListener("proforma:changed", () => {
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        bar.querySelector(".nav-cart-link")?.animate([{transform:"scale(1)"},{transform:"scale(1.12)"},{transform:"scale(1)"}], 330);
     });
-
-    document.addEventListener("click", (event) => {
-      if (!isMobileViewport()) return;
-      if (!collapse.classList.contains("show")) return;
-      const clickedInsideMenu = collapse.contains(event.target);
-      const clickedToggler = toggler.contains(event.target);
-      if (!clickedInsideMenu && !clickedToggler) {
-        closeMenu();
-      }
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        closeMenu();
-      }
-    });
-
-    window.addEventListener("resize", () => {
-      if (isMobileViewport()) {
-        applyBodyState(collapse.classList.contains("show"));
-        return;
-      }
-      if (collapse.classList.contains("show") && collapseApi) {
-        collapseApi.hide();
-      } else {
-        collapse.classList.remove("show", "collapsing");
-        collapse.style.height = "";
-      }
-      applyBodyState(false);
-    });
-
-    applyBodyState(collapse.classList.contains("show"));
-  }
-
-  function bindScrollRevealEffect() {
-    // Automatic entrance animations caused visible repainting on every page.
   }
 
   applyTheme(getTheme());
@@ -726,5 +650,5 @@
   });
   bindMobileNavbarBehavior();
   bindNavbarSearchSuggestions();
-  bindScrollRevealEffect();
+
 })();

@@ -59,6 +59,7 @@
   function sanitizeImageUrl(value, allowEmpty = true) {
     const image = normalizeImagePath(value);
     if (!image) return allowEmpty ? "" : "";
+    if (window.EUREKA_DEMO_ENABLED && image.length <= 350000 && /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(image)) return image;
     if (image.length > 600) return "";
     if (/^(https?:\/\/|data:image\/|img\/|\/img\/|\.\/img\/|\.\.\/img\/)/i.test(image)) return image;
     return "";
@@ -284,6 +285,7 @@
     backendRefreshPromise = (async () => {
       const hadStaticCatalog = Boolean(staticCatalogCache);
       await loadStaticCatalog();
+      if (window.EUREKA_DEMO_ENABLED && !API_BASE) return !hadStaticCatalog && Boolean(staticCatalogCache);
       const response = await apiRequest("GET", "/api/catalog", null, false);
       if (!response.ok || !response.payload || typeof response.payload.catalog !== "object") {
         backendEnabled = false;
@@ -329,6 +331,8 @@
         if (!Object.keys(normalized).length) return false;
 
         const changed = !catalogsEqual(staticCatalogCache, normalized);
+        // Los SKU exportados se editan mediante ajustes locales. No se añaden por segunda vez.
+        Object.values(normalized).forEach(group => group.items.forEach(item => { item.isCustom = false; }));
         staticCatalogCache = normalized;
         if (changed) emitCatalogChange();
         return changed;
@@ -443,7 +447,8 @@
       currentMap[safeCode] = safeEntry;
     }
 
-    saveCatalogConfigMap(currentMap);
+    try { saveCatalogConfigMap(currentMap); }
+    catch { return { ok: false, error: "Sin espacio en el navegador. Reduce la imagen o utiliza una URL." }; }
     return { ok: true };
   }
 
@@ -620,7 +625,8 @@
       current.push({ ...safeProduct, isCustom: true });
     }
 
-    saveCustomProducts(current);
+    try { saveCustomProducts(current); }
+    catch { return { ok: false, error: "Sin espacio para guardar el producto. Usa una imagen más pequeña." }; }
     return { ok: true, item: safeProduct };
   }
 

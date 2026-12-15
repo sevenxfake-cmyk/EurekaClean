@@ -1,0 +1,114 @@
+/* Área de administración */
+html body.page-editor{--gutter:clamp(14px,2.2vw,44px)}
+html body.page-editor .editor-page{padding:24px var(--gutter)!important;min-height:75vh;background:var(--paper)!important}
+html body.page-editor .editor-page :is(.editor-page-container,.editor-shell,.editor-head-shell,#editorPanel){width:100%;min-width:0;max-width:none;padding:0!important;margin:0;background:none!important;box-shadow:none!important;border:none!important}
+.admin-title,.selection,.inventory-tools,#bulkBar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.admin-title{margin-bottom:16px}
+.admin-title span{color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+.admin-title h1{font-size:clamp(24px,2.4vw,40px);font-weight:750;letter-spacing:-.045em;color:var(--ink);margin:4px 0}
+html body .admin-title .tool{color:var(--ink)!important}
+#editorAccessAlert{border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;padding:10px 16px;border-radius:12px;margin:0 0 16px}
+html body.page-editor #editorPanel:not(.d-none){display:grid;grid-template-columns:192px minmax(0,1fr);gap:20px}
+html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56px minmax(0,1fr)}
+#editorPanel>.control-rail{grid-area:1/1;position:sticky;top:90px;display:grid;gap:6px;align-self:start;padding:6px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.control-rail button{padding:12px;display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:14px;background:transparent;border:none;border-radius:10px;text-align:left}
+.control-rail button:hover{background:var(--soft)}
+.control-rail button[aria-pressed=true]{background:var(--action);color:white}
+#editorPanel.folded .control-rail span{display:none}
+.control-body{min-width:0}
+#editorStatusAlert{position:sticky;top:88px;z-index:8;overflow-wrap:anywhere}
+.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.admin-stats button{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:2px 14px;text-align:left;background:var(--surface);color:var(--ink);align-items:center}
+.admin-stats .ico{grid-row:span 2;color:var(--green);width:42px;height:42px;padding:10px;background:var(--soft);border-radius:12px}
+.admin-stats button[aria-pressed=true]{border-color:var(--green)}
+.admin-stats button:hover{box-shadow:var(--lift)}
+.admin-stats span,.selection{color:var(--sub);font-size:13px;font-weight:550}
+.admin-stats strong{font-size:clamp(22px,2vw,36px);letter-spacing:-.04em;line-height:1.1}
+.inventory-tools{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) 23% 18% auto}
+.inventory-tools :is(select,input){min-width:0;font-size:14px}
+.selection{flex-wrap:wrap;padding-inline:4px}
+.selection label{display:flex;align-items:center;gap:8px}
+#editorPanel input[type=checkbox]{accent-color:var(--action);width:18px;height:18px;cursor:pointer}
+#bulkBar{background:var(--soft);justify-content:flex-start;font-size:14px;padding:12px;border-radius:12px;margin-top:12px;flex-wrap:wrap}
+#bulkBar select{width:185px}
+#bulkBar input{width:105px}
+#inventario :is(.editor-table-wrap,.editor-table,tbody,tr,.editor-row-cell){display:block;min-width:0!important;width:100%!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
+#inventario .editor-table thead,#inventario .editor-base-hint,#inventario .editor-taxonomy-meta{display:none}
+#inventario .editor-row-card{display:grid;min-width:0;width:100%;grid-template-columns:20px 60px minmax(0,1fr) 100px 90px 75px 90px 164px;grid-template-areas:"pick photo name sku price promo final actions" "pick photo category sku price promo final actions";align-items:center;gap:4px 12px;border-radius:14px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important}
+#inventario .editor-row-card:focus-within,#inventario .editor-row-card:has(input:checked){border-color:var(--green)!important;box-shadow:var(--lift)}
+#inventario tr[data-active="0"] .editor-row-card{border-left:4px solid #c64b31!important}
+.pick-item{grid-area:pick}
+.editor-row-card section:nth-of-type(1){grid-area:category}
+.editor-row-card section:nth-of-type(2){grid-area:sku}
+.editor-row-card section:nth-of-type(3){grid-area:name}
+.editor-row-card section:nth-of-type(4){grid-area:price}
+.editor-row-card section:nth-of-type(5){grid-area:promo}
+.editor-row-card section:nth-of-type(6){grid-area:final}
+#inventario .editor-row-card section:nth-of-type(7){display:none}
+.editor-row-card section:nth-of-type(8){grid-area:photo}
+.editor-row-card section:nth-of-type(9){grid-area:actions}
+#inventario .editor-row-panel{min-width:0;overflow:hidden}
+#inventario .editor-row-panel:is(:nth-of-type(2),:nth-of-type(4),:nth-of-type(5),:nth-of-type(6))::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--sub);margin-bottom:4px;padding-inline:6px}
+#inventario .editor-row-panel .form-control{min-height:34px!important;height:34px;min-width:0;width:100%;padding:5px 6px;font-size:13px;color:var(--ink)!important;background:var(--paper)!important;text-overflow:ellipsis}
+#inventario .editor-row-panel .form-control[readonly]{background:none!important;border:none!important}
+#inventario .editor-row-panel .editor-final-input{font-weight:750;color:var(--green)!important}
+#inventario .editor-row-panel .editor-taxonomy-display{font-size:11px;min-height:18px!important;height:18px;color:var(--sub)!important;padding:0 4px}
+#inventario .editor-view-box{width:58px;min-width:0;height:60px;min-height:0;background:white!important;border:0;display:grid;place-items:center;border-radius:10px}
+#inventario .editor-view-box img{object-fit:contain;width:54px;height:54px}
+#inventario .editor-actions{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+#inventario .editor-actions :is(button,.btn){font-size:12px;min-height:32px;flex:1;width:auto;border-radius:8px;box-shadow:none;padding:5px 9px;min-width:0}
+#inventario .editor-actions .editor-save-btn,#editorModalSaveBtn{background:var(--action)!important;color:white!important;border:none!important}
+#inventario .editor-toggle-btn{border:0!important;background:var(--paper)!important;color:var(--green)!important}
+#inventario .editor-toggle-btn.btn-outline-danger{color:#b33c28!important;background:#ffede6!important}
+#editorPagination{flex-wrap:wrap;gap:5px}
+#editorPanel :is(.editor-add-panel,.editor-excel-panel,.editor-add-summary,.editor-add-side,.editor-excel-dropzone),html body.page-editor :is(.editor-confirm-card,.editor-product-preview-modal .modal-content){background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:16px!important}
+#editorPanel :is(h2,label,.editor-help-note,.editor-excel-drop-title,.editor-add-summary-price,.editor-add-summary-label,.editor-add-kicker,.editor-excel-drop-subtitle),#editorProductPreviewModal :is(h3,label,p,.product-preview-price),#editorConfirmModal :is(h2,p,label){color:var(--ink)!important}
+#excelMeter{display:block;width:100%;height:14px;accent-color:var(--action);margin-top:14px}
+#editorProductPreviewModal .modal-dialog{max-width:min(1100px,96vw);margin-inline:auto}
+#editorProductPreviewModal .product-preview-media{position:sticky;top:16px;align-self:start}
+#editorModalCropPanel{margin-top:12px;padding:14px;background:var(--paper);border-radius:12px}
+#editorModalCropPanel[data-ready="0"]{display:none}
+#editorModalCropViewport{position:relative;margin:0 auto 12px;overflow:hidden;touch-action:none;width:min(100%,330px);aspect-ratio:1;cursor:grab;background:white}
+#editorModalCropTarget{position:absolute;max-width:none;max-height:none;pointer-events:none}
+#modalStatus{overflow-wrap:anywhere;font-size:14px;margin:12px 0}
+#editorConfirmModal{z-index:1090}
+@media(max-width:1280px){
+ html body.page-editor #editorPanel:not(.d-none){grid-template-columns:56px minmax(0,1fr);gap:12px}
+ .control-rail span{display:none}
+ #inventario .editor-row-card{grid-template-columns:20px 52px minmax(0,1fr) 89px 82px 65px 82px 144px;gap:4px 7px;padding:12px 10px}
+ .admin-stats button{gap:4px 8px;padding:12px}
+}
+@media(max-width:1050px){
+ html body.page-editor #editorPanel:not(.d-none){display:block}
+ #editorPanel>.control-rail{display:flex;position:static;margin-bottom:14px;overflow:auto}
+ .control-rail span{display:block;white-space:nowrap}
+ #inventario .editor-row-card{grid-template-columns:22px 60px minmax(0,1fr) 100px;grid-template-areas:"pick photo name sku" "pick photo category sku" "price price promo final" "actions actions actions actions";gap:8px 12px}
+ #inventario .editor-row-card .editor-actions{max-width:490px;margin-left:auto}
+ .admin-stats{gap:8px}
+ .admin-stats .ico{display:none}
+ .admin-stats button{display:flex;flex-direction:column;align-items:flex-start}
+ .inventory-tools{grid-template-columns:1fr 1fr auto}
+ #editorSearchInput{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .admin-title{flex-wrap:wrap}
+ .control-rail button{font-size:12px;padding:10px}
+ #editorStatusAlert{top:120px}
+ #editorProductPreviewModal .product-preview-media{position:static}
+ #editorProductPreviewModal .product-preview-layout{display:block}
+ #editorProductPreviewModal .editor-modal-fields{grid-template-columns:1fr}
+ .admin-stats{grid-template-columns:1fr 1fr}
+ .admin-stats button{flex-direction:row;align-items:center;justify-content:space-between}
+ .admin-stats span{font-size:12px}
+ .admin-stats strong{font-size:19px}
+ .inventory-tools{gap:6px}
+ .inventory-tools :is(input,select){font-size:13px}
+ #inventario .editor-row-card{grid-template-columns:19px 44px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pick photo name name" "sku sku category category" "price price promo final" "actions actions actions actions";gap:6px}
+ #inventario .editor-view-box,#inventario .editor-view-box img{width:43px;height:44px}
+ #inventario .editor-row-panel .form-control{font-size:12px;padding:4px}
+ #inventario .editor-row-panel:nth-of-type(2):before{display:none}
+ #inventario .editor-row-panel:nth-of-type(4):before{padding:0}
+ #inventario .editor-row-card .editor-actions{margin:0}
+ #bulkBar select{width:140px}
+}
+

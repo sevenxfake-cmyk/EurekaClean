@@ -287,7 +287,7 @@
         const raw = JSON.parse(localStorage.getItem(getProformaKey(session.email)));
         if (!Array.isArray(raw)) return [];
 
-        const safeItems = raw.map((item) => ({  id : String(item.id || item.code || item.name || "").trim(),  code : sanitizeLabel(item.code),  name : sanitizeLabel(item.name),  price : Number(item.price || 0),  qty : Math.max(1, Number(item.qty || 1)),  originalPrice : Number(item.originalPrice || 0),  discountPct : Math.max(0, Number(item.discountPct || 0)),  isPromotion : Boolean(item.isPromotion) || Number(item.discountPct || 0) > 0 || Number(item.originalPrice || 0) > Number(item.price || 0)
+        const safeItems = raw.map((item) => ({ image: String(item.image || ""), id : String(item.id || item.code || item.name || "").trim(),  code : sanitizeLabel(item.code),  name : sanitizeLabel(item.name),  price : Number(item.price || 0),  qty : Math.max(1, Number(item.qty || 1)),  originalPrice : Number(item.originalPrice || 0),  discountPct : Math.max(0, Number(item.discountPct || 0)),  isPromotion : Boolean(item.isPromotion) || Number(item.discountPct || 0) > 0 || Number(item.originalPrice || 0) > Number(item.price || 0)
           }))
           .filter((item) => {
             if (!item.id || !item.name) return false;
@@ -1154,6 +1154,7 @@
 
       proformaItemsEl.innerHTML = items.map((item, index) => `
         <article class="proforma-item">
+          ${item.image ? `<img class="quote-photo" src="${escapeHtml(item.image)}" alt="" loading="lazy" onerror="this.hidden=true">` : ""}
           <div class="d-flex justify-content-between align-items-start gap-2">
             <div>
               <h5>${escapeHtml(item.name)}</h5>

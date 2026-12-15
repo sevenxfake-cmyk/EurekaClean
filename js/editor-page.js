@@ -104,7 +104,19 @@
   const editorModalActiveInput = document.getElementById("editorModalActiveInput");
   const editorModalSaveBtn = document.getElementById("editorModalSaveBtn");
 
-  let searchQuery = "";
+  const ui = id => document.getElementById(id);
+  const selectedCodes = new Set();
+  const stateFilter = ui("inventoryFilter");
+  const categoryFilter = ui("inventoryGroup");
+  let searchQuery = new URLSearchParams(location.search).get("sku") || "";
+  editorSearchInput.value = searchQuery;
+  const matchesState = {
+    all: () => true,
+    active: row => row.active,
+    retired: row => !row.active,
+    promo: row => row.active && row.discountPct > 0,
+    empty: row => !row.image
+  };
   let currentPage = 1;
   let selectedRowBaseCode = "";
   let livePreviewHideTimer = null;
@@ -312,7 +324,7 @@
   function calculateFinalPrice(basePrice, discountPct) {
     const safeBase = Number.isFinite(Number(basePrice)) ? Math.max(0, Number(basePrice)) : 0;
     const safeDiscount = clampDiscount(discountPct);
-    const discountedPrice = safeBase * (1 - safeDiscount / 100);
+    const discountedPrice = Math.round(Math.round(safeBase * 100) * (100 - safeDiscount) / 100) / 100;
     return Number(Math.max(0, discountedPrice).toFixed(2));
   }
 
@@ -386,6 +398,7 @@
   }
 
   function showStatus(type, message) {
+    if (editorProductPreviewModalEl?.classList.contains("show")) ui("modalStatus").textContent = message;
     if (!editorStatusAlert) return;
     editorStatusAlert.className = `alert alert-${type} mt-3`;
     editorStatusAlert.textContent = message;
@@ -420,6 +433,8 @@
   function setExcelImportBusy(isBusy) {
     const busy = Boolean(isBusy);
     excelImportInProgress = busy;
+    ui("excelMeter").hidden = !busy;
+    ui("excelMeter").removeAttribute("value");
     if (editorExcelPickBtn) editorExcelPickBtn.disabled = busy;
     if (editorExcelInput) editorExcelInput.disabled = busy;
     if (editorExcelDropZone) {
@@ -441,6 +456,7 @@
     const safeProcessed = Math.min(safeTotal, Math.max(0, Number(processed) || 0));
     if (!safeTotal) return `${safeStage}...`;
     const percent = Math.min(100, Math.round((safeProcessed / safeTotal) * 100));
+    ui("excelMeter").value = percent;
     return `${safeStage}... ${safeProcessed}/${safeTotal} (${percent}%)`;
   }
 
@@ -710,7 +726,9 @@
       sourceUrl = null;
     }
 
-    if (sourceUrl && /^https?:$/i.test(sourceUrl.protocol) && sourceUrl.origin !== window.location.origin) {
+    if (isDesignPreview() && sourceUrl && sourceUrl.origin !== location.origin) {
+      editorModalCropTarget.crossOrigin = "anonymous";
+    } else if (sourceUrl && /^https?:$/i.test(sourceUrl.protocol) && sourceUrl.origin !== window.location.origin) {
       try {
         const localPath = await importRemoteImageUrlToServer(sourceUrl.href, buildCropUploadFilename());
         finalSource = resolveCropImageSource(localPath);
@@ -1532,6 +1550,11 @@
         return;
       }
 
+      const approved = await requestTwoStepConfirmation({
+        title:"Importar Excel", keyword:"IMPORTAR", confirmLabel:"Importar",
+        message:`Se procesarán ${validation.validRows.length} filas de ${fileName}. Se actualizarán los SKU que ya existen.`
+      });
+      if (!approved) { showExcelAlert("info","Importación cancelada sin cambios."); return; }
       const importProgress = (processed, total) => {
         showExcelAlert("secondary", buildExcelProgressMessage("Importando productos", processed, total));
       };
@@ -1709,9 +1732,22 @@
 
   function getFilteredRows() {
     const query = normalizeSearchText(searchQuery);
-    if (!query) return getRows();
-
-    return getRows().filter((row) => {
+    const rows = getRows();
+    const groups = [...new Set(rows.map(r => r.internalCategoryLabel))].sort((a,b) => a.localeCompare(b,"es"));
+    if (categoryFilter.dataset.options !== groups.join("|")) {
+      const previous = categoryFilter.value;
+      categoryFilter.replaceChildren(new Option("Todas las categorías",""), ...groups.map(name => new Option(name,name)));
+      categoryFilter.dataset.options = groups.join("|");
+      categoryFilter.value = groups.includes(previous) ? previous : "";
+    }
+    document.querySelectorAll("[data-stat]").forEach(button => {
+      const state = button.dataset.stat;
+      button.querySelector("strong").textContent = rows.filter(matchesState[state]).length.toLocaleString("es-PE");
+      button.setAttribute("aria-pressed", String(stateFilter.value === state));
+    });
+    return rows.filter((row) => {
+      if (!matchesState[stateFilter.value](row)) return false;
+      if (categoryFilter.value && categoryFilter.value !== row.internalCategoryLabel) return false;
       const searchable = normalizeSearchText([
         row.categoryLabel,
         row.internalCategoryLabel,
@@ -1722,7 +1758,7 @@
         row.name,
         row.description || ""
       ].join(" "));
-      return searchable.includes(query);
+      return query.split(/\s+/).every(word => searchable.includes(word));
     });
   }
 
@@ -2220,13 +2256,28 @@
     });
   }
 
+  async function previewPhoto(data) {
+    const source = new Image();
+    source.src = data;
+    await source.decode();
+    const scale = Math.min(1,720 / Math.max(source.naturalWidth,source.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(source.naturalWidth*scale));
+    canvas.height = Math.max(1, Math.round(source.naturalHeight*scale));
+    canvas.getContext("2d").drawImage(source,0,0,canvas.width,canvas.height);
+    const image = canvas.toDataURL("image/webp",.8);
+    if (image.length > 350000) throw new Error("Imagen demasiado grande para la demo. Elige una más pequeña.");
+    return image;
+  }
+
   async function uploadImageFileToServer(file) {
     if (!file) {
       throw new Error("Selecciona una imagen valida.");
     }
 
     if (isDesignPreview()) {
-      throw new Error("Vista local de diseno: la subida de imagenes requiere backend. Usa una URL o ruta `img/...` para maquetar.");
+      if (!/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size>10000000) throw new Error("Elige una imagen PNG, JPG o WebP de hasta 10 MB.");
+      return previewPhoto(await readFileAsDataUrl(file));
     }
 
     const token = getSessionToken();
@@ -2277,7 +2328,7 @@
     }
 
     if (isDesignPreview()) {
-      throw new Error("Vista local de diseno: guardar recortes requiere backend. Para maquetar, usa una imagen ya disponible en `img/`.");
+      return previewPhoto(payloadDataUrl);
     }
 
     const token = getSessionToken();
@@ -2393,8 +2444,8 @@
       throw new Error("No hay imagen para recortar. Carga una imagen o escribe una URL valida.");
     }
 
-    const cropModal = getEditorImageCropModal();
-    if (cropModal) cropModal.show();
+    renderModalCropImage();
+    editorModalCropPanel.scrollIntoView({block:"nearest"});
   }
 
   function isCrossOriginHttpUrl(value) {
@@ -2488,6 +2539,7 @@
     const start = (currentPage - 1) * pageSize;
     const paginatedRows = rows.slice(start, start + pageSize);
 
+    ui("inventoryCount").textContent = `${rows.length ? start+1 : 0}–${start+paginatedRows.length} de ${rows.length.toLocaleString("es-PE")} productos`;
     if (!rows.length) {
       editorTableBody.innerHTML = `
         <tr>
@@ -2496,6 +2548,7 @@
       `;
       if (editorPagination) editorPagination.innerHTML = "";
       selectedRowBaseCode = "";
+      refreshSelection();
       paintLivePreview(null);
       return;
     }
@@ -2518,6 +2571,7 @@
         >
           <td colspan="9" class="editor-row-cell">
             <div class="editor-row-card">
+              <input class="pick-item" type="checkbox" aria-label="Seleccionar ${escapeHtml(row.code)}" ${selectedCodes.has(row.baseCode)?"checked":""}>
               <section class="editor-row-panel editor-row-panel-taxonomy editor-category-cell">
                 <input
                   type="text"
@@ -2622,6 +2676,7 @@
 
               <section class="editor-row-panel text-center">
                 <div class="editor-actions">
+                  <button type="button" class="tool" data-action="details">Detalles</button>
                   <button type="button" class="btn btn-light btn-sm editor-save-btn" data-action="save">Guardar</button>
                   <button type="button" class="btn btn-sm editor-toggle-btn ${row.active ? "btn-outline-danger" : "btn-outline-success"}" data-action="toggle-active">
                     ${row.active ? "Retirar" : "Reactivar"}
@@ -2635,6 +2690,14 @@
       `)
       .join("");
 
+    const columns = ["Categoría","SKU","Producto","Base S/","Oferta %","Final S/","Imagen","Vista","Acciones"];
+    editorTableBody.querySelectorAll(".editor-row-card").forEach(card => {
+      card.querySelectorAll(".editor-row-panel").forEach((el,i) => {
+        el.dataset.label = columns[i];
+        el.querySelector("input")?.setAttribute("aria-label",columns[i]);
+      });
+    });
+    refreshSelection();
     renderPagination(totalPages);
     syncPreviewSelectionAfterRender(paginatedRows);
   }
@@ -2660,7 +2723,7 @@
     }
 
     const nextPrice = Number(priceInput ? priceInput.value : NaN);
-    if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+    if (!priceInput?.value || !priceInput.checkValidity() || !Number.isFinite(nextPrice) || nextPrice < 0) {
       showStatus("warning", "Ingresa un precio valido (0 o mayor).");
       return;
     }
@@ -2903,7 +2966,7 @@
       showStatus("warning", "Ingresa el nombre del producto.");
       return;
     }
-    if (!Number.isFinite(price) || price < 0) {
+    if (!editorNewPrice.value || !editorNewPrice.checkValidity() || !Number.isFinite(price) || price < 0) {
       showStatus("warning", "Ingresa un precio valido (0 o mayor).");
       return;
     }
@@ -2944,7 +3007,108 @@
     showStatus("success", `Producto ${code} agregado correctamente.`);
   }
 
+  function switchSection(id) {
+    for (const button of document.querySelectorAll("[data-section]")) {
+      const active = button.dataset.section === id;
+      ui(button.dataset.section).hidden = !active;
+      button.setAttribute("aria-pressed", String(active));
+    }
+  }
+
+  function refreshSelection() {
+    const picks = [...editorTableBody.querySelectorAll(".pick-item")];
+    const count = picks.filter(p => p.checked).length;
+    ui("selectPage").disabled = !picks.length;
+    ui("selectPage").checked = !!count && count === picks.length;
+    ui("selectPage").indeterminate = count>0 && count<picks.length;
+    ui("bulkBar").hidden = !selectedCodes.size;
+    ui("bulkCount").textContent = `${selectedCodes.size} seleccionados`;
+  }
+
+  async function applySelection() {
+    if (!isAdminSession(getSession()) || excelImportInProgress || !selectedCodes.size) return;
+    const action = ui("bulkAction").value;
+    const field = ui("bulkValue");
+    const amount = Number(field.value);
+    if (!field.hidden && (!field.value || !field.reportValidity() || !Number.isFinite(amount))) return field.focus();
+    const patch = field.hidden ? {active:action==="enable"} : {[action]:amount};
+    const codes = [...selectedCodes];
+    const label = {enable:"Activar productos",disable:"Retirar productos",price:"Fijar precio base en S/ "+amount.toFixed(2),discountPct:"Fijar descuento de "+amount+"%"}[action];
+    ui("bulkApply").disabled = true;
+    try {
+      const ok = await requestTwoStepConfirmation({
+        title:"Edición por lotes", keyword:"APLICAR", confirmLabel:"Aplicar cambios", danger:action==="disable",
+        message: `${label} para ${codes.length} productos (${codes.slice(0,4).join(", ")}${codes.length>4?", …":""}). Se aplicará a todas las páginas seleccionadas.`
+      });
+      if (!ok) return;
+      editorPanel.inert = true;
+      let saved = 0;
+      for (const code of codes) {
+        const result = await catalogApi.setProductConfig(code, patch);
+        if (!result?.ok) throw new Error(result?.error || "Error al guardar " + code);
+        selectedCodes.delete(code);
+        saved++;
+        if (saved%4===0) { ui("bulkCount").textContent = `${saved} / ${codes.length}`; await yieldToBrowser(); }
+      }
+      showStatus("success",`${saved === 1 ? "Se actualizó 1 producto" : "Se actualizaron " + saved + " productos"}.`);
+    } catch(error) {
+      showStatus("warning", `${error.message} · Pendientes: ${selectedCodes.size}`);
+    } finally {
+      editorPanel.inert = false;
+      ui("bulkApply").disabled = false;
+      if (codes.some(code => !selectedCodes.has(code))) renderTable();
+    }
+  }
+
   function bindEvents() {
+    const buttons = [...document.querySelectorAll("[data-section]")];
+    const initial = buttons.find(b => "#"+b.dataset.section === location.hash);
+    switchSection(initial?.dataset.section || "inventario");
+    buttons.forEach(b => b.onclick = () => {
+      switchSection(b.dataset.section);
+      history.replaceState(null,"","#"+b.dataset.section);
+      window.scrollTo(0,0);
+      hideStatus();
+    });
+    ui("foldRail").onclick = () => {
+      ui("foldRail").setAttribute("aria-expanded", String(!editorPanel.classList.toggle("folded")));
+    };
+    const refreshFilter = () => {
+      selectedCodes.clear();
+      currentPage = 1;
+      renderTable();
+    };
+    categoryFilter.onchange = stateFilter.onchange = refreshFilter;
+    document.querySelectorAll("[data-stat]").forEach(button => {
+      button.onclick = () => { stateFilter.value = button.dataset.stat; refreshFilter(); };
+    });
+    editorTableBody.addEventListener("change", e => {
+      if (!e.target.matches(".pick-item")) return;
+      const code = e.target.closest("tr").dataset.baseCode;
+      if (e.target.checked) selectedCodes.add(code); else selectedCodes.delete(code);
+      refreshSelection();
+    });
+    ui("selectPage").onchange = e => {
+      editorTableBody.querySelectorAll(".pick-item").forEach(el => {
+        el.checked = e.target.checked;
+        const code = el.closest("tr").dataset.baseCode;
+        if (el.checked) selectedCodes.add(code); else selectedCodes.delete(code);
+      });
+      refreshSelection();
+    };
+    ui("bulkClear").onclick = () => {
+      selectedCodes.clear();
+      editorTableBody.querySelectorAll(".pick-item").forEach(el => el.checked = false);
+      refreshSelection();
+    };
+    ui("bulkValue").required = true;
+    ui("bulkAction").onchange = e => {
+      const field = ui("bulkValue");
+      field.hidden = ["disable","enable"].includes(e.target.value);
+      field.value = "";
+      if (e.target.value === "discountPct") field.max = "90"; else field.removeAttribute("max");
+    };
+    ui("bulkApply").onclick = applySelection;
     setModalCropPanelReady(false);
 
     if (editorExcelPickBtn && editorExcelInput) {
@@ -3011,6 +3175,7 @@
 
     if (editorSearchInput) {
       editorSearchInput.addEventListener("input", () => {
+        selectedCodes.clear();
         searchQuery = editorSearchInput.value.trim();
         currentPage = 1;
         renderTable();
@@ -3022,6 +3187,9 @@
         if (!editorSearchInput) return;
         editorSearchInput.value = "";
         searchQuery = "";
+        selectedCodes.clear();
+        categoryFilter.value = "";
+        stateFilter.value = "all";
         currentPage = 1;
         renderTable();
         editorSearchInput.focus();
@@ -3069,7 +3237,7 @@
           const imagePath = await uploadImageFileToServer(file);
           if (editorNewImage) editorNewImage.value = imagePath;
           updateNewImagePreview();
-          showStatus("success", `Imagen guardada en ${imagePath}. Guarda o crea el producto para aplicar cambios.`);
+          showStatus("success", "Imagen lista. Guarda el producto para aplicar los cambios.");
         } catch (error) {
           showStatus("warning", error && error.message ? error.message : "No se pudo cargar la imagen seleccionada.");
         } finally {
@@ -3114,7 +3282,7 @@
               editorModalImageInput.value = imagePath;
             }
             paintEditorModalPreview("");
-            showStatus("success", `Imagen cargada en ${imagePath}. Guarda cambios para aplicarla al producto.`);
+            showStatus("success", "Imagen lista. Guarda los cambios para aplicarla al producto.");
           } catch (error) {
             showStatus("warning", error && error.message ? error.message : "No se pudo cargar la imagen seleccionada.");
           } finally {
@@ -3187,13 +3355,14 @@
               croppedDataUrl = buildModalCropDataUrl();
             }
 
-            showStatus("info", "Subiendo imagen recortada al servidor...");
+            showStatus("info", "Preparando recorte…");
             const imagePath = await uploadImageDataUrlToServer(croppedDataUrl, buildCropUploadFilename());
             if (editorModalImageInput) {
               editorModalImageInput.value = imagePath;
             }
             paintEditorModalPreview("");
-            showStatus("success", `Imagen recortada guardada en ${imagePath}. Ahora puedes guardar cambios del producto.`);
+            resetModalCropper();
+            showStatus("success", "Recorte listo. Guarda los cambios para aplicarlo.");
             const cropModal = getEditorImageCropModal();
             if (cropModal) cropModal.hide();
           } catch (error) {
@@ -3347,6 +3516,11 @@
 
         const actionButton = target.closest("[data-action]");
         if (actionButton) {
+          if (actionButton.dataset.action === "details") {
+            ui("modalStatus").textContent = "";
+            openEditorProductPreview(rowEl);
+            return;
+          }
           if (actionButton.dataset.action === "save") {
             saveRow(rowEl);
             return;
@@ -3467,7 +3641,9 @@
         showAccessAlert("secondary", "Solo cuentas administrador pueden acceder a Editor.");
         return;
       }
-      showAccessAlert("info", "Vista local de diseno: puedes revisar y maquetar el editor sin backend. Las cargas de imagen al servidor siguen deshabilitadas.");
+      ui("shopPreview").href = "tienda.html?vista=cliente";
+      ui("shopPreview").lastChild.textContent = " Ver como cliente";
+      showAccessAlert("info", "Modo demo · Tus cambios solo se guardan en este navegador.");
       hideStatus();
       fillCategorySelect();
       if (editorPanel) editorPanel.classList.remove("d-none");

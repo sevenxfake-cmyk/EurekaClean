@@ -2,6 +2,12 @@
   // The inventory identifies manufacturers in the product name.
   const featured = ["Daryza", "Sapolio", "Rey", "Hude", "Kaz", "Cleer", "Virutex", "Poett", "Clorox"];
   const names = [...featured, "3M", "Abro", "Basa", "Doña Mary", "Fabarli", "Glade", "Indulatex", "Jogransa", "Kayser", "Mafa", "Master Plus", "Mr Brillo", "Paracas", "Proserlim", "Shurtape", "Sonax", "Tekno", "Truper", "WD-40", "Wurth"];
+  const logoKeys = new Set(names.map(normalize));
+  names.push("Ebriel", "Knauff", "Abralit", "Eterna", "Titos", "Prolimso", "Elite", "Dkasa", "Sumac",
+    "Rino", "Aval", "Solaris", "Sika", "Scotch Brite", "Scott", "Protex", "Brisol", "Raid", "Vistony",
+    "Martell", "Relima", "Mr Cleaner", "Baygon", "Pantene", "Patito", "Limpia Max", "Lorito", "Rendipel",
+    "Tecseg", "Samson", "Premio", "Ayudín", "Bolívar", "Ariel", "Ace", "Downy", "Suavitel", "Harpic",
+    "Lysoform", "Vanish", "Rexona", "Nivea", "Colgate", "Johnson", "Dove", "Gillette", "Duracell");
   const externalLogos = {
     "3m": "https://upload.wikimedia.org/wikipedia/commons/1/15/3M_wordmark.svg",
     "abro": "https://www.fullenergy.com.ec/wp-content/uploads/2024/07/LOGO-ABRO-.png",
@@ -16,13 +22,14 @@
     "wurth": "https://www.toolcraft.co.za/cdn/shop/collections/logo.png?v=1688047674"
   };
   function logoUrl(key) {
+    if (!logoKeys.has(key)) return "";
     return externalLogos[key] || `img/marcas/${key.replace(/ /g, "-")}.webp`;
   }
   function normalize(value) {
     return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
   const labels = new Map(names.map(name => [normalize(name), name]));
-  const pattern = new RegExp("\\b(" + Array.from(labels.keys()).join("|") + ")\\b");
+  const pattern = new RegExp("\\b(" + Array.from(labels.keys()).sort((a,b) => b.length-a.length).join("|") + ")\\b");
   function identify(item) {
     const match = normalize(item.name).match(pattern);
     return match ? match[1] : "";
