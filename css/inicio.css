@@ -1,6 +1,7 @@
 /* Portada */
 .page-index .ec-public{--section-space:clamp(32px,3.2vw,68px);--tile-gap:clamp(12px,1.12vw,26px)}
 .page-index .welcome{min-height:clamp(382px,33vw,640px)}
+.page-index .welcome>img{object-position:60% 20%}
 .page-index .welcome-copy{padding-block:clamp(34px,3.3vw,68px)}
 .welcome .zone{padding:7px 13px;border-radius:30px;border:1px solid #cdf9df44;background:#bdeccd12;line-height:1.3}
 .welcome .zone .ico{width:18px;height:18px}
@@ -71,17 +72,18 @@
 .maker-link:hover .maker-face{transform:scale(1.05)}
 .maker-link small{text-align:center;font-size:12px;font-weight:550;letter-spacing:0;color:#536862}
 html:has(#brandDirectory[open]){overflow:hidden}
-#brandDirectory{color:var(--ink);background:var(--surface);width:min(740px,94vw);max-height:min(80dvh,800px);border:0;border-radius:22px;padding:clamp(17px,2vw,28px);overflow:hidden}
+#brandDirectory{color:var(--ink);background:var(--surface);width:min(740px,94vw);height:min(80dvh,800px);max-height:94dvh;border:0;border-radius:22px;padding:clamp(17px,2vw,28px);overflow:hidden}
 #brandDirectory[open]{display:flex;flex-direction:column;gap:15px}
 #brandDirectory::backdrop{background:#041e1ab3;backdrop-filter:blur(5px)}
 .directory-header,.maker-search,#brandResults a{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #brandDirectory h2{font-size:clamp(23px,2vw,32px)}
 #closeDirectory{flex-shrink:0}
 .maker-search{background:var(--paper);border:1px solid var(--line);color:var(--sub);border-radius:12px;padding:0 14px;flex:none}
-.maker-search:focus-within{border-color:var(--green)}
+.maker-search:focus-within{border-color:var(--green);box-shadow:0 0 0 3px var(--soft)}
+#brandDirectory #brandQuery:focus-visible{outline:none!important}
 .maker-search input{background:transparent;color:var(--ink);outline:0;border:none;height:46px;flex:1;min-width:0;font-size:16px}
 #matchedBrands{font-size:14px;color:var(--sub)}
-#brandResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain}
+#brandResults{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain}
 #brandResults .directory-link{border-radius:12px;text-decoration:none;background:var(--paper);padding:14px;color:var(--ink)!important;overflow-wrap:anywhere;outline-offset:-3px}
 #brandResults .directory-link:hover{background:var(--soft)}
 #brandResults small{color:var(--sub);font-size:12px;white-space:nowrap}
@@ -132,6 +134,7 @@ html:has(#brandDirectory[open]){overflow:hidden}
  .page-index .ec-title h2{font-size:24px}
 }
 @media(max-width:760px){
+ .page-index .welcome>img{object-position:center 28%}
  .page-index .welcome-copy{padding:24px 18px 0}
  .page-index .welcome-links a,.page-index .welcome-links a.shop-primary{padding:11px 12px;font-size:13px;min-height:42px}
  .page-index .welcome-links{gap:8px}
@@ -152,6 +155,7 @@ html:has(#brandDirectory[open]){overflow:hidden}
  #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 24px)/2.4);grid-template-rows:51px auto}
  #brandLinks .maker-logo{max-height:50px}
  #brandResults{grid-template-columns:1fr}
+ #brandDirectory{height:85dvh}
  #dealRail{grid-auto-columns:76%}
  .offer-photo{height:192px}
  .family-tile{--pad:11px}
@@ -160,6 +164,11 @@ html:has(#brandDirectory[open]){overflow:hidden}
  .ec-site .departments .ec-title .all-link .ico{display:none}
  .page-index .departments .ec-title{gap:7px}
  .page-index .departments .ec-title h2{font-size:clamp(18px,5.1vw,22px)}
+}
+@media(max-height:480px){
+ #brandDirectory{height:95dvh;padding:12px 18px}
+ #brandDirectory[open]{gap:6px}
+ #brandDirectory h2{font-size:21px}
 }
 @media(max-width:369px){
  .page-index .welcome-links a,.page-index .welcome-links a.shop-primary{font-size:12px;gap:4px;padding:10px 8px}

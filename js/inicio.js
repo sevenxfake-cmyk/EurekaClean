@@ -78,6 +78,7 @@
     input.value = "";
     showDirectory();
     directory.showModal();
+    syncMotion();
     input.focus();
   };
   byId("closeDirectory").onclick = () => directory.close();
@@ -172,7 +173,7 @@
     if (paused || motion.matches || document.hidden || directory.open) return;
     timer = setInterval(() => {
       const bounds = strip.getBoundingClientRect();
-      if (bounds.top > window.innerHeight || bounds.bottom < 0 || byId("homeBrands").matches(":hover, :focus-within")) return;
+      if (bounds.top > window.innerHeight || bounds.bottom < 0 || strip.matches(":hover, :focus-within")) return;
       const [first,second] = byId("brandLinks").children;
       if (second) move(strip,1,second.offsetLeft-first.offsetLeft);
     }, 5000);
@@ -189,10 +190,13 @@
   window.addEventListener("storage", e => {
     if ([api.CATALOG_EDITOR_KEY,api.CATALOG_CUSTOM_PRODUCTS_KEY,api.CATALOG_SYNC_KEY].includes(e.key)) renderHome();
   });
-  window.addEventListener("catalog:changed", renderHome);
+  // El primer catálogo puede emitir su propio aviso durante la carga.
+  let ready = false;
+  window.addEventListener("catalog:changed", () => { if (ready) renderHome(); });
   api.refreshBackendCatalog(true).then(renderHome).catch(() => {
     offers.replaceChildren(create("p","","No se pudieron cargar las ofertas."));
   }).finally(() => {
+    ready = true;
     document.documentElement.classList.remove("page-data-pending","auth-preload");
     document.body.classList.remove("auth-preload");
     syncMotion();
