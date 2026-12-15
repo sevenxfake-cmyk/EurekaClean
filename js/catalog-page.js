@@ -35,6 +35,7 @@
   let offersOnly = catalogUrlParams.get("ofertas") === "1";
   let pageCount = 1;
   let snapshot = null;
+  let cachedGroups = null;
   const preferredSize = catalogUrlParams.get("cantidad") || localStorage.getItem("ecPageSize");
   sizeSelect.value = ["12","24","36","48"].includes(preferredSize) ? preferredSize : "24";
   if (Array.from(sortSelect.options).some(o => o.value === catalogUrlParams.get("orden"))) sortSelect.value = catalogUrlParams.get("orden");
@@ -248,6 +249,7 @@
 
   function refreshCatalogSnapshot() {
     snapshot = null;
+    cachedGroups = null;
     catalogData = catalogApi.getCatalogData();
     defaultPromoMap = catalogApi.buildDefaultPromoMap(catalogData);
   }
@@ -468,6 +470,8 @@
       ? Boolean(options.applyFilter)
       : true;
     const normalizedFilter = normalizeSearchText(currentCategoryFilter);
+    const unfiltered = !applyFilter || !normalizedFilter;
+    if (unfiltered && cachedGroups) return cachedGroups;
 
     getGlobalCatalogItems().forEach((item) => {
       const sourceMeta = parseCatalogSourceMeta(item, item.categoryLabel);
@@ -518,7 +522,7 @@
       }
     });
 
-    return Array.from(groups.values())
+    const result = Array.from(groups.values())
       .map((group) => ({
         key: group.key,
         selectionKey: group.selectionKey,
@@ -541,6 +545,8 @@
         return normalizeSearchText(group.label).includes(normalizedFilter);
       })
       .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+    if (unfiltered) cachedGroups = result;
+    return result;
   }
 
   function getCatalogSelection(groups, selectionKey) {
@@ -709,16 +715,13 @@
   function buildProductDescription(item, fallbackCategoryLabel) {
     const categoryLabel = String(item && item.categoryLabel ? item.categoryLabel : fallbackCategoryLabel || "").trim();
     const sourceMeta = parseCatalogSourceMeta(item, categoryLabel);
-    const visibleCategory = buildCatalogDisplayCategoryLabel(sourceMeta, categoryLabel);
     const extraDescription = Array.isArray(sourceMeta.extraParts) ? sourceMeta.extraParts.join(" ") : "";
     if (extraDescription) return extraDescription;
 
-    const categoryText = visibleCategory ? `Categoria: ${visibleCategory}. ` : "";
-    const unitText = sourceMeta.unit ? `UM: ${sourceMeta.unit}. ` : "";
-    const promoText = item && item.isPromotion
-      ? "Cuenta con precio promocional vigente, sujeto a disponibilidad."
-      : "Disponible para compra inmediata, sujeto a stock.";
-    return `${categoryText}${unitText}Producto recomendado para limpieza en hogar, oficina y negocio. ${promoText}`;
+    const unitText = sourceMeta.unit ? `Unidad de venta · ${sourceMeta.unit}. ` : "";
+    const brand = brands.labels.get(brands.identify(item));
+    const brandText = brand ? `Marca ${brand}. ` : "";
+    return `${brandText}${unitText}Elige la cantidad para añadir este producto a tu proforma.`;
   }
 
   function renderCatalogImage(image, name) {
@@ -839,17 +842,17 @@
       productPreviewNameEl.textContent = name || "Producto";
     }
     if (productPreviewCodeEl) {
-      productPreviewCodeEl.textContent = code ? `Codigo: ${code}` : "Codigo no disponible";
+      productPreviewCodeEl.textContent = code ? `Código · ${code}` : "Código no disponible";
     }
     if (productPreviewDescriptionEl) {
-      productPreviewDescriptionEl.textContent = description || "Producto disponible para compra inmediata.";
+      productPreviewDescriptionEl.textContent = description || "Selecciona una cantidad para tu proforma.";
     }
     if (productPreviewPriceEl) {
-      productPreviewPriceEl.textContent = `S/. ${price}`;
+      productPreviewPriceEl.textContent = `S/ ${price}`;
     }
     if (productPreviewOldPriceEl) {
       if (isPromotion && Number(originalPrice) > Number(price)) {
-        productPreviewOldPriceEl.textContent = `Antes: S/. ${originalPrice}`;
+        productPreviewOldPriceEl.textContent = `Antes S/ ${originalPrice}`;
         productPreviewOldPriceEl.classList.remove("d-none");
       } else {
         productPreviewOldPriceEl.textContent = "";
@@ -896,7 +899,7 @@
   function syncCatalogPageUrl() {
     try {
       const url = new URL(window.location.href);
-      for (const [key,val] of Object.entries({q:currentSearch, ofertas:offersOnly?"1":"", cantidad:sizeSelect.value, orden:sortSelect.value==="featured"?"":sortSelect.value})) {
+      for (const [key,val] of Object.entries({q:currentSearch, ofertas:offersOnly?"1":"", cantidad:sizeSelect.value === "24" ? "" : sizeSelect.value, orden:sortSelect.value==="featured"?"":sortSelect.value})) {
         if (val) url.searchParams.set(key,val);
         else url.searchParams.delete(key);
       }
@@ -1139,7 +1142,7 @@
     if (!isCustomer) {
       proformaDrawerItems.innerHTML = `
         <div class="proforma-drawer-empty">
-          <strong>Inicia sesion</strong>
+          <strong>Inicia sesión</strong>
           <span>Tu proforma se guarda por cliente.</span>
         </div>
       `;
@@ -1150,7 +1153,7 @@
       proformaDrawerItems.innerHTML = `
         <div class="proforma-drawer-empty">
           <strong>Tu carrito esta vacio</strong>
-          <span>Agrega productos del catalogo para armar tu proforma.</span>
+          <span>Agrega productos del catálogo para armar tu proforma.</span>
         </div>
       `;
       return;
@@ -1383,8 +1386,6 @@
 
   function renderPromoCarousel() {
     if (!promoCountBadge || !promoInner || !promoIndicators) return;
-    refreshCatalogSnapshot();
-
     const promoItems = buildPromoItems();
     promoCountBadge.textContent = `${promoItems.length} items`;
 
@@ -1435,8 +1436,8 @@
                       </div>
                       <p class="promo-code">${escapeHtml(item.code)}</p>
                       <p class="promo-price-row">
-                        <strong class="promo-new-price">S/. ${item.price}</strong>
-                        <span class="promo-old-price">Antes: S/. ${item.originalPrice}</span>
+                        <strong class="promo-new-price">S/ ${item.price}</strong>
+                        <span class="promo-old-price">Antes S/ ${item.originalPrice}</span>
                       </p>
                     </div>
                     <div class="add-proforma-actions">
@@ -1526,7 +1527,6 @@
 
   function renderCatalog() {
     if (!titleEl || !subtitleEl || !gridEl) return;
-    refreshCatalogSnapshot();
     renderCatalogHeroStats();
     const allSidebarGroups = buildCatalogSidebarGroups({ applyFilter: false });
     if (requestedParentCategory && !requestedSubcategory && !requestedParentCategoryApplied) {
@@ -1860,8 +1860,7 @@
       }
       catalogSearchInput.value = "";
       currentSearch = "";
-      currentPage = 1;
-      renderCatalog();
+      refreshResults();
       catalogSearchInput.focus();
     });
   }
@@ -2008,12 +2007,14 @@
       && event.key !== catalogApi.CATALOG_SYNC_KEY
     ) return;
     if (!catalogReady) return;
+    refreshCatalogSnapshot();
     renderPromoCarousel();
     renderCatalog();
   });
 
   window.addEventListener("catalog:changed", () => {
     if (!catalogReady) return;
+    refreshCatalogSnapshot();
     renderPromoCarousel();
     renderCatalog();
   });

@@ -1380,7 +1380,7 @@
   async function applyExcelRowsWithBackendImport(validRows, onProgress) {
     const token = getSessionToken();
     if (!token) {
-      throw new Error("Sesion invalida. Inicia sesion como administrador.");
+      throw new Error("Sesión inválida. Inicia sesión como administrador.");
     }
 
     const reportProgress = typeof onProgress === "function" ? onProgress : null;
@@ -1882,10 +1882,10 @@
     const parsedDescription = parseProductMetaDescription(data.description || "");
     const taxonomyNotes = [];
     if (data.sourceCategory || parsedDescription.sourceCategory) {
-      taxonomyNotes.push(`Categoria: ${data.sourceCategory || parsedDescription.sourceCategory}.`);
+      taxonomyNotes.push(`Categoría · ${data.sourceCategory || parsedDescription.sourceCategory}.`);
     }
     if (data.sourceSubcategory || parsedDescription.sourceSubcategory) {
-      taxonomyNotes.push(`Subcategoria: ${data.sourceSubcategory || parsedDescription.sourceSubcategory}.`);
+      taxonomyNotes.push(`Subcategoría · ${data.sourceSubcategory || parsedDescription.sourceSubcategory}.`);
     }
     if (data.unit || parsedDescription.unit) {
       taxonomyNotes.push(`UM: ${data.unit || parsedDescription.unit}.`);
@@ -1895,11 +1895,11 @@
     }
 
     const promoText = data.discountPct > 0
-      ? `Promocion activa del ${Math.round(data.discountPct)}% aplicada sobre el precio base.`
-      : "Sin promocion activa en este momento.";
+      ? `Promoción activa del ${Math.round(data.discountPct)}% aplicada sobre el precio base.`
+      : "Sin descuento.";
     const stateText = data.active
-      ? "Actualmente visible para clientes en el catalogo."
-      : "Actualmente retirado del catalogo y oculto para clientes.";
+      ? "Visible en el catálogo."
+      : "Oculto en el catálogo.";
     return [...taxonomyNotes, promoText, stateText].filter(Boolean).join(" ");
   }
 
@@ -1976,12 +1976,12 @@
       editorProductPreviewState.classList.toggle("product-preview-stock-retired", !active);
     }
     if (editorProductPreviewPrice) {
-      editorProductPreviewPrice.textContent = `S/. ${toMoney(finalPrice)}`;
+      editorProductPreviewPrice.textContent = `S/ ${toMoney(finalPrice)}`;
     }
     if (editorProductPreviewOldPrice) {
       const safeBase = Number.isFinite(basePrice) ? Math.max(0, basePrice) : 0;
       if (discountPct > 0 && finalPrice < safeBase) {
-        editorProductPreviewOldPrice.textContent = `Antes: S/. ${toMoney(safeBase)}`;
+        editorProductPreviewOldPrice.textContent = `Antes S/ ${toMoney(safeBase)}`;
         editorProductPreviewOldPrice.classList.remove("d-none");
       } else {
         editorProductPreviewOldPrice.textContent = "";
@@ -2146,7 +2146,7 @@
       editorPreviewState.textContent = "Sin seleccionar";
       editorPreviewState.classList.remove("badge-active");
       editorPreviewState.classList.add("badge-retired");
-      editorPreviewFinalPrice.textContent = "S/. 0.00";
+      editorPreviewFinalPrice.textContent = "S/ 0.00";
       editorPreviewBasePrice.classList.add("d-none");
       editorPreviewBasePrice.textContent = "";
       editorPreviewDescription.textContent = buildPreviewDescription(null);
@@ -2169,9 +2169,9 @@
       editorPreviewState.classList.add("badge-retired");
     }
 
-    editorPreviewFinalPrice.textContent = `S/. ${toMoney(data.finalPrice)}`;
+    editorPreviewFinalPrice.textContent = `S/ ${toMoney(data.finalPrice)}`;
     if (data.discountPct > 0 && data.finalPrice < data.basePrice) {
-      editorPreviewBasePrice.textContent = `Antes: S/. ${toMoney(data.basePrice)}`;
+      editorPreviewBasePrice.textContent = `Antes S/ ${toMoney(data.basePrice)}`;
       editorPreviewBasePrice.classList.remove("d-none");
     } else {
       editorPreviewBasePrice.textContent = "";
@@ -2239,7 +2239,7 @@
     if (finalPriceEl instanceof HTMLInputElement) {
       finalPriceEl.value = toMoney(finalPrice);
     } else {
-      finalPriceEl.textContent = `S/. ${toMoney(finalPrice)}`;
+      finalPriceEl.textContent = `S/ ${toMoney(finalPrice)}`;
     }
   }
 
@@ -2282,7 +2282,7 @@
 
     const token = getSessionToken();
     if (!token) {
-      throw new Error("Sesion invalida. Inicia sesion como administrador.");
+      throw new Error("Sesión inválida. Inicia sesión como administrador.");
     }
 
     const dataUrl = await readFileAsDataUrl(file);
@@ -2333,7 +2333,7 @@
 
     const token = getSessionToken();
     if (!token) {
-      throw new Error("Sesion invalida. Inicia sesion como administrador.");
+      throw new Error("Sesión inválida. Inicia sesión como administrador.");
     }
 
     let response;
@@ -2378,7 +2378,7 @@
 
     const token = getSessionToken();
     if (!token) {
-      throw new Error("Sesion invalida. Inicia sesion como administrador.");
+      throw new Error("Sesión inválida. Inicia sesión como administrador.");
     }
 
     const safeUrl = String(imageUrl || "").trim();
@@ -2913,7 +2913,7 @@
     const basePrice = Number(editorNewPrice ? editorNewPrice.value : NaN);
     const discountPct = editorNewDiscount ? editorNewDiscount.value : 0;
     const finalPrice = calculateFinalPrice(basePrice, discountPct);
-    editorNewFinalPrice.textContent = `S/. ${toMoney(finalPrice)}`;
+    editorNewFinalPrice.textContent = `S/ ${toMoney(finalPrice)}`;
   }
 
   function resetAddForm() {

@@ -506,6 +506,15 @@
     syncProformaNavbar(slot, session);
     syncAdminEditorNavbar(slot, session);
     syncThemeNavbar(slot, session);
+    const menuList = getNavbarList(slot);
+    menuList?.querySelector(".mobile-logout")?.remove();
+    if (email && menuList) {
+      const item = document.createElement("li");
+      item.className = "mobile-logout";
+      item.innerHTML = '<button type="button" data-auth-action="logout">Cerrar sesión</button>';
+      bindLogout(item);
+      menuList.appendChild(item);
+    }
 
     if (!email) {
       slot.innerHTML = `<a class="nav-icon-link nav-account-link" href="login.html" aria-label="Iniciar sesión"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></a>`;
@@ -527,7 +536,7 @@
           <span class="auth-email">${safeDisplayName}</span>
           ${adminBadge}
         </a>
-        <button type="button" class="auth-logout-btn" data-auth-action="logout" aria-label="Cerrar sesion">
+        <button type="button" class="auth-logout-btn" data-auth-action="logout" aria-label="Cerrar sesión">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
             <path d="M13 8l5 4-5 4" />

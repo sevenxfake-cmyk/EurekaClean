@@ -36,6 +36,7 @@ html .shopbar :is(.auth-user-pill,.auth-logout-btn,.nav-account-link,#menuButton
 .shopbar .nav-cart-link:hover,.shop-primary:hover{background:#005b41!important;transform:translateY(-1px)}
 html .shopbar .nav-cart-count:not([hidden]){display:grid;place-items:center;position:absolute;right:-7px;top:-6px;color:#11392c;background:var(--lime);border:2px solid var(--surface);font-size:11px;min-width:22px;height:22px;border-radius:99px}
 html.auth-is-admin .shopbar .nav-cart-link,html.auth-is-admin .page-tienda .add-proforma-actions{display:none!important}
+.shopbar .mobile-logout{display:none}
 .shopbar #menu{inset:calc(100% - 4px) 0 auto auto;width:min(260px,90vw)}
 .shopbar #menu .navbar-nav{display:flex;flex-direction:column;gap:2px;align-items:stretch}
 html body.ec-site #menu .nav-link{display:flex;justify-content:flex-start;width:100%;border:0;border-radius:10px;font-size:15px;color:var(--ink)!important;background:none;box-shadow:none;padding:11px 14px!important}
@@ -131,8 +132,10 @@ html body.ec-site .atlas-footer{background:#072f29!important;padding:42px var(--
  .shopbar #menu{top:55px}
  html .shopbar :is(.auth-user-pill,.auth-logout-btn,.nav-account-link,#menuButton),.shopbar .nav-cart-link{height:38px!important;min-height:38px;width:38px!important}
  .shopbar .bar-editor{font-size:12px}
- .shopbar .auth-slot-wrap .auth-logout-btn{display:none!important}
  html .shopbar .auth-slot-wrap .auth-logout-btn{display:none!important}
+ html .shopbar #menu .mobile-logout{display:block}
+ .shopbar #menu .mobile-logout button{padding:10px 14px;width:100%;justify-content:start}
+ .shopbar #menu{max-height:calc(100dvh - 105px);overflow:auto}
  .welcome{display:block;min-height:0;padding-bottom:58vw}
  .welcome>img{width:100%;height:66vw;top:auto;bottom:0}
  .welcome:before{background:linear-gradient(0deg,transparent 43vw,#063c32 66vw)}
@@ -176,6 +179,7 @@ html.theme-dark body .ec-public .ec-paper{background:var(--surface);color:var(--
 html .ec-site .ec-public{--ink:#132f2b;--paper:#f5f8f7}
 html.theme-dark .ec-site .ec-public{--ink:#f1fbf6;--paper:#0a1c1b}
 html,body.ec-site:not(.catalog-body-locked,.modal-open){overflow-x:clip}
+html:has(body.ec-site.modal-open){overflow:hidden!important}
 html .shopbar .shop-search input{box-sizing:border-box}
 html .ec-site .shopbar .nav-cart-link,html .ec-site .shopbar .nav-account-link{flex-shrink:0}
 #menu .nav-theme-item{display:block!important}

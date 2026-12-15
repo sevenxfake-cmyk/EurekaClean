@@ -68,7 +68,7 @@ html .ec-site .catalog-empty{background:var(--surface)!important;color:var(--ink
 #catalogSidebarGroups{padding-bottom:15px}
 #catalogSidebarGroups .catalog-group{margin:0}
 #catalogSidebarDrawer .catalog-group-content{padding-left:10px}
-#catalogSidebarDrawer .catalog-group-caret{border-color:var(--green)}
+#catalogSidebarDrawer .catalog-group-caret{border-color:var(--green) transparent transparent}
 html body.page-tienda .promo-shell{margin-top:40px;padding:clamp(10px,2vw,36px);background:var(--soft)!important;border:none;box-shadow:none;border-radius:18px}
 html body.page-tienda .promo-carousel-frame{background:transparent!important;box-shadow:none;border:none}
 html body.page-tienda .proforma-drawer,html body.page-tienda .proforma-drawer :is(.proforma-drawer-head,.proforma-drawer-footer,.proforma-drawer-item,.proforma-drawer-empty){background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
@@ -78,6 +78,11 @@ html body.page-tienda #proformaDrawer :is(h2,h3,span,strong,small,.proforma-draw
 #proformaDrawer .proforma-drawer-primary,#productPreviewAddBtn,html .ec-site .promo-card .add-proforma-btn{background:var(--action)!important;color:white!important;box-shadow:none}
 #proformaDrawer :is(.proforma-drawer-secondary,.proforma-drawer-primary){border-radius:12px}
 #productPreviewModal .product-preview-media{overflow:hidden}
+#productPreviewModal #productPreviewCategory{color:var(--green)!important;background:var(--soft)!important}
+#productPreviewModal .product-preview-stock{background:var(--soft)!important;color:var(--green)!important}
+#productPreviewModal :is(.add-qty-picker,.add-qty-btn){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
+#productPreviewModal .add-qty-value{color:var(--ink)!important}
+html.theme-dark #productPreviewModal .btn-close{filter:invert(1)}
 #productPreviewImage{transition:transform .4s}
 html .expanded-store{--gutter:12px}
 .expanded-store :is(.promo-shell,.atlas-footer,#quickFilters,.bar-catalog,.cart-label){display:none}

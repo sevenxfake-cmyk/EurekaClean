@@ -34,7 +34,7 @@ html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56p
 #bulkBar input{width:105px}
 #inventario :is(.editor-table-wrap,.editor-table,tbody,tr,.editor-row-cell){display:block;min-width:0!important;width:100%!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
 #inventario .editor-table thead,#inventario .editor-base-hint,#inventario .editor-taxonomy-meta{display:none}
-#inventario .editor-row-card{display:grid;min-width:0;width:100%;grid-template-columns:20px 60px minmax(0,1fr) 100px 90px 75px 90px 164px;grid-template-areas:"pick photo name sku price promo final actions" "pick photo category sku price promo final actions";align-items:center;gap:4px 12px;border-radius:14px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important}
+#inventario .editor-row-card{display:grid;min-width:0;width:100%;grid-template-columns:20px 60px minmax(0,1fr) 100px 90px 75px 90px 224px;grid-template-areas:"pick photo name sku price promo final actions" "pick photo category sku price promo final actions";align-items:center;gap:4px 12px;box-shadow:0 2px 6px #04272107!important;border-radius:14px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important}
 #inventario .editor-row-card:focus-within,#inventario .editor-row-card:has(input:checked){border-color:var(--green)!important;box-shadow:var(--lift)}
 #inventario tr[data-active="0"] .editor-row-card{border-left:4px solid #c64b31!important}
 .pick-item{grid-area:pick}
@@ -56,7 +56,7 @@ html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56p
 #inventario .editor-view-box{width:58px;min-width:0;height:60px;min-height:0;background:white!important;border:0;display:grid;place-items:center;border-radius:10px}
 #inventario .editor-view-box img{object-fit:contain;width:54px;height:54px}
 #inventario .editor-actions{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
-#inventario .editor-actions :is(button,.btn){font-size:12px;min-height:32px;flex:1;width:auto;border-radius:8px;box-shadow:none;padding:5px 9px;min-width:0}
+#inventario .editor-actions :is(button,.btn){font-size:12px;min-height:32px;flex:1 0 auto;width:auto;border-radius:8px;box-shadow:none;padding:5px 7px;min-width:max-content;white-space:nowrap;text-align:center}
 #inventario .editor-actions .editor-save-btn,#editorModalSaveBtn{background:var(--action)!important;color:white!important;border:none!important}
 #inventario .editor-toggle-btn{border:0!important;background:var(--paper)!important;color:var(--green)!important}
 #inventario .editor-toggle-btn.btn-outline-danger{color:#b33c28!important;background:#ffede6!important}
@@ -64,6 +64,8 @@ html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56p
 #editorPanel :is(.editor-add-panel,.editor-excel-panel,.editor-add-summary,.editor-add-side,.editor-excel-dropzone),html body.page-editor :is(.editor-confirm-card,.editor-product-preview-modal .modal-content){background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:16px!important}
 #editorPanel :is(h2,label,.editor-help-note,.editor-excel-drop-title,.editor-add-summary-price,.editor-add-summary-label,.editor-add-kicker,.editor-excel-drop-subtitle),#editorProductPreviewModal :is(h3,label,p,.product-preview-price),#editorConfirmModal :is(h2,p,label){color:var(--ink)!important}
 #excelMeter{display:block;width:100%;height:14px;accent-color:var(--action);margin-top:14px}
+#editorProductPreviewModal #editorProductPreviewCategory{color:var(--green)!important;background:var(--soft)!important}
+#editorProductPreviewModal #editorProductPreviewState{color:var(--ink)!important;background:var(--paper)!important}
 #editorProductPreviewModal .modal-dialog{max-width:min(1100px,96vw);margin-inline:auto}
 #editorProductPreviewModal .product-preview-media{position:sticky;top:16px;align-self:start}
 #editorModalCropPanel{margin-top:12px;padding:14px;background:var(--paper);border-radius:12px}
@@ -73,9 +75,9 @@ html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56p
 #modalStatus{overflow-wrap:anywhere;font-size:14px;margin:12px 0}
 #editorConfirmModal{z-index:1090}
 @media(max-width:1280px){
- html body.page-editor #editorPanel:not(.d-none){grid-template-columns:56px minmax(0,1fr);gap:12px}
- .control-rail span{display:none}
- #inventario .editor-row-card{grid-template-columns:20px 52px minmax(0,1fr) 89px 82px 65px 82px 144px;gap:4px 7px;padding:12px 10px}
+ html body.page-editor #editorPanel:not(.d-none){grid-template-columns:164px minmax(0,1fr);gap:12px}
+ .control-rail button{padding:10px;font-size:13px;gap:6px}
+ #inventario .editor-row-card{grid-template-columns:20px 52px minmax(0,1fr) 89px 82px 65px 82px 217px;gap:4px 7px;padding:12px 10px}
  .admin-stats button{gap:4px 8px;padding:12px}
 }
 @media(max-width:1050px){
@@ -83,7 +85,7 @@ html body.page-editor #editorPanel.folded:not(.d-none){grid-template-columns:56p
  #editorPanel>.control-rail{display:flex;position:static;margin-bottom:14px;overflow:auto}
  .control-rail span{display:block;white-space:nowrap}
  #inventario .editor-row-card{grid-template-columns:22px 60px minmax(0,1fr) 100px;grid-template-areas:"pick photo name sku" "pick photo category sku" "price price promo final" "actions actions actions actions";gap:8px 12px}
- #inventario .editor-row-card .editor-actions{max-width:490px;margin-left:auto}
+ #inventario .editor-row-card .editor-actions{width:100%;max-width:490px;margin-left:auto}
  .admin-stats{gap:8px}
  .admin-stats .ico{display:none}
  .admin-stats button{display:flex;flex-direction:column;align-items:flex-start}
