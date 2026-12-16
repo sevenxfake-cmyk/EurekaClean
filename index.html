@@ -20,11 +20,11 @@
   <link rel="stylesheet" href="css/supply-design.css?v=5">
   <link rel="stylesheet" href="css/presentacion.css?v=5">
   <link rel="stylesheet" href="css/shop.css?v=4">
-  <link rel="stylesheet" href="css/inicio.css?v=5">
+  <link rel="stylesheet" href="css/inicio.css?v=6">
   <link rel="preload" as="image" href="img/home/categorias.webp">
 </head>
 
-<body class="page-index ec-site">
+<body class="page-index ec-site" id="inicio">
   <!-- NAVBAR -->
   <script src="js/shop-icons.js"></script>
   <nav class="shopbar" aria-label="Principal">
@@ -170,21 +170,113 @@
       <div id="dealRail" data-rail><p role="status">Cargando ofertas…</p></div>
     </section>
 
-    <section class="ec-wrap quote-banner" data-appear>
-      <div>
-        <span><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Compras para empresas</span>
-        <h2>¿Necesitas una cotización?</h2>
-        <p>Agrega los productos al carrito, ajusta las cantidades y revisa tu proforma antes de compartirla.</p>
-        <a class="shop-primary" href="tienda.html">Armar mi proforma <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <section class="ec-wrap quote-banner" aria-labelledby="quote-title" data-appear>
+      <div class="quote-copy">
+        <span class="quote-label"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Compras para empresas</span>
+        <h2 id="quote-title">¿Necesitas una cotización?</h2>
+        <p>Arma tu proforma con los productos del catálogo o envíanos tu lista por WhatsApp.</p>
+        <div class="quote-links">
+          <a class="shop-primary" href="tienda.html">Armar mi proforma <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="quote-chat" target="_blank" rel="noopener" href="https://wa.me/51981292376?text=Hola%20Eureka%20Clean%2C%20quisiera%20cotizar%20mi%20lista%20de%20productos.">
+            <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17a9.5 9.5 0 1 1 3 3l-5 1.4Z"/><path fill="currentColor" stroke="none" d="M9.7 7.6q-.3-.7-1.4-.5c-2.8 1.7-.3 5.2 1.2 6.6 1.7 1.8 5.6 3.9 7.1 1.6.4-.7.4-1.5.1-1.6l-2.4-1.1c-.5-.2-1 1.4-1.5 1.2-1.5-.6-2.6-1.5-3.1-2.8-.1-.4 1-1 .9-1.4Z"/></svg>
+            Cotizar por WhatsApp
+          </a>
+        </div>
       </div>
-      <img src="img/home/hero-home-cleaning-custom.png" loading="lazy" alt="Equipo de Eureka Clean y suministros de limpieza">
+      <div class="quote-image"><img src="img/home/cotizaciones.webp" width="1536" height="1024" loading="lazy" alt="Equipo de Eureka Clean y suministros de limpieza"></div>
     </section>
-<section class="ec-wrap ec-columns" id="blog-limpieza" data-appear><h2>Guía de limpieza</h2><div><details><summary>Uso de lejía y amoníaco</summary><p>Usa un solo producto por etapa. Evita mezclar lejía y amoníaco y ventila el ambiente.</p></details>
-<details><summary>Lejía y limpiadores ácidos</summary><p>Evita combinar lejía con vinagre, ácido muriático u otros ácidos. Sigue las indicaciones del fabricante.</p></details>
-<details><summary>Orden de limpieza</summary><p>Retira el polvo, aplica detergente, enjuaga y desinfecta al final.</p></details></div></section></main>
-<footer class="atlas-footer"><div class="atlas-footer-inner"><a class="atlas-wordmark" href="index.html">Eureka<span>Clean</span></a>
- <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
- <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
+
+    <section class="ec-wrap guide" id="blog-limpieza" aria-labelledby="guide-title" data-appear>
+      <div class="ec-title">
+        <h2 id="guide-title">Guía de limpieza</h2>
+        <a class="all-link" href="contacto.html">Pedir asesoría <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="guide-grid">
+        <details>
+          <summary>
+            <span class="guide-photo" aria-hidden="true"></span>
+            <span class="guide-topic">Seguridad</span>
+            <span class="guide-question">¿Qué debes evitar al usar lejía?</span>
+            <span class="guide-expand" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span>
+          </summary>
+          <div class="guide-body">
+            <p>Nunca mezcles lejía con otros limpiadores, como amoníaco, vinagre o ácido muriático. Pueden liberarse gases peligrosos. Ventila el ambiente y sigue las indicaciones de la etiqueta.</p>
+            <a href="tienda.html?q=guante">Ver guantes <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+        </details>
+        <details>
+          <summary>
+            <span class="guide-photo" aria-hidden="true"></span>
+            <span class="guide-topic">Rutina</span>
+            <span class="guide-question">¿Qué va primero, limpiar o desinfectar?</span>
+            <span class="guide-expand" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span>
+          </summary>
+          <div class="guide-body">
+            <p>Primero retira el polvo y limpia la superficie con agua y detergente. Enjuaga según las instrucciones del producto. Si necesitas desinfectar, respeta el tiempo de contacto que indica la etiqueta.</p>
+            <a href="tienda.html?q=detergente">Ver detergentes <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+        </details>
+        <details>
+          <summary>
+            <span class="guide-photo" aria-hidden="true"></span>
+            <span class="guide-topic">Organización</span>
+            <span class="guide-question">¿Por qué separar los paños por color?</span>
+            <span class="guide-expand" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span>
+          </summary>
+          <div class="guide-body">
+            <p>Asignar un color a cada zona ayuda a evitar que la suciedad pase de un ambiente a otro. Por ejemplo, reserva los paños rojos para baños y los azules para escritorios. Comparte el código de colores con tu equipo.</p>
+            <a href="tienda.html?q=pa%C3%B1o">Ver paños <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="store-foot">
+    <div class="foot-grid">
+      <div class="foot-intro">
+        <a class="foot-brand" href="#inicio" aria-label="Eureka Clean, inicio">
+          <img src="img/logo.png" width="132" height="199" alt=""><span>Eureka<b>Clean</b></span>
+        </a>
+        <p>Productos de limpieza para empresas, edificios y hogares.</p>
+        <a class="foot-location" href="acerca.html#entregas"><svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg> Despachos en Lima y Callao</a>
+      </div>
+      <nav aria-labelledby="foot-shop">
+        <h2 id="foot-shop">Tienda</h2>
+        <a href="tienda.html">Catálogo</a>
+        <a href="#homeBrands">Marcas</a>
+        <a href="#ofertas">Ofertas</a>
+        <a href="proforma.html">Mi proforma</a>
+      </nav>
+      <nav aria-labelledby="foot-about">
+        <h2 id="foot-about">Eureka Clean</h2>
+        <a href="acerca.html">Nosotros</a>
+        <a href="acerca.html#entregas">Cobertura y entregas</a>
+        <a href="#blog-limpieza">Guía de limpieza</a>
+        <a href="contacto.html">Contacto</a>
+      </nav>
+      <div class="foot-contact">
+        <h2>Atención comercial</h2>
+        <a href="tel:+51981292376"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q0-2 2-2h3l2 5-2 2a14 14 0 0 0 6 6l2-2 5 2v3q0 2-2 2C11 21 3 13 3 5Z"/></svg>+51 981 292 376</a>
+        <a href="mailto:eurekaverdeweb@gmail.com"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>eurekaverdeweb@gmail.com</a>
+        <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lun. a sáb. de 8 a. m. a 6 p. m.</span>
+      </div>
+    </div>
+    <div class="foot-coast" aria-hidden="true" data-appear>
+      <svg class="foot-van" viewBox="0 0 92 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#0c493b" d="M15 37V8q0-3 3-3h43v10h12l11 13v9H15Z"/>
+        <path d="M61 15v22m6-17h5l6 8H67zM3 15h8M0 22h9m-4 7h6"/>
+        <g fill="#06392e"><circle cx="29" cy="38" r="6"/><circle cx="72" cy="38" r="6"/></g>
+        <path d="M29 38h.2m42.8 0h.2" stroke-width="4"/>
+        <path fill="currentColor" stroke="none" d="M30 21a8 8 0 1 1 16 0q-8-6-16 0Z"/>
+        <path d="M38 30v-5q-5 0-7-3 7-5 14 0-2 3-7 3"/>
+      </svg>
+    </div>
+    <div class="foot-end">
+      <span>© Eureka Clean &nbsp;·&nbsp; Lima, Perú</span>
+      <a href="#inicio">Volver arriba <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </footer>
 
   <script src="js/catalog-brands.js?v=ec1215c"></script>
   <script src="js/catalog-store.js?v=ec1214"></script>
