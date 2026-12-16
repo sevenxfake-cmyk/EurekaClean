@@ -205,7 +205,7 @@
     document.body.classList.toggle("proforma-drawer-open", shouldOpen);
     proformaDrawer.classList.toggle("is-open", shouldOpen);
     proformaDrawer.inert = !shouldOpen;
-    document.querySelectorAll(".shopbar,.shop-main,.atlas-footer,#mobileProformaBar").forEach(n => n.inert = shouldOpen);
+    document.querySelectorAll(".shopbar,.shop-main,.store-foot,#mobileProformaBar").forEach(n => n.inert = shouldOpen);
     proformaDrawer.setAttribute("aria-hidden", shouldOpen ? "false" : "true");
     if (proformaDrawerBackdrop) {
       proformaDrawerBackdrop.setAttribute("aria-hidden", shouldOpen ? "false" : "true");

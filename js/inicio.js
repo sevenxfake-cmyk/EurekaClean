@@ -230,10 +230,10 @@
     ready = true;
     document.documentElement.classList.remove("page-data-pending","auth-preload");
     document.body.classList.remove("auth-preload");
-    // La sección está oculta hasta conocer las marcas disponibles.
-    const section = byId("homeBrands");
-    if (location.hash === "#homeBrands" && !section.hidden && !window.scrollY) {
-      section.scrollIntoView({block:"start", behavior:"instant"});
+    // Al cargar los carruseles cambia la posición de los enlaces del pie.
+    if (["#homeBrands", "#ofertas", "#blog-limpieza"].includes(location.hash)) {
+      const section = byId(location.hash.slice(1));
+      if (!section.hidden) section.scrollIntoView({block:"start", behavior:"instant"});
     }
     syncMotion();
   });
