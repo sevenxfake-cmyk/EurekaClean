@@ -80,7 +80,7 @@
 
   function offerLink(item) {
     const link = create("a","home-offer");
-    link.href = `tienda.html?q=${encodeURIComponent(item.code)}`;
+    link.href = brands.productUrl(item);
     const frame = create("div","offer-photo");
     const picture = create("img","");
     picture.alt = "";

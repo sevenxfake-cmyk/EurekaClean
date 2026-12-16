@@ -1,5 +1,5 @@
 (() => {
-  window.EUREKA_CATALOG_PAGE_BUILD = "20261216cart";
+  window.EUREKA_CATALOG_PAGE_BUILD = "20261216ficha";
   const SESSION_SYNC_KEY = window.EUREKA_CONFIG && window.EUREKA_CONFIG.sessionSyncKey
     ? String(window.EUREKA_CONFIG.sessionSyncKey)
     : "eurekaclean_session_sync";
@@ -61,6 +61,7 @@
   // Conserva la selección de los enlaces antiguos a líneas y modelos.
   const legacySearch = parentBrand || ["rino", "relima"].includes(initialBrand)
     ? initialBrand[0].toUpperCase() + initialBrand.slice(1) : "";
+  let selectedProduct = null;
   let currentSearch = getInitialSearchQuery() || legacySearch;
   let currentCategoryFilter = "";
   let searchRenderTimer = null;
@@ -725,10 +726,7 @@
     const extraDescription = Array.isArray(sourceMeta.extraParts) ? sourceMeta.extraParts.join(" ") : "";
     if (extraDescription) return extraDescription;
 
-    const unitText = sourceMeta.unit ? `Unidad de venta · ${sourceMeta.unit}. ` : "";
-    const brand = brands.labels.get(brands.identify(item));
-    const brandText = brands.isRelima(item) ? "Producto nacional. " : brand ? `Marca ${brand}. ` : "";
-    return `${brandText}${unitText}Elige la cantidad para añadir este producto a tu proforma.`;
+    return window.EUREKA_DETAIL.describe(item, sourceMeta.parentLabel);
   }
 
   function renderCatalogImage(image, name) {
@@ -806,6 +804,7 @@
       `data-preview-discount-pct="${escapeHtml(discountValue)}"`,
       `data-preview-promo="${isPromotion ? "1" : "0"}"`,
       `data-preview-category="${escapeHtml(categoryLabel)}"`,
+      `data-preview-unit="${escapeHtml(sourceMeta.unit)}"`,
       `data-preview-description="${escapeHtml(description)}"`
     ].join(" ");
   }
@@ -816,6 +815,24 @@
       productPreviewModalInstance = new window.bootstrap.Modal(productPreviewModalEl);
     }
     return productPreviewModalInstance;
+  }
+
+  let previewOrigin = null;
+
+  function updatePreviewAccess() {
+    const code = productPreviewAddBtn.dataset.code;
+    const admin = isAdminSession(getSession()) && Boolean(code);
+    productPreviewCodeEl.hidden = !admin;
+    productPreviewCodeEl.textContent = admin ? "Código · " + code : "";
+    const edit = byId("detailEdit");
+    edit.hidden = !admin;
+    if (admin) edit.href = "editor.html?sku=" + encodeURIComponent(code);
+    else edit.removeAttribute("href");
+  }
+
+  function updateDetailTotal(quantity) {
+    const total = Number(productPreviewAddBtn.dataset.price) * quantity;
+    byId("detailTotal").textContent = "S/ " + total.toFixed(2);
   }
 
   function openProductPreviewFromTrigger(triggerEl) {
@@ -846,11 +863,10 @@
       productPreviewCategoryEl.textContent = category || "Catalogo";
     }
     if (productPreviewNameEl) {
-      productPreviewNameEl.textContent = name || "Producto";
+      productPreviewNameEl.textContent = name.replace(/\s+(UND|GLN)$/i, "").replace(/\s+-\s+/g, " ") || "Producto";
     }
-    if (productPreviewCodeEl) {
-      productPreviewCodeEl.textContent = code ? `Código · ${code}` : "Código no disponible";
-    }
+    previewOrigin = triggerEl.querySelector(".photo-open") || triggerEl;
+    window.EUREKA_DETAIL.render({ name, unit: triggerEl.dataset.previewUnit, discount: discountPct });
     if (productPreviewDescriptionEl) {
       productPreviewDescriptionEl.textContent = description || "Selecciona una cantidad para tu proforma.";
     }
@@ -878,6 +894,8 @@
     productPreviewAddBtn.dataset.originalPrice = originalPrice;
     productPreviewAddBtn.dataset.discountPct = String(discountPct);
     productPreviewAddBtn.dataset.promo = isPromotion ? "1" : "0";
+    updatePreviewAccess();
+    updateDetailTotal(1);
 
     const modal = getProductPreviewModal();
     if (modal) modal.show();
@@ -906,6 +924,13 @@
   function syncCatalogPageUrl() {
     try {
       const url = new URL(window.location.href);
+      // La dirección que se comparte con la ficha abierta debe volver a abrirla.
+      if (previewOrigin) {
+        const key = brands.productKey({name: productPreviewAddBtn.dataset.product, code: productPreviewAddBtn.dataset.code});
+        window.history.replaceState(null, "", url.pathname + "?producto=" + key);
+        return;
+      }
+      url.searchParams.delete("producto");
       for (const [key,val] of Object.entries({q:currentSearch, ofertas:offersOnly?"1":"", cantidad:sizeSelect.value === "24" ? "" : sizeSelect.value, orden:sortSelect.value==="featured"?"":sortSelect.value})) {
         if (val) url.searchParams.set(key,val);
         else url.searchParams.delete(key);
@@ -1176,11 +1201,11 @@
         ? Math.round(100 * (item.originalPrice - item.price) / item.originalPrice) : 0;
       return `
         <article class="proforma-drawer-item">
-          <div class="cart-photo">
+          <a class="cart-photo" href="${brands.productUrl(item)}" tabindex="-1" aria-label="Ver ficha de ${name}">
             <img src="${imageSrc}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${CATALOG_FALLBACK_IMAGE}'">
-          </div>
+          </a>
           <div class="cart-description">
-            <h3>${name}</h3>
+            <h3><a href="${brands.productUrl(item)}">${name}</a></h3>
             <div class="cart-price">
               <span>${formatMoneyLabel(item.price)} c/u</span>
               ${discount ? `<del>${formatMoneyLabel(item.originalPrice)}</del><b>−${discount}%</b>` : ""}
@@ -1359,13 +1384,14 @@
     const normalizedQuery = normalizeSearchText(query);
     if (!normalizedQuery) return items;
     const terms = normalizedQuery.split(/\s+/);
+    const admin = isAdminSession(getSession());
 
     return items.filter((item) => {
       const sourceMeta = parseCatalogSourceMeta(item, item.categoryLabel);
       const searchable = normalizeSearchText([
         item.name,
         brands.labels.get(brands.identify(item)),
-        item.code,
+        admin ? item.code : "",
         item.categoryLabel,
         sourceMeta.parentLabel,
         sourceMeta.childLabel,
@@ -1415,6 +1441,7 @@
   function renderPromoCarousel() {
     if (!promoCountBadge || !promoInner || !promoIndicators) return;
     const promoItems = buildPromoItems();
+    const admin = isAdminSession(getSession());
     promoCountBadge.textContent = `${promoItems.length} items`;
 
     if (!promoItems.length) {
@@ -1462,7 +1489,7 @@
                         <p class="promo-category">${escapeHtml(buildCatalogDisplayCategoryLabel(parseCatalogSourceMeta(item, item.categoryLabel), item.categoryLabel))}</p>
                         <span class="promo-discount">-${item.discountPct}%</span>
                       </div>
-                      <p class="promo-code">${escapeHtml(item.code)}</p>
+                      ${admin ? `<p class="promo-code">${escapeHtml(item.code)}</p>` : ""}
                       <p class="promo-price-row">
                         <strong class="promo-new-price">S/ ${item.price}</strong>
                         <span class="promo-old-price">Antes S/ ${item.originalPrice}</span>
@@ -1614,7 +1641,10 @@
       brandFilter.value = currentBrand;
     }
     const brandedItems = currentBrand ? sourceItems.filter(item => brands.identify(item) === currentBrand) : sourceItems;
-    const filteredItems = getFilteredItems(brandedItems, currentSearch).slice();
+    if (selectedProduct && currentSearch !== selectedProduct.name) selectedProduct = null;
+    const filteredItems = selectedProduct
+      ? brandedItems.filter(item => item.code === selectedProduct.code)
+      : getFilteredItems(brandedItems, currentSearch).slice();
     const sorters = {
       price: (a,b) => Number(a.price)-Number(b.price),
       priceDesc: (a,b) => Number(b.price)-Number(a.price),
@@ -1642,7 +1672,7 @@
     const brandName = brands.labels.get(currentBrand);
     titleEl.textContent = brandName || (isGlobalSearch ? "Resultados" : offersOnly ? "Ofertas" : "Catálogo");
     document.title = brandName ? `Catálogo de ${brandName} | EUREKACLEAN` : "Catálogo | EUREKACLEAN";
-    catalogSearchInput.placeholder = brandName ? `Buscar en ${brandName}` : defaultSearchHint;
+    catalogSearchInput.placeholder = brandName ? `Buscar en ${brandName}` : showCodes ? "Buscar productos, marcas o código" : defaultSearchHint;
     const logo = brands.logoUrl(currentBrand);
     if (logo !== (brandLogo.getAttribute("src") || "")) {
       brandLogo.hidden = !logo;
@@ -1791,6 +1821,7 @@
       : Math.max(1, currentQty - 1);
 
     valueEl.textContent = String(nextQty);
+    if (valueEl === productPreviewQtyValueEl) updateDetailTotal(nextQty);
   }
 
   if (catalogSidebarEl) {
@@ -1984,12 +2015,19 @@
 
   if (productPreviewModalEl) {
     productPreviewModalEl.addEventListener("show.bs.modal", () => {
+      syncCatalogPageUrl();
+      productPreviewAddBtn.disabled = true;
       document.body.classList.add("catalog-preview-open");
       closeMobileCatalogDrawer();
     });
 
+    productPreviewModalEl.addEventListener("shown.bs.modal", () => { productPreviewAddBtn.disabled = false; });
+
     productPreviewModalEl.addEventListener("hidden.bs.modal", () => {
       document.body.classList.remove("catalog-preview-open");
+      if (previewOrigin?.isConnected) previewOrigin.focus({ preventScroll: true });
+      previewOrigin = null;
+      syncCatalogPageUrl();
     });
 
     productPreviewModalEl.addEventListener("click", (event) => {
@@ -2005,30 +2043,28 @@
       if (!added) return;
       const modal = getProductPreviewModal();
       if (modal) {
-        window.setTimeout(() => {
-          modal.hide();
-          window.setTimeout(() => openProformaDrawer(), 180);
-        }, 180);
+        productPreviewModalEl.addEventListener("hidden.bs.modal", () => openProformaDrawer(), { once: true });
+        modal.hide();
       } else {
         openProformaDrawer();
       }
     });
   }
 
-  window.addEventListener("auth:logout", () => {
+  function refreshSessionView() {
     updateProformaButton();
+    if (!catalogReady) return;
+    renderPromoCarousel();
+    renderCatalog();
+    if (productPreviewModalEl.classList.contains("show")) updatePreviewAccess();
+  }
 
-  });
-
-  window.addEventListener("auth:session-changed", () => {
-
-    updateProformaButton();
-  });
-
+  window.addEventListener("auth:logout", refreshSessionView);
+  window.addEventListener("auth:session-changed", refreshSessionView);
+  window.addEventListener("preview:mode-changed", refreshSessionView);
   window.addEventListener("storage", (event) => {
     if (event.key === SESSION_SYNC_KEY) {
-
-      updateProformaButton();
+      refreshSessionView();
       return;
     }
     if (event.key && event.key.startsWith(PROFORMA_KEY_PREFIX)) {
@@ -2086,10 +2122,21 @@
     syncPromoCarouselInstance();
   });
 
-  if (catalogSearchInput && currentSearch) {
-    catalogSearchInput.value = currentSearch;
+  function resolveSelectedProduct() {
+    const key = catalogUrlParams.get("producto");
+    if (key) return getGlobalCatalogItems().find(item => brands.productKey(item) === key);
+    // Enlaces de ofertas anteriores que usaban el código de inventario.
+    if (currentSearch && !isAdminSession(getSession())) {
+      const query = currentSearch.toUpperCase();
+      return getGlobalCatalogItems().find(item => item.code.toUpperCase() === query);
+    }
   }
 
+  function showSelection(item) {
+    const card = Array.from(gridEl.querySelectorAll(".shop-item")).find(el => el.dataset.previewCode === item.code);
+    const trigger = card || createCatalogNodeFromHtml(`<article ${buildPreviewDataAttrs(item, item.categoryLabel)}></article>`);
+    openProductPreviewFromTrigger(trigger);
+  }
 
   closeMobileCatalogDrawer();
 
@@ -2098,6 +2145,13 @@
   async function initializeCatalog() {
     await catalogApi.refreshBackendCatalog(true).catch(() => false);
     refreshCatalogSnapshot();
+    const selected = resolveSelectedProduct();
+    if (selected) {
+      selectedProduct = selected;
+      currentSearch = selected.name;
+      currentPage = 1;
+    }
+    if (catalogSearchInput) catalogSearchInput.value = currentSearch;
     lastCatalogLayoutSignature = getCatalogLayoutSignature();
     applyCatalogView();
     renderPromoCarousel();
@@ -2105,6 +2159,13 @@
     catalogReady = true;
     document.documentElement.classList.remove("page-data-pending", "auth-preload");
     document.body.classList.remove("auth-preload");
+    if (selected) {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => showSelection(selected), {once:true});
+      } else showSelection(selected);
+    } else if (catalogUrlParams.has("producto")) {
+      showBottomNotice("Este producto ya no está disponible. Puedes buscar otra presentación.");
+    }
   }
 
   proformaDrawer.inert = true;

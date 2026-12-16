@@ -831,7 +831,6 @@
       const rows = record.items.map((item, index) => `
         <tr>
           <td>${index + 1}</td>
-          <td>${escapeHtml(item.code || "-")}</td>
           <td>
             <strong>${escapeHtml(item.name)}</strong>
             ${item.isPromotion ? `<br><small class="doc-row-promo">Promocion -${Math.max(0, Number(item.discountPct || 0))}%</small>` : ""}
@@ -878,7 +877,6 @@
               <thead>
                 <tr>
                   <th>N°</th>
-                  <th>Codigo</th>
                   <th>Descripcion</th>
                   <th class="text-end">Cant.</th>
                   <th class="text-end">V. Unit.</th>
@@ -971,7 +969,6 @@
       const rows = record.items.map((item, index) => `
         <tr>
           <td class="center">${index + 1}</td>
-          <td>${escapeHtml(item.code || "-")}</td>
           <td>
             ${escapeHtml(item.name)}
             ${item.isPromotion ? `<br><span class="promo-line">PROMOCION -${Math.max(0, Number(item.discountPct || 0))}%</span>` : ""}
@@ -1031,11 +1028,11 @@
     .old-price-line {  display : inline-block;  margin-top : 1px;  color : #6a6a6a;  font-size : 10px;  text-decoration : line-through;
     }
     .items th:nth-child(1), .items td:nth-child(1) { width: 7%; }
-    .items th:nth-child(2), .items td:nth-child(2) { width: 16%; }
-    .items th:nth-child(3), .items td:nth-child(3) { width: 37%; }
-    .items th:nth-child(4), .items td:nth-child(4) { width: 10%; }
+    .items th:nth-child(2), .items td:nth-child(2) { width: 53%; }
+    .items th:nth-child(3), .items td:nth-child(3) { width: 10%; }
+    .items th:nth-child(4), .items td:nth-child(4),
     .items th:nth-child(5), .items td:nth-child(5) { width: 15%; }
-    .items th:nth-child(6), .items td:nth-child(6) { width: 15%; }  .center { text-align : center; }  .num { text-align : right; font-variant-numeric: tabular-nums; }
+    .center { text-align : center; }  .num { text-align : right; font-variant-numeric: tabular-nums; }
     .summary-wrap {  margin-top : 10px;  display : flex;  justify-content : flex-end;
     }
     .summary {  width : 340px;  border : 1px solid var(--line);  border-radius : 8px;  overflow : hidden;
@@ -1087,7 +1084,6 @@
       <thead>
         <tr>
           <th class="center">N°</th>
-          <th>Codigo</th>
           <th>Descripcion</th>
           <th class="num">Cant.</th>
           <th class="num">V. Unit.</th>
@@ -1202,7 +1198,7 @@
           ? Math.round(100 * (item.originalPrice - item.price) / item.originalPrice) : 0;
         return `
           <article class="proforma-item">
-            <div class="q-product">
+            <a class="q-product" href="${window.EUREKA_BRANDS.productUrl(item)}">
               <div class="q-image">
                 <svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>
                 ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : ""}
@@ -1210,11 +1206,11 @@
               <div class="q-description">
                 <h3>${name}</h3>
                 <div class="q-meta">
-                  ${item.code ? `<span>${escapeHtml(item.code)}</span>` : ""}
+                  <span>${escapeHtml(window.EUREKA_BRANDS.productLabel(item) || "")}</span>
                   ${discount ? `<b>−${discount}%</b>` : ""}
                 </div>
               </div>
-            </div>
+            </a>
             <div class="q-price">
               <span>${formatMoney(item.price)} <small>c/u</small></span>
               ${discount ? `<del>${formatMoney(item.originalPrice)}</del>` : ""}

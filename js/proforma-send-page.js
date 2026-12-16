@@ -178,7 +178,6 @@
     const rows = record.items.map((item, index) => `
       <tr>
         <td>${index + 1}</td>
-        <td>${escapeHtml(item.code || "-")}</td>
         <td>
           <strong>${escapeHtml(item.name)}</strong>
           ${item.isPromotion ? `<br><small class="doc-row-promo">Promocion -${Math.max(0, Number(item.discountPct || 0))}%</small>` : ""}
@@ -226,7 +225,6 @@
             <thead>
               <tr>
                 <th>N°</th>
-                <th>Codigo</th>
                 <th>Descripcion</th>
                 <th class="text-end">Cant.</th>
                 <th class="text-end">V. Unit.</th>
@@ -268,7 +266,7 @@
     const items = record.items.map((item) => {
       const qty = Math.max(1, Math.floor(Number(item.qty) || 1));
       const subtotal = Number(item.price || 0) * qty;
-      return `- ${qty} x ${item.name} (${item.code || "s/c"}) = ${formatMoney(subtotal)}`;
+      return `- ${qty} x ${item.name} = ${formatMoney(subtotal)}`;
     }).join("\n");
     const parts = [
       "Hola, equipo EurekaClean. Estoy interesado/a en esta cotización:",

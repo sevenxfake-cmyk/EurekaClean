@@ -47,6 +47,7 @@
   }
 
   function flattenCatalogProducts(catalog) {
+    const brands = window.EUREKA_BRANDS;
     const items = [];
     if (!catalog || typeof catalog !== "object" || Array.isArray(catalog)) return items;
 
@@ -59,12 +60,15 @@
         const code = String(item.code || "").trim();
         if (!name) return;
         const price = String(item.price || "").trim();
+        const brand = brands.labels.get(brands.identify(item)) || "";
         items.push({
+          brand,
+          url: brands.productUrl(item),
           name,
           code,
           categoryLabel,
           price,
-          haystack: normalizeSearchText(`${name} ${code} ${categoryLabel}`)
+          haystack: normalizeSearchText(`${name} ${brand} ${categoryLabel}`)
         });
       });
     });
@@ -80,7 +84,11 @@
     navbarCatalogPromise = (async () => {
       const catalogApi = window.EUREKA_CATALOG || null;
       if (catalogApi && typeof catalogApi.getCatalogWithConfig === "function") {
-        const localItems = flattenCatalogProducts(catalogApi.getCatalogWithConfig());
+        let localItems = flattenCatalogProducts(catalogApi.getCatalogWithConfig());
+        if (!localItems.length && catalogApi.refreshBackendCatalog) {
+          await catalogApi.refreshBackendCatalog(true).catch(() => false);
+          localItems = flattenCatalogProducts(catalogApi.getCatalogWithConfig());
+        }
         if (localItems.length) return localItems;
       }
 
@@ -110,8 +118,10 @@
   function getNavbarSearchMatches(items, query) {
     const normalized = normalizeSearchText(query);
     if (normalized.length < 2) return [];
+    const admin = isAdminSession(getSession());
+    const terms = normalized.split(" ");
     return items
-      .filter((item) => normalized.split(" ").every(part => item.haystack.includes(part)))
+      .filter(item => terms.every(part => item.haystack.includes(part) || (admin && normalizeSearchText(item.code).includes(part))))
       .sort((left, right) => {
         const leftName = normalizeSearchText(left.name);
         const rightName = normalizeSearchText(right.name);
@@ -154,6 +164,10 @@
         currentMatches = [];
       }
 
+      window.addEventListener("auth:session-changed", hidePanel);
+      window.addEventListener("preview:mode-changed", hidePanel);
+      window.addEventListener("pageshow", event => { if (event.persisted) hidePanel(); });
+
       function setActive(index) {
         activeIndex = index;
         Array.from(panel.querySelectorAll(".nav-search-suggestion")).forEach((button, idx) => {
@@ -176,9 +190,10 @@
           return;
         }
 
+        const admin = isAdminSession(getSession());
         panel.innerHTML = matches.map((item, index) => {
-          const price = item.price ? `<span class="nav-search-price">S/. ${escapeHtml(item.price)}</span>` : "";
-          const meta = [item.code, item.categoryLabel].filter(Boolean).join(" · ");
+          const price = item.price ? `<span class="nav-search-price">S/ ${escapeHtml(item.price)}</span>` : "";
+          const meta = [admin && item.code, item.brand, item.categoryLabel].filter(Boolean).join(" · ");
           return `
             <button type="button" class="nav-search-suggestion" role="option" data-index="${index}" aria-selected="false">
               <span class="nav-search-main">${escapeHtml(item.name)}</span>
@@ -215,19 +230,19 @@
           setActive(Math.max(0, activeIndex - 1));
         } else if (event.key === "Enter" && activeIndex >= 0 && currentMatches[activeIndex]) {
           event.preventDefault();
-          goToCatalogSearch(currentMatches[activeIndex].name);
+          window.location.href = currentMatches[activeIndex].url;
         } else if (event.key === "Escape") {
           hidePanel();
         }
       });
 
-      panel.addEventListener("mousedown", (event) => {
+      panel.addEventListener("click", (event) => {
         const button = event.target.closest(".nav-search-suggestion");
         if (!button) return;
         event.preventDefault();
         const index = Number(button.dataset.index);
         const item = currentMatches[index];
-        if (item) goToCatalogSearch(item.name);
+        if (item) window.location.href = item.url;
       });
 
       form.addEventListener("submit", (event) => {
@@ -350,6 +365,9 @@
   function applyRoleVisibility(session) {
     const isAdmin = isAdminSession(session);
     const hasSession = Boolean(session && session.email && session.token);
+    document.querySelectorAll('.nav-search:not(.live-search) input[name="q"]').forEach(input => {
+      input.placeholder = isAdmin ? "Buscar productos, marcas o código" : "Buscar productos o marcas";
+    });
     document.documentElement.classList.toggle("auth-is-admin", isAdmin);
     document.documentElement.classList.toggle("auth-has-session", hasSession);
     document.body.classList.toggle("auth-is-admin", isAdmin);

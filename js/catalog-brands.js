@@ -9,7 +9,12 @@
     "Harpic", "Nivea", "Duracell"];
   const names = [...withLogo, "Doña Mary", "Kayser", "Master Plus", "Ecobasa", "Solaris",
     "Mr Cleaner", "Samson", "Ariel", "Ace", "Suavitel", "Lysoform", "Vanish",
-    "Rexona", "Colgate", "Johnson", "Dove", "Gillette"];
+    "Rexona", "Colgate", "Johnson", "Dove", "Gillette", "R&G", "Segpro", "C&A",
+    "Toro", "Master", "Pato", "Shark", "Simoniz", "Jirprix", "Tumi", "American Vulcano",
+    "Golden Star", "Chema", "Milsa", "Stronger Plus", "Latexport", "Sfoll", "Artesco",
+    "Anypsa", "Yeticar", "Soudal", "Soldimix", "Alkofarma", "Fiorucci", "GE&Mor", "Pretul",
+    "Flore Car", "Friss Line", "Finex", "Cif", "Yofupsa", "Dayr", "Lion", "Merlex",
+    "Kimberly Clark", "Promaster", "CRC", "Gonti"];
   const logoKeys = new Set(withLogo.map(normalize));
   function logoUrl(key) {
     if (!logoKeys.has(key)) return "";
@@ -39,5 +44,17 @@
     if (match[1] === "protex" && /\bguantes?\b/.test(name)) return "protex guantes";
     return match[1];
   }
-  window.EUREKA_BRANDS = { featured, identify, labels, logoUrl, normalize, productLines, productLabel, isRelima };
+  // El nombre puede repetirse. Distinguimos las variantes sin mostrar el código interno.
+  function productKey(item) {
+    const slug = normalize(item.name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    let hash = 2166136261;
+    for (const char of String(item.code || item.id || item.name)) {
+      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    }
+    return slug + "-" + (hash >>> 0).toString(36);
+  }
+  function productUrl(item) {
+    return "tienda.html?producto=" + productKey(item);
+  }
+  window.EUREKA_BRANDS = { productUrl, productKey, featured, identify, labels, logoUrl, normalize, productLines, productLabel, isRelima };
 })();
