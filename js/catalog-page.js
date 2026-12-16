@@ -57,7 +57,8 @@
 
   let currentCategory = ALL_PRODUCTS_CATEGORY;
   let currentPage = requestedPage;
-  let currentSearch = getInitialSearchQuery();
+  // Older links used the Rino bin model as a brand.
+  let currentSearch = getInitialSearchQuery() || (initialBrand === "rino" ? "Rino" : "");
   let currentCategoryFilter = "";
   let searchRenderTimer = null;
   let viewResizeTimer = null;
@@ -95,6 +96,9 @@
   const proformaLinkBtn = document.getElementById("proformaLinkBtn");
   const proformaCountBadge = document.getElementById("proformaCountBadge");
   const catalogSearchInput = document.getElementById("catalogSearchInput");
+  const defaultSearchHint = catalogSearchInput.placeholder;
+  const brandLogo = byId("catalogBrandLogo");
+  brandLogo.onerror = () => { brandLogo.hidden = true; };
   const catalogSearchClearBtn = document.getElementById("catalogSearchClearBtn");
   const catalogLayoutEl = document.querySelector(".catalog-layout");
   const catalogSidebarColEl = document.querySelector(".catalog-sidebar-col");
@@ -1611,8 +1615,18 @@
     const visibleStart = filteredItems.length ? start + 1 : 0;
     const visibleEnd = filteredItems.length ? Math.min(start + activePageSize, filteredItems.length) : 0;
 
-    titleEl.textContent = isGlobalSearch ? "Resultados" : offersOnly ? "Ofertas" : "Catálogo";
-    subtitleEl.textContent = `${visibleStart}–${visibleEnd} de ${filteredItems.length.toLocaleString("es-PE")} productos`;
+    const brandName = brands.labels.get(currentBrand);
+    titleEl.textContent = brandName || (isGlobalSearch ? "Resultados" : offersOnly ? "Ofertas" : "Catálogo");
+    document.title = brandName ? `Catálogo de ${brandName} | EUREKACLEAN` : "Catálogo | EUREKACLEAN";
+    catalogSearchInput.placeholder = brandName ? `Buscar en ${brandName}` : defaultSearchHint;
+    const logo = brands.logoUrl(currentBrand);
+    if (logo !== (brandLogo.getAttribute("src") || "")) {
+      brandLogo.hidden = !logo;
+      if (logo) brandLogo.src = logo;
+      else brandLogo.removeAttribute("src");
+    }
+    subtitleEl.textContent = filteredItems.length === 1 ? "1 producto"
+      : `${visibleStart}–${visibleEnd} de ${filteredItems.length.toLocaleString("es-PE")} productos`;
     syncTools(filteredItems.length, resolvedSelection);
     gridEl.setAttribute("aria-busy","false");
 

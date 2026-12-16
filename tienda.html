@@ -15,7 +15,7 @@
 
   <link rel="stylesheet" href="css/supply-design.css?v=5">
   <link rel="stylesheet" href="css/shop.css?v=4">
-  <link rel="stylesheet" href="css/catalog.css?v=4">
+  <link rel="stylesheet" href="css/catalog.css?v=5">
 </head>
 <body class="page-tienda ec-site">
   <script src="js/shop-icons.js"></script>
@@ -46,7 +46,13 @@
   <main class="shop-main">
     <div class="catalog-products-col">
       <div class="catalog-heading">
-        <div class="heading-copy"><h1 id="catalogTitle">Catálogo</h1><span id="catalogSubtitle" role="status">Cargando productos…</span></div>
+        <div class="heading-copy">
+          <img id="catalogBrandLogo" alt="" hidden>
+          <div class="catalog-caption">
+            <h1 id="catalogTitle">Catálogo</h1>
+            <span id="catalogSubtitle" role="status">Cargando productos…</span>
+          </div>
+        </div>
         <div class="shop-tools">
           <button id="catalogMobileFilterChipBtn" class="tool filters-open" aria-controls="catalogSidebarDrawer" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg> Filtros <span id="filterCount" hidden></span></button>
           <select id="orderProducts" class="tool" aria-label="Orden de productos">
@@ -199,10 +205,10 @@
  <nav aria-label="Navegación del pie"><a href="tienda.html">Catálogo</a><a href="acerca.html">Empresa</a><a href="contacto.html">Contacto</a><a href="proforma.html">Mi proforma</a></nav>
  <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
-  <script src="js/catalog-brands.js?v=ec1214"></script>
+  <script src="js/catalog-brands.js?v=ec1215b"></script>
   <script src="js/catalog-store.js?v=ec1214"></script>
   <script src="js/catalog-market-priority.js?v=20260604scan2"></script>
-  <script src="js/catalog-page.js?v=ec1214c"></script>
+  <script src="js/catalog-page.js?v=ec1215b"></script>
   <script src="js/auth-ui.js?v=ec1214b"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>

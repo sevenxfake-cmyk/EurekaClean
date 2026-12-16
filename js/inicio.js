@@ -18,36 +18,25 @@
   let makers = [];
 
   function makerLink(maker, compact = false) {
-    const {key, name, count, image} = maker;
+    const {key, name, count} = maker;
     const link = create("a", compact ? "directory-link" : "maker-link");
     link.href = `tienda.html?marca=${encodeURIComponent(key)}`;
     link.setAttribute("aria-label", `${name}, ${productCount(count)}`);
-    if (!compact) {
+    const logo = brands.logoUrl(key);
+    if (logo) {
       const face = create("span","maker-face");
-      const logo = brands.logoUrl(key);
-      const fallback = () => {
-        face.textContent = name;
-        face.classList.add("maker-name");
-        if (image) {
-          const thumb = create("img","maker-product");
-          thumb.alt = "";
-          thumb.loading = "lazy";
-          thumb.onerror = () => thumb.remove();
-          thumb.src = image;
-          face.prepend(thumb);
-        }
+      const img = create("img","maker-logo");
+      img.alt = compact ? "" : name;
+      img.loading = "lazy";
+      img.onerror = () => {
+        if (compact) face.remove();
+        else face.replaceChildren(create("strong","maker-name",name));
       };
-      if (logo) {
-        const img = create("img","maker-logo");
-        img.alt = name;
-        img.loading = "lazy";
-        img.referrerPolicy = "no-referrer";
-        img.onerror = fallback;
-        img.src = logo;
-        face.append(img);
-      } else fallback();
+      img.src = logo;
+      face.append(img);
       link.append(face);
-    } else {
+    }
+    if (compact) {
       link.dataset.key = searchKey(name);
       link.append(create("strong","",name));
     }
@@ -130,7 +119,6 @@
         if (!key) continue;
         const maker = counts.get(key) || {key, name:brands.labels.get(key), count:0};
         maker.count++;
-        if (!maker.image && item.image) maker.image = item.image;
         counts.set(key,maker);
       }
     }
@@ -142,7 +130,8 @@
     makers = [...brands.labels.keys()].map(key => counts.get(key)).filter(Boolean);
     byId("homeBrands").hidden = !makers.length;
     byId("allBrands").querySelector("span").textContent = `Ver las ${makers.length} marcas`;
-    byId("brandLinks").replaceChildren(...makers.map(m => makerLink(m)));
+    const withLogo = makers.filter(m => brands.logoUrl(m.key));
+    byId("brandLinks").replaceChildren(...withLogo.map(m => makerLink(m)));
     if (directory.open) showDirectory();
     deals.sort((a,b) => b.discountPct - a.discountPct);
     offers.replaceChildren(...deals.slice(0,12).map(offerLink));

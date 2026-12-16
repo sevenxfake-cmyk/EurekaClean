@@ -2,7 +2,10 @@
 .shop-main{padding:clamp(18px,2.15vw,40px) var(--gutter) 48px}
 .catalog-heading,.heading-copy,.shop-tools,.mode-switch,#quickFilters,#chosenFilters,.filter-head,.filter-foot{display:flex;align-items:center;gap:10px}
 .catalog-heading,.filter-head,.filter-foot{justify-content:space-between;flex-wrap:wrap}
-.heading-copy{align-items:baseline;gap:15px}
+.heading-copy{min-width:0;max-width:100%;gap:15px}
+.catalog-caption{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 15px;min-width:0}
+#catalogBrandLogo{width:clamp(76px,8vw,120px);height:clamp(52px,5vw,70px);object-fit:contain;background:white;border:1px solid var(--line);padding:8px;border-radius:12px}
+#catalogBrandLogo:not([hidden]) + .catalog-caption{flex-direction:column}
 #catalogTitle{color:var(--ink);font-weight:770;font-size:clamp(28px,2.65vw,48px);margin:0;letter-spacing:-.052em;line-height:1.15}
 #catalogSubtitle{color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
 .shop-tools{gap:8px;flex-wrap:wrap}
@@ -111,6 +114,7 @@ html .expanded-store{--gutter:12px}
  .mode-switch{display:none}
  #catalogGrid{gap:10px}
  .heading-copy{gap:10px}
+ .catalog-caption{column-gap:10px}
  #catalogSubtitle{font-size:12px}
  .shop-tools{gap:6px}
  .shop-tools .tool{font-size:12px;padding:0 7px;min-height:38px;height:38px}

@@ -45,7 +45,7 @@
  @keyframes family-rise{from{opacity:0;transform:translateY(14px)}}
 }
 /* Marcas */
-#homeBrands{background:radial-gradient(ellipse at 90% -60%,#087958 0,transparent 64%),#073d33;padding:clamp(26px,2.5vw,44px) 0;position:relative;isolation:isolate;overflow:hidden}
+#homeBrands{scroll-margin-top:110px;background:radial-gradient(ellipse at 90% -60%,#087958 0,transparent 64%),#073d33;padding:clamp(26px,2.5vw,44px) 0;position:relative;isolation:isolate;overflow:hidden}
 #homeBrands:before{content:"";position:absolute;z-index:-1;right:-10%;top:5%;width:69%;aspect-ratio:2;border-radius:50%;border:1px solid #91d7ad26;box-shadow:0 0 0 25px #91d7ad09,0 0 0 54px #91d7ad0a,0 0 0 90px #91d7ad08;transform:rotate(-14deg)}
 #homeBrands h2{color:#fff}
 .rail-buttons,.rail-actions{display:flex;align-items:center;gap:8px}
@@ -67,7 +67,6 @@
 #brandLinks:hover .maker-link:not(:hover){opacity:.93}
 .maker-face{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0;transition:transform .23s}
 #brandLinks .maker-logo{width:100%;height:100%;max-width:140px;max-height:62px;object-fit:contain;justify-self:center}
-#brandLinks .maker-product{width:31%;height:52px;object-fit:contain}
 .maker-name{font-size:clamp(15px,1.2vw,21px);line-height:1.13;overflow-wrap:anywhere;letter-spacing:-.045em}
 .maker-link:hover .maker-face{transform:scale(1.05)}
 .maker-link small{text-align:center;font-size:12px;font-weight:550;letter-spacing:0;color:#536862}
@@ -84,8 +83,11 @@ html:has(#brandDirectory[open]){overflow:hidden}
 .maker-search input{background:transparent;color:var(--ink);outline:0;border:none;height:46px;flex:1;min-width:0;font-size:16px}
 #matchedBrands{font-size:14px;color:var(--sub)}
 #brandResults{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain}
-#brandResults .directory-link{border-radius:12px;text-decoration:none;background:var(--paper);padding:14px;color:var(--ink)!important;overflow-wrap:anywhere;outline-offset:-3px}
+#brandResults .directory-link{min-height:60px;border-radius:12px;text-decoration:none;background:var(--paper);padding:10px 12px;color:var(--ink)!important;overflow-wrap:anywhere;outline-offset:-3px}
 #brandResults .directory-link:hover{background:var(--soft)}
+#brandResults .maker-face{background:white;border-radius:8px;flex:0 0 54px;height:36px;padding:4px}
+#brandResults .maker-logo{width:100%;height:100%;object-fit:contain}
+#brandResults strong{margin-right:auto;font-size:15px;line-height:1.15}
 #brandResults small{color:var(--sub);font-size:12px;white-space:nowrap}
 /* Ofertas y compras por volumen */
 #ofertas{scroll-margin-top:96px}
@@ -156,6 +158,9 @@ html:has(#brandDirectory[open]){overflow:hidden}
  #brandLinks .maker-logo{max-height:50px}
  #brandResults{grid-template-columns:1fr}
  #brandDirectory{height:85dvh}
+ #brandResults a{gap:7px}
+ #brandResults .directory-link{padding:8px}
+ #brandResults .maker-face{flex-basis:44px}
  #dealRail{grid-auto-columns:76%}
  .offer-photo{height:192px}
  .family-tile{--pad:11px}
