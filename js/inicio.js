@@ -37,7 +37,8 @@
       link.append(face);
     }
     if (compact) {
-      link.dataset.key = searchKey(name);
+      const lines = [...brands.productLines].filter(([,parent]) => parent === key).map(([line]) => line);
+      link.dataset.key = [searchKey(name), ...lines].join(" ");
       link.append(create("strong","",name));
     }
     link.append(create("small","",productCount(count)));
@@ -96,7 +97,7 @@
     prices.append(create("strong","",`S/ ${item.price}`), create("del","",`S/ ${item.originalPrice}`));
     const action = create("span","offer-action","Ver oferta");
     action.insertAdjacentHTML("beforeend",'<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>');
-    info.append(create("small","",brands.labels.get(brands.identify(item)) || item.categoryLabel),
+    info.append(create("small","",brands.productLabel(item)),
       create("h3","",item.name),prices,action);
     link.append(frame,create("span","saving",`−${item.discountPct}%`),info);
     return link;
@@ -139,40 +140,81 @@
     byId("ofertas").querySelector(".rail-buttons").hidden = deals.length <= 2;
   }
 
-  function move(rail, direction, step = 0) {
-    const end = rail.scrollWidth - rail.clientWidth;
-    if (end < 1) return;
-    const amount = step || rail.clientWidth;
-    const next = direction > 0 && rail.scrollLeft >= end-2 ? 0
-      : direction < 0 && rail.scrollLeft <= 2 ? end
-      : Math.min(end,Math.max(0,rail.scrollLeft + direction*amount));
-    rail.scrollTo({left:next,behavior:motion.matches ? "instant" : "smooth"});
+  function carousel(rail, track, pause, label, delay) {
+    let timer, frame;
+    let paused = false;
+
+    function stopSlide() {
+      cancelAnimationFrame(frame);
+      rail.style.scrollSnapType = "";
+    }
+
+    function move(direction, auto = false) {
+      const end = rail.scrollWidth - rail.clientWidth;
+      const [first, second] = track.children;
+      if (end < 1 || !second) return;
+      const step = second.offsetLeft - first.offsetLeft;
+      if (step <= 0) return;
+      const start = rail.scrollLeft;
+      const page = auto ? 1 : Math.max(1, Math.round(rail.clientWidth / step));
+      const wrap = direction > 0 ? start >= end - 2 : start <= 2;
+      const target = wrap ? (direction > 0 ? 0 : end)
+        : Math.min(end, Math.max(0, (Math.round(start / step) + direction * page) * step));
+      stopSlide();
+      if (wrap || motion.matches) {
+        rail.scrollTo({left:target, behavior:"instant"});
+        return;
+      }
+      // Desplazamiento de duración fija, incluso en pantallas anchas.
+      rail.style.scrollSnapType = "none";
+      const begin = performance.now();
+      function slide(now) {
+        const t = Math.min(1, Math.max(0, (now - begin) / 250));
+        rail.scrollLeft = start + (target - start) * (1 - (1 - t) ** 3);
+        if (t < 1) frame = requestAnimationFrame(slide);
+        else stopSlide();
+      }
+      frame = requestAnimationFrame(slide);
+    }
+
+    function schedule() {
+      clearInterval(timer);
+      pause.hidden = motion.matches;
+      if (paused || motion.matches || document.hidden || directory.open) {
+        stopSlide();
+        return;
+      }
+      timer = setInterval(() => {
+        const bounds = rail.getBoundingClientRect();
+        if (bounds.top >= window.innerHeight || bounds.bottom <= 0 || rail.matches(":hover, :focus-within, :active")) return;
+        move(1, true);
+      }, delay);
+    }
+
+    rail.closest("section").querySelectorAll("[data-dir]").forEach(btn => {
+      btn.onclick = () => {
+        schedule();
+        move(Number(btn.dataset.dir));
+      };
+    });
+    for (const event of ["pointerdown", "wheel", "keydown"]) {
+      rail.addEventListener(event, () => { stopSlide(); schedule(); }, {passive:true});
+    }
+    pause.onclick = () => {
+      paused = !paused;
+      pause.setAttribute("aria-label", `${paused ? "Reanudar" : "Pausar"} carrusel de ${label}`);
+      pause.setAttribute("aria-pressed",String(paused));
+      schedule();
+    };
+    return schedule;
   }
 
-  document.querySelectorAll("[data-dir]").forEach(btn => {
-    const rail = btn.closest("section").querySelector("[data-rail]");
-    btn.onclick = () => move(rail,Number(btn.dataset.dir));
-  });
-  const pause = byId("pauseBrands");
-  let paused = false;
-  let timer;
+  const syncBrands = carousel(strip, byId("brandLinks"), byId("pauseBrands"), "marcas", 2500);
+  const syncOffers = carousel(offers, offers, byId("pauseOffers"), "ofertas", 4000);
   function syncMotion() {
-    clearInterval(timer);
-    pause.hidden = motion.matches;
-    if (paused || motion.matches || document.hidden || directory.open) return;
-    timer = setInterval(() => {
-      const bounds = strip.getBoundingClientRect();
-      if (bounds.top > window.innerHeight || bounds.bottom < 0 || strip.matches(":hover, :focus-within")) return;
-      const [first,second] = byId("brandLinks").children;
-      if (second) move(strip,1,second.offsetLeft-first.offsetLeft);
-    }, 5000);
+    syncBrands();
+    syncOffers();
   }
-  pause.onclick = () => {
-    paused = !paused;
-    pause.setAttribute("aria-label",paused ? "Reanudar carrusel de marcas" : "Pausar carrusel de marcas");
-    pause.setAttribute("aria-pressed",String(paused));
-    syncMotion();
-  };
   directory.addEventListener("close",syncMotion);
   motion.addEventListener("change",syncMotion);
   document.addEventListener("visibilitychange",syncMotion);

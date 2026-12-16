@@ -19,7 +19,8 @@
   const brands = window.EUREKA_BRANDS;
   const brandFilter = document.getElementById("brandFilter");
   const initialBrand = brands.normalize(catalogUrlParams.get("marca"));
-  let currentBrand = brands.labels.has(initialBrand) ? initialBrand : "";
+  const parentBrand = brands.productLines.get(initialBrand);
+  let currentBrand = parentBrand || (brands.labels.has(initialBrand) ? initialBrand : "");
   let brandOptionsKey = "";
   const requestedParentCategory = String(catalogUrlParams.get("categoria") || "").trim();
   const requestedSubcategory = String(catalogUrlParams.get("subcategoria") || "").trim();
@@ -57,8 +58,10 @@
 
   let currentCategory = ALL_PRODUCTS_CATEGORY;
   let currentPage = requestedPage;
-  // Older links used the Rino bin model as a brand.
-  let currentSearch = getInitialSearchQuery() || (initialBrand === "rino" ? "Rino" : "");
+  // Conserva la selección de los enlaces antiguos a líneas y modelos.
+  const legacySearch = parentBrand || ["rino", "relima"].includes(initialBrand)
+    ? initialBrand[0].toUpperCase() + initialBrand.slice(1) : "";
+  let currentSearch = getInitialSearchQuery() || legacySearch;
   let currentCategoryFilter = "";
   let searchRenderTimer = null;
   let viewResizeTimer = null;
@@ -724,7 +727,7 @@
 
     const unitText = sourceMeta.unit ? `Unidad de venta · ${sourceMeta.unit}. ` : "";
     const brand = brands.labels.get(brands.identify(item));
-    const brandText = brand ? `Marca ${brand}. ` : "";
+    const brandText = brands.isRelima(item) ? "Producto nacional. " : brand ? `Marca ${brand}. ` : "";
     return `${brandText}${unitText}Elige la cantidad para añadir este producto a tu proforma.`;
   }
 
@@ -1339,18 +1342,23 @@
   function getFilteredItems(items, query) {
     const normalizedQuery = normalizeSearchText(query);
     if (!normalizedQuery) return items;
+    const terms = normalizedQuery.split(/\s+/);
 
     return items.filter((item) => {
       const sourceMeta = parseCatalogSourceMeta(item, item.categoryLabel);
       const searchable = normalizeSearchText([
         item.name,
+        brands.labels.get(brands.identify(item)),
         item.code,
         item.categoryLabel,
         sourceMeta.parentLabel,
         sourceMeta.childLabel,
         item.description
       ].join(" "));
-      return normalizedQuery.split(/\s+/).every(part => searchable.includes(part));
+      // «Lorito» también aparece dentro de «hipoclorito».
+      return terms.every(part => brands.productLines.has(part)
+        ? searchable.split(/\W+/).includes(part)
+        : searchable.includes(part));
     });
   }
 
@@ -1650,10 +1658,9 @@
 
     const list = getResolvedCatalogView() === "list";
     setCatalogGridEntries(paginatedItems.map((item,index) => {
-      const brand = brands.labels.get(brands.identify(item));
       const name = escapeHtml(item.name);
       const code = escapeHtml(item.code);
-      const meta = escapeHtml(brand || item.categoryLabel);
+      const meta = escapeHtml(brands.productLabel(item));
       const html = `
         <article class="shop-item product-preview-trigger" style="--delay:${Math.min(index,8)*27}ms" ${buildPreviewDataAttrs(item, item.categoryLabel)}>
           <button class="photo-open" type="button" aria-label="Ver detalles de ${name}">

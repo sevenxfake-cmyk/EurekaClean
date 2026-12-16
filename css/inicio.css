@@ -54,7 +54,7 @@
 .rail-buttons button:hover,#closeDirectory:hover{background:var(--soft);color:var(--green)}
 #homeBrands .rail-buttons button{color:white;border-color:#ffffff4d;background:#ffffff08}
 #homeBrands .rail-buttons button:hover{background:#ffffff25}
-#pauseBrands[aria-pressed=false] path+path,#pauseBrands[aria-pressed=true] path:first-child{display:none}
+.rail-buttons [aria-pressed=false] path+path,.rail-buttons [aria-pressed=true] path:first-child{display:none}
 #allBrands{display:flex;width:auto;padding:0 16px;border-radius:99px;background:var(--lime);color:#0f3a28;border-color:transparent}
 #allBrands:hover{background:#e2ff9f}
 #allBrands .ico{width:17px;height:17px}

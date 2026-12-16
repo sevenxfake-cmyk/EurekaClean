@@ -74,6 +74,9 @@ html .ec-site .catalog-empty{background:var(--surface)!important;color:var(--ink
 #catalogSidebarDrawer .catalog-group-content{padding-left:10px}
 #catalogSidebarDrawer .catalog-group-caret{border-color:var(--green) transparent transparent}
 html body.page-tienda .promo-shell{margin-top:40px;padding:clamp(10px,2vw,36px);background:var(--soft)!important;border:none;box-shadow:none;border-radius:18px}
+@media(prefers-reduced-motion:no-preference){
+ #promoCarousel .carousel-item{transition-duration:.26s}
+}
 html body.page-tienda .promo-carousel-frame{background:transparent!important;box-shadow:none;border:none}
 html body.page-tienda .proforma-drawer,html body.page-tienda .proforma-drawer :is(.proforma-drawer-head,.proforma-drawer-footer,.proforma-drawer-item,.proforma-drawer-empty){background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
 html body.page-tienda #proformaDrawer :is(h2,h3,span,strong,small,.proforma-drawer-close,.proforma-drawer-qty button){color:var(--ink)!important}
