@@ -1,5 +1,5 @@
 (() => {
-  window.EUREKA_CATALOG_PAGE_BUILD = "20261216ficha";
+  window.EUREKA_CATALOG_PAGE_BUILD = "20261216variantes";
   const SESSION_SYNC_KEY = window.EUREKA_CONFIG && window.EUREKA_CONFIG.sessionSyncKey
     ? String(window.EUREKA_CONFIG.sessionSyncKey)
     : "eurekaclean_session_sync";
@@ -835,7 +835,7 @@
     byId("detailTotal").textContent = "S/ " + total.toFixed(2);
   }
 
-  function openProductPreviewFromTrigger(triggerEl) {
+  function openProductPreviewFromTrigger(triggerEl, changedField) {
     if (!triggerEl || !productPreviewModalEl || !productPreviewAddBtn) return;
 
     const name = String(triggerEl.dataset.previewName || "").trim();
@@ -865,8 +865,20 @@
     if (productPreviewNameEl) {
       productPreviewNameEl.textContent = name.replace(/\s+(UND|GLN)$/i, "").replace(/\s+-\s+/g, " ") || "Producto";
     }
-    previewOrigin = triggerEl.querySelector(".photo-open") || triggerEl;
-    window.EUREKA_DETAIL.render({ name, unit: triggerEl.dataset.previewUnit, discount: discountPct });
+    if (!changedField) previewOrigin = triggerEl.querySelector(".photo-open") || triggerEl;
+    const group = window.EUREKA_VARIANTS.variants(getGlobalCatalogItems(),code);
+    window.EUREKA_DETAIL.render({ name, unit: triggerEl.dataset.previewUnit, discount: discountPct, group });
+    window.EUREKA_VARIANTS.render(group, (item, field) => {
+      // Utilizar la misma ficha y precios configurados que las tarjetas del catálogo.
+      const trigger = createCatalogNodeFromHtml(`<article ${buildPreviewDataAttrs(item,item.categoryLabel)}></article>`);
+      openProductPreviewFromTrigger(trigger,field);
+      if (selectedProduct && currentSearch === selectedProduct.name) {
+        selectedProduct = item;
+        catalogSearchInput.value = currentSearch = item.name;
+        renderCatalog();
+        previewOrigin = gridEl.querySelector(".photo-open") || trigger;
+      }
+    }, changedField);
     if (productPreviewDescriptionEl) {
       productPreviewDescriptionEl.textContent = description || "Selecciona una cantidad para tu proforma.";
     }
@@ -883,7 +895,7 @@
       }
     }
 
-    if (productPreviewQtyValueEl) {
+    if (productPreviewQtyValueEl && !changedField) {
       productPreviewQtyValueEl.textContent = "1";
     }
 
@@ -895,7 +907,12 @@
     productPreviewAddBtn.dataset.discountPct = String(discountPct);
     productPreviewAddBtn.dataset.promo = isPromotion ? "1" : "0";
     updatePreviewAccess();
-    updateDetailTotal(1);
+    updateDetailTotal(Number(productPreviewQtyValueEl.textContent) || 1);
+    if (changedField) {
+      syncCatalogPageUrl();
+      getProductPreviewModal()?.handleUpdate();
+      return;
+    }
 
     const modal = getProductPreviewModal();
     if (modal) modal.show();
