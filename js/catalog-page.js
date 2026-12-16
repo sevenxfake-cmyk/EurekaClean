@@ -1,5 +1,5 @@
 (() => {
-  window.EUREKA_CATALOG_PAGE_BUILD = "20260604drawer2";
+  window.EUREKA_CATALOG_PAGE_BUILD = "20261216cart";
   const SESSION_SYNC_KEY = window.EUREKA_CONFIG && window.EUREKA_CONFIG.sessionSyncKey
     ? String(window.EUREKA_CONFIG.sessionSyncKey)
     : "eurekaclean_session_sync";
@@ -214,7 +214,7 @@
       lockCatalogBodyScroll();
       renderProformaDrawer(true);
       window.setTimeout(() => {
-        if (proformaDrawerCloseBtn) proformaDrawerCloseBtn.focus({ preventScroll: true });
+        if (proformaDrawer.classList.contains("is-open")) proformaDrawerCloseBtn.focus({ preventScroll: true });
       }, 120);
       return;
     }
@@ -1144,60 +1144,68 @@
 
     if (!force && drawerSignature === lastProformaDrawerSignature) return;
     lastProformaDrawerSignature = drawerSignature;
+    const quantity = items.reduce((count, item) => count + item.qty, 0);
+    const savings = items.reduce((sum, item) =>
+      sum + Math.max(0, item.originalPrice - item.price) * item.qty, 0);
+    byId("cartSummary").textContent = items.length
+      ? formatItemLabel(items.length) + " · " + quantity + (quantity === 1 ? " unidad" : " unidades")
+      : "Sin productos";
+    byId("cartSavings").hidden = savings < 0.005;
+    byId("cartSavingAmount").textContent = formatMoneyLabel(savings);
     proformaDrawerSubtotal.textContent = formatMoneyLabel(subtotal);
-
-    if (!isCustomer) {
-      proformaDrawerItems.innerHTML = `
-        <div class="proforma-drawer-empty">
-          <strong>Inicia sesión</strong>
-          <span>Tu proforma se guarda por cliente.</span>
-        </div>
-      `;
-      return;
-    }
+    proformaDrawer.querySelector(".cart-totals").hidden = !items.length;
+    byId("proformaDrawerContinueBtn").hidden = !items.length;
+    proformaDrawerKeepShoppingBtn.textContent = items.length ? "Seguir comprando" : "Explorar catálogo";
 
     if (!items.length) {
       proformaDrawerItems.innerHTML = `
-        <div class="proforma-drawer-empty">
-          <strong>Tu carrito esta vacio</strong>
-          <span>Agrega productos del catálogo para armar tu proforma.</span>
+        <div class="cart-empty">
+          <svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>
+          <strong>Tu carrito está vacío</strong>
+          <p>Agrega productos del catálogo para armar tu proforma.</p>
         </div>
       `;
       return;
     }
 
-    proformaDrawerItems.innerHTML = items
-      .map((item) => {
-        const itemId = escapeHtml(item.id || item.code || item.name);
-        const image = String(item.image || "").trim();
-        const imageSrc = image ? escapeHtml(image) : CATALOG_FALLBACK_IMAGE;
-        const qty = Math.max(1, Number(item.qty || 1) || 1);
-        const itemTotal = Number(item.price || 0) * qty;
-        return `
-          <article class="proforma-drawer-item">
-            <div class="proforma-drawer-thumb">
-              <img src="${imageSrc}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${CATALOG_FALLBACK_IMAGE}'">
+    proformaDrawerItems.innerHTML = items.map(item => {
+      const itemId = escapeHtml(item.id);
+      const name = escapeHtml(item.name);
+      const imageSrc = item.image.trim() ? escapeHtml(item.image) : CATALOG_FALLBACK_IMAGE;
+      const discount = item.originalPrice > item.price
+        ? Math.round(100 * (item.originalPrice - item.price) / item.originalPrice) : 0;
+      return `
+        <article class="proforma-drawer-item">
+          <div class="cart-photo">
+            <img src="${imageSrc}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${CATALOG_FALLBACK_IMAGE}'">
+          </div>
+          <div class="cart-description">
+            <h3>${name}</h3>
+            <div class="cart-price">
+              <span>${formatMoneyLabel(item.price)} c/u</span>
+              ${discount ? `<del>${formatMoneyLabel(item.originalPrice)}</del><b>−${discount}%</b>` : ""}
             </div>
-            <div class="proforma-drawer-info">
-              <h3>${escapeHtml(item.name)}</h3>
-              <span>Precio unidad</span>
-              <strong>${formatMoneyLabel(item.price)}</strong>
-              ${item.isPromotion && Number(item.originalPrice || 0) > Number(item.price || 0) ? `<small>Antes ${formatMoneyLabel(item.originalPrice)}</small>` : ""}
-              <div class="proforma-drawer-qty" aria-label="Cantidad">
-                <button type="button" data-drawer-action="decrease" data-id="${itemId}" aria-label="Disminuir cantidad">-</button>
-                <span>${qty}</span>
-                <button type="button" data-drawer-action="increase" data-id="${itemId}" aria-label="Aumentar cantidad">+</button>
-              </div>
+          </div>
+          <button type="button" class="cart-remove" data-drawer-action="remove" data-id="${itemId}" aria-label="Eliminar ${name}" title="Eliminar producto">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+          </button>
+          <div class="cart-row">
+            <div class="cart-stepper" role="group" aria-label="Cantidad de ${name}">
+              <button type="button" data-drawer-action="decrease" data-id="${itemId}" aria-label="Disminuir cantidad">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+              </button>
+              <span>${item.qty}</span>
+              <button type="button" data-drawer-action="increase" data-id="${itemId}" aria-label="Aumentar cantidad" ${item.qty >= 99 ? "disabled" : ""}>
+                <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
             </div>
-            <div class="proforma-drawer-side">
-              <strong>${formatMoneyLabel(itemTotal)}</strong>
-              <button type="button" class="proforma-drawer-remove" data-drawer-action="remove" data-id="${itemId}" aria-label="Eliminar ${escapeHtml(item.name)}"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
+            <strong class="cart-line-total"><span class="visually-hidden">Total del producto </span>${formatMoneyLabel(item.price * item.qty)}</strong>
+          </div>
+        </article>
+      `;
+    }).join("");
   }
+
 
   function updateProformaDrawerItem(itemId, action) {
     const session = getSession();
@@ -1205,6 +1213,8 @@
     const safeId = String(itemId || "").trim();
     if (!safeId) return;
     const items = getProformaItems(session);
+    const index = items.findIndex(item => item.id === safeId);
+    if (index < 0 || (action === "increase" && items[index].qty >= 99)) return;
     const nextItems = items
       .map((item) => {
         if (String(item.id || "") !== safeId) return item;
@@ -1217,7 +1227,13 @@
     saveProformaItems(session, nextItems);
     lastProformaUiSignature = "";
     updateProformaButton();
-    renderProformaDrawer(true);
+
+    // El render reemplaza los botones. Mantén el foco en la misma fila.
+    const row = proformaDrawerItems.children[Math.min(index, nextItems.length - 1)];
+    const control = row?.querySelector('[data-drawer-action="' + action + '"]:not(:disabled)')
+      || row?.querySelector('[data-drawer-action="decrease"]')
+      || proformaDrawerKeepShoppingBtn;
+    control.focus({ preventScroll: true });
   }
 
   function updateProformaButton() {
@@ -1246,7 +1262,7 @@
     if (mobileProformaBarCount) mobileProformaBarCount.textContent = String(itemCount);
     if (mobileProformaSummary) {
       mobileProformaSummary.textContent = itemCount > 0
-        ? `${formatItemLabel(itemCount)} agregados`
+        ? (itemCount === 1 ? "1 unidad" : itemCount + " unidades")
         : "Agrega productos para cotizar rapido";
     }
 
@@ -1753,7 +1769,6 @@
 
     saveProformaItems(session, items);
     updateProformaButton();
-    renderProformaDrawer(true);
     animateAddButton(button);
     animateProformaBadge();
     showBottomNotice(`${productName} x${qtyToAdd} agregado a la proforma.`);
