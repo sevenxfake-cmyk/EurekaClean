@@ -1,10 +1,56 @@
 /* Portada */
 .page-index .ec-public{--section-space:clamp(32px,3.2vw,68px);--tile-gap:clamp(12px,1.12vw,26px)}
-.page-index .welcome{min-height:clamp(382px,33vw,640px)}
-.page-index .welcome>img{object-position:60% 20%}
-.page-index .welcome-copy{padding-block:clamp(34px,3.3vw,68px)}
-.welcome .zone{padding:7px 13px;border-radius:30px;border:1px solid #cdf9df44;background:#bdeccd12;line-height:1.3}
+/* Portada con el mapa completo a 16:9 */
+.page-index .welcome{
+ display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:clamp(28px,3vw,72px);
+ min-height:0;padding:clamp(28px,2.65vw,60px) var(--gutter);
+ background:radial-gradient(ellipse at 80% 100%,#097760,transparent 60%),linear-gradient(115deg,#05382f,#034f41)
+}
+.page-index .welcome::before{
+ inset:auto -20% -30% auto;width:82%;aspect-ratio:1.5;transform:rotate(-22deg);border-radius:50%;
+ background:none;border:1px solid #a1e9bb1c;box-shadow:0 0 0 42px #9de8bd09,0 0 0 88px #9de8bd08,0 0 0 146px #9de8bd06
+}
+.page-index .welcome-copy{width:auto;padding:0}
+html .page-index .ec-public .welcome h1{font-size:clamp(34px,4.42vw,104px);text-wrap:balance}
+.page-index .welcome p{max-width:44ch}
+.page-index .welcome a.zone{padding:7px 13px;border-radius:30px;border:1px solid #cdf9df44;background:#bdeccd12;line-height:1.3;color:#dcf5e7;text-decoration:none}
+.page-index .welcome a.zone:hover{background:#bdeccd24}
 .welcome .zone .ico{width:18px;height:18px}
+.welcome .zone .ico:last-child{width:14px;height:14px}
+.delivery-film{
+ position:relative;overflow:hidden;width:100%;border-radius:clamp(15px,1.4vw,30px);
+ border:1px solid #ccffdf40;box-shadow:0 18px 46px #001a2261;background:#052c2a;color:white;scroll-margin-top:118px
+}
+.delivery-film video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#061f29;cursor:pointer}
+.film-controls{display:flex;align-items:center;gap:6px;padding:2px 9px;font-size:12px;font-weight:550;font-variant-numeric:tabular-nums;color:#e8fff5}
+.film-controls button{border:none;border-radius:50%;background:transparent;color:white;display:grid;place-items:center;width:40px;height:40px;flex:none;padding:0}
+.film-controls button:hover{background:#ceffdf1c;color:var(--lime)}
+.film-controls :focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.film-controls .ico{width:19px;height:19px}
+#filmPlay:not(.on) path:last-child,#filmPlay.on path:first-child,#filmAudio.on path:nth-child(2),#filmAudio:not(.on) path:last-child{display:none}
+#filmSeek{--played:0%;min-width:0;flex:1;height:32px;cursor:pointer;margin:0 6px;appearance:none;background:linear-gradient(to right,var(--lime) var(--played),#ffffff42 var(--played)) center / 100% 4px no-repeat}
+#filmSeek::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border:0;border-radius:50%;background:var(--lime)}
+#filmSeek::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--lime)}
+.delivery-film:fullscreen{display:flex;flex-direction:column;border:0;border-radius:0;background:#031719}
+.delivery-film:fullscreen video{flex:1;min-height:0}
+.delivery-film:fullscreen .film-controls{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.film-unavailable::before{content:"";display:block;aspect-ratio:16/9;background:url(../img/home/reparto-lima.webp) center/cover}
+.film-fallback{display:block;padding:10px 16px;text-align:center}
+@media(min-width:861px) and (max-width:1030px){
+ .page-index .welcome .welcome-links a{padding:10px 13px;font-size:14px;min-height:44px}
+ .page-index .welcome .welcome-links{gap:8px;margin-top:18px}
+}
+@media(max-width:860px){
+ .page-index .welcome{grid-template-columns:minmax(0,1fr);gap:22px;padding:26px max(var(--gutter),5vw) 24px}
+ html .page-index .ec-public .welcome h1{font-size:clamp(30px,8.6vw,52px);margin:12px 0}
+ .page-index .welcome p{max-width:52ch;font-size:15px}
+ .page-index .welcome .welcome-links{margin-top:18px}
+}
+@media(max-width:520px){
+ .page-index .welcome{padding-inline:var(--gutter)}
+ .film-controls{gap:2px;padding:1px 3px;font-size:11px}
+ .film-controls button{width:38px}
+}
 .page-index .welcome-links{gap:12px;flex-wrap:wrap}
 .page-index .welcome-links a{min-height:50px;border-radius:13px;padding:13px 21px}
 .welcome-links .see-deals{border:1px solid #ffffff60;background:#ffffff09}
@@ -106,7 +152,7 @@ html:has(#brandDirectory[open]){overflow:hidden}
 .home-offer:hover .offer-action{color:white;background:var(--action)}
 .quote-banner{display:grid;grid-template-columns:1.2fr 1fr;background:#d6f4e2;color:#0e3930;overflow:hidden;border-radius:24px}
 .quote-banner>div{padding:clamp(24px,3.5vw,72px)}
-.quote-banner>img{width:100%;height:100%;min-height:0;object-fit:cover}
+.quote-banner>img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;object-position:50% 25%}
 .quote-banner span{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:670;margin-bottom:18px}
 .ec-public .quote-banner h2{color:#0e3930}
 .ec-public .quote-banner p{color:#325448;font-size:clamp(15px,1.1vw,19px);margin:14px 0 22px;max-width:50ch}
@@ -129,18 +175,16 @@ html:has(#brandDirectory[open]){overflow:hidden}
  #homeBrands #brandLinks .maker-link{flex-basis:calc((100% - 42px)/4)}
  #dealRail{grid-auto-columns:calc((100% - var(--tile-gap))/2)}
  .quote-banner{grid-template-columns:1fr}
- .quote-banner>img{height:220px}
+ .quote-banner>img{height:clamp(200px,56vw,340px);object-position:50% 25%}
  .family-go{display:none}
  .family-tile{--pad:12px}
  .family-label strong{font-size:16px}
  .page-index .ec-title h2{font-size:24px}
 }
 @media(max-width:760px){
- .page-index .welcome>img{object-position:center 28%}
- .page-index .welcome-copy{padding:24px 18px 0}
  .page-index .welcome-links a,.page-index .welcome-links a.shop-primary{padding:11px 12px;font-size:13px;min-height:42px}
  .page-index .welcome-links{gap:8px}
- .page-index .welcome .zone{font-size:12px;padding:5px 10px}
+ .page-index .welcome a.zone{font-size:12px;padding:5px 10px}
  .page-index .welcome-links .ico{width:15px;height:15px}
  #ofertas{scroll-margin-top:125px}
  .rail-actions{gap:10px}
