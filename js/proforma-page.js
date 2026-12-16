@@ -601,6 +601,9 @@
       accessAlert.className = `alert alert-${type}`;
       accessAlert.textContent = message;
       accessAlert.classList.remove("d-none");
+      if (type !== "info" && accessAlert.scrollIntoView) {
+        accessAlert.scrollIntoView({ block: "nearest" });
+      }
     }
 
     function hideAccessAlert() {
@@ -736,13 +739,44 @@
       };
     }
 
+    const fieldNotice = document.getElementById("fieldNotice");
+    let invalidField = null;
+
+    function clearFieldWarning() {
+      if (invalidField) {
+        invalidField.removeAttribute("aria-invalid");
+        invalidField.removeAttribute("aria-describedby");
+        invalidField.removeEventListener("input", clearFieldWarning);
+        invalidField = null;
+      }
+      fieldNotice.hidden = true;
+      fieldNotice.textContent = "";
+    }
+
+    function showFieldWarning(field, message) {
+      hideAccessAlert();
+      clearFieldWarning();
+      const details = field.closest("details");
+      if (details) details.open = true;
+      invalidField = field;
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", "fieldNotice");
+      field.addEventListener("input", clearFieldWarning, { once: true });
+      const group = field.closest(".q-ruc, .q-place") || field;
+      group.after(fieldNotice);
+      fieldNotice.hidden = false;
+      fieldNotice.textContent = message;
+      field.focus({preventScroll: true});
+      field.scrollIntoView({ block: "center" });
+    }
+
     function validateCustomerDeliveryData(data) {
-      if (!/^\+?\d{7,15}$/.test(data.customerPhone)) return "Ingresa un número de teléfono válido para coordinar.";
-      if (data.customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.customerEmail)) return "Ingresa un correo válido o deja ese campo vacío.";
+      if (!/^\+?\d{7,15}$/.test(data.customerPhone)) return { field: customerPhoneInput, message: "Ingresa un número de teléfono válido para coordinar." };
+      if (data.customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.customerEmail)) return { field: customerEmailInput, message: "Ingresa un correo válido o deja ese campo vacío." };
       if (window.EUREKA_DEMO_ENABLED) return "";
-      if (!data.customerDepartment) return "Selecciona el departamento.";
-      if (!data.customerDistrict) return "Selecciona el distrito.";
-      if (!data.customerAddress || data.customerAddress.length < 6) return "Ingresa una direccion exacta valida.";
+      if (!data.customerDepartment) return { field: customerDepartmentInput, message: "Selecciona el departamento." };
+      if (!data.customerDistrict) return { field: customerDistrictInput, message: "Selecciona el distrito." };
+      if (!data.customerAddress || data.customerAddress.length < 6) return { field: customerAddressInput, message: "Ingresa una dirección de entrega válida." };
       return "";
     }
 
@@ -895,15 +929,16 @@
       }
 
       proformaHistoryList.innerHTML = safeHistory.map((record) => `
-        <article class="history-item">
-          <div class="history-main">
-            <h4>${escapeHtml(record.serial)}</h4>
-            <p>${escapeHtml(formatDateTimeLabel(record.issuedAt))}</p>  <p>RUC : ${escapeHtml(record.customerRuc)} | Total: <strong>${formatMoney(record.totalAmount)}</strong></p>
+        <article class="q-record">
+          <div class="q-record-main">
+            <h3>${escapeHtml(record.serial)}</h3>
+            <p>${escapeHtml(formatDateTimeLabel(record.issuedAt))}${record.customerRuc ? " · RUC " + escapeHtml(record.customerRuc) : ""}</p>
+            <strong>${formatMoney(record.totalAmount)}</strong>
           </div>
-          <div class="history-actions">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-history-action="view" data-history-id="${escapeHtml(record.id)}">Ver</button>
-            <button type="button" class="btn btn-dark btn-sm" data-history-action="download" data-history-id="${escapeHtml(record.id)}">Descargar</button>
-            <button type="button" class="btn btn-outline-danger btn-sm" data-history-action="delete" data-history-id="${escapeHtml(record.id)}">Eliminar</button>
+          <div class="q-record-actions">
+            <button type="button" data-history-action="view" data-history-id="${escapeHtml(record.id)}">Ver</button>
+            <button type="button" data-history-action="download" data-history-id="${escapeHtml(record.id)}">Descargar</button>
+            <button type="button" data-history-action="delete" data-history-id="${escapeHtml(record.id)}">Eliminar</button>
           </div>
         </article>
       `).join("");
@@ -1143,41 +1178,67 @@
       const items = getProformaItems(session);
       const totals = calculateTotals(items);
 
+      const saved = items.reduce((sum, item) =>
+        sum + Math.max(0, item.originalPrice - item.price) * item.qty, 0);
+      document.getElementById("productCount").textContent = String(items.length);
+      document.getElementById("quoteSaving").textContent = formatMoney(saved);
+      document.getElementById("fullAmount").textContent = formatMoney(totals.total + saved);
+      for (const id of ["savingLine", "beforeDiscount"]) {
+        document.getElementById(id).hidden = saved < 0.005;
+      }
+      for (const id of ["productColumns", "listActions", "addProducts"]) {
+        document.getElementById(id).hidden = !items.length;
+      }
+      previewProformaBtn.disabled = !items.length;
       summaryItems.textContent = String(totals.items);
       summaryTotal.textContent = formatMoney(totals.total);
-      proformaEmptyEl.classList.toggle("d-none", items.length > 0);
+      document.getElementById("jumpToQuote").hidden = !items.length;
+      document.getElementById("quickAmount").textContent = summaryTotal.textContent;
+      proformaEmptyEl.hidden = items.length > 0;
 
-      if (!items.length) {
-        proformaItemsEl.innerHTML = "";
-        return;
-      }
-
-      proformaItemsEl.innerHTML = items.map((item, index) => `
-        <article class="proforma-item">
-          ${item.image ? `<img class="quote-photo" src="${escapeHtml(item.image)}" alt="" loading="lazy" onerror="this.hidden=true">` : ""}
-          <div class="d-flex justify-content-between align-items-start gap-2">
-            <div>
-              <h5>${escapeHtml(item.name)}</h5>
-              <p>${formatMoney(item.price)} x ${item.qty}</p>
-              ${item.isPromotion ? `
-                  <p class="proforma-item-promo">
-                    <span class="proforma-item-promo-badge">Promocion -${Math.max(0, Number(item.discountPct || 0))}%</span>
-                    ${Number(item.originalPrice || 0) > Number(item.price || 0) ? `<span class="proforma-item-promo-old">Antes ${formatMoney(item.originalPrice)}</span>` : ""}
-                  </p>  ` : ""}
+      proformaItemsEl.innerHTML = items.map((item, index) => {
+        const name = escapeHtml(item.name);
+        const discount = item.originalPrice > item.price
+          ? Math.round(100 * (item.originalPrice - item.price) / item.originalPrice) : 0;
+        return `
+          <article class="proforma-item">
+            <div class="q-product">
+              <div class="q-image">
+                <svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>
+                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">` : ""}
+              </div>
+              <div class="q-description">
+                <h3>${name}</h3>
+                <div class="q-meta">
+                  ${item.code ? `<span>${escapeHtml(item.code)}</span>` : ""}
+                  ${discount ? `<b>−${discount}%</b>` : ""}
+                </div>
+              </div>
             </div>
-            <button type="button" class="remove-btn" data-action="remove" data-index="${index}">Quitar</button>
-          </div>
-          <div class="d-flex justify-content-between align-items-center mt-2">
-            <div class="qty-controls">
-              <button type="button" class="qty-btn" data-action="dec" data-index="${index}">-</button>
-              <span class="qty-val">${item.qty}</span>
-              <button type="button" class="qty-btn" data-action="inc" data-index="${index}">+</button>
+            <div class="q-price">
+              <span>${formatMoney(item.price)} <small>c/u</small></span>
+              ${discount ? `<del>${formatMoney(item.originalPrice)}</del>` : ""}
             </div>
-            <strong>${formatMoney(item.qty * item.price)}</strong>
-          </div>
-        </article>
-      `).join("");
+            <div class="q-controls">
+              <div class="q-step" role="group" aria-label="Cantidad de ${name}">
+                <button type="button" data-action="dec" data-index="${index}" aria-label="Disminuir cantidad">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <span>${item.qty}</span>
+                <button type="button" data-action="inc" data-index="${index}" aria-label="Aumentar cantidad">
+                  <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+                </button>
+              </div>
+              <strong class="q-line-total">${formatMoney(item.qty * item.price)}</strong>
+            </div>
+            <button type="button" class="q-remove" data-action="remove" data-index="${index}" aria-label="Quitar ${name}" title="Quitar producto">
+              <svg class="ico" aria-hidden="true"><use href="#q-trash"/></svg>
+            </button>
+          </article>
+        `;
+      }).join("");
     }
+
 
     async function renderAccess() {
       const session = getSession();
@@ -1200,6 +1261,13 @@
       ensurePreviewProformaSeed(session);
       hideAccessAlert();
       customerPanel.classList.remove("d-none");
+      document.getElementById("toHistory").hidden = false;
+      document.getElementById("extraLabel").hidden = !window.EUREKA_DEMO_ENABLED;
+      document.getElementById("quoteExtras").open = !window.EUREKA_DEMO_ENABLED;
+      if (isDesignPreview()) {
+        document.getElementById("quoteNote").textContent =
+          "Modo de prueba · Sin cobros ni validez de boleta. Los datos se guardan solo en este navegador.";
+      }
 
       const meta = getProformaMeta(session);
       rucInput.value = String(meta.ruc || "");
@@ -1215,10 +1283,7 @@
       renderProformaItems();
       paintHistory(getProformaHistory(session));
       releaseProformaPreload();
-      if (isDesignPreview()) {
-        setAccessAlert("info", "Modo de prueba: no es una boleta válida ni un cobro. La proforma y el carrito se guardan solo en este navegador.");
-        return;
-      }
+      if (isDesignPreview()) return;
       renderHistory()
         .then((historyState) => {
           if (!historyState.ok && historyState.error) {
@@ -1253,6 +1318,9 @@
 
       saveProformaItems(session, items);
       renderProformaItems();
+      const row = proformaItemsEl.children[Math.min(index, items.length - 1)];
+      const focusTarget = row?.querySelector('[data-action="' + action + '"]') || proformaEmptyEl.querySelector("a");
+      focusTarget?.focus({ preventScroll: true });
     });
 
     rucInput.addEventListener("input", () => {
@@ -1279,7 +1347,7 @@
 
       const ruc = String(rucInput.value || "").trim();
       if (!validateRuc(ruc)) {
-        setAccessAlert("warning", "Ingresa un RUC valido de 11 digitos que inicie en 10 o 20.");
+        showFieldWarning(rucInput, "Ingresa un RUC de 11 dígitos que empiece por 10 o 20.");
         return;
       }
 
@@ -1296,6 +1364,7 @@
         customerNameInput.value = lookup.name;
         const currentMeta = getProformaMeta(session);
         saveProformaMeta(session, { ...currentMeta, ...getCustomerDeliveryData(), ruc, customerName: lookup.name });
+        clearFieldWarning();
         setAccessAlert("success", "RUC validado en SUNAT y nombre autocompletado.");
       } finally {
         lookupRucBtn.disabled = false;
@@ -1309,27 +1378,28 @@
 
       const ruc = String(rucInput.value || "").trim();
       if ((!window.EUREKA_DEMO_ENABLED || ruc) && !validateRuc(ruc)) {
-        setAccessAlert("warning", "Ingresa un RUC valido de 11 digitos que inicie en 10 o 20.");
+        showFieldWarning(rucInput, "Ingresa un RUC de 11 dígitos que empiece por 10 o 20.");
         return;
       }
 
       const customerName = sanitizeLabel(customerNameInput.value || "");
       if (!customerName) {
-        setAccessAlert("warning", "Escribe el nombre de la persona interesada.");
+        showFieldWarning(customerNameInput, "Escribe tu nombre o razón social.");
         return;
       }
 
       const deliveryData = getCustomerDeliveryData();
       const deliveryError = validateCustomerDeliveryData(deliveryData);
       if (deliveryError) {
-        setAccessAlert("warning", deliveryError);
+        showFieldWarning(deliveryError.field, deliveryError.message);
         return;
       }
 
       const currentMeta = getProformaMeta(session);
       saveProformaMeta(session, { ...currentMeta, ...deliveryData, ruc, customerName });
+      clearFieldWarning();
       hideAccessAlert();
-      setAccessAlert("success", "Datos del cliente guardados correctamente.");
+      setAccessAlert("success", "Datos de contacto guardados.");
     });
 
     clearProformaBtn.addEventListener("click", () => {
@@ -1421,29 +1491,29 @@
 
       const ruc = String(rucInput.value || "").trim();
       if ((!window.EUREKA_DEMO_ENABLED || ruc) && !validateRuc(ruc)) {
-        setAccessAlert("warning", "Ingresa un RUC válido o déjalo vacío en esta demostración.");
+        showFieldWarning(rucInput, "Ingresa un RUC de 11 dígitos que empiece por 10 o 20.");
         return;
       }
 
       const customerName = sanitizeLabel(customerNameInput.value || "");
       if (!customerName) {
-        setAccessAlert("warning", "Escribe el nombre de la persona interesada.");
+        showFieldWarning(customerNameInput, "Escribe tu nombre o razón social.");
         return;
       }
 
       const deliveryData = getCustomerDeliveryData();
       const deliveryError = validateCustomerDeliveryData(deliveryData);
       if (deliveryError) {
-        setAccessAlert("warning", deliveryError);
+        showFieldWarning(deliveryError.field, deliveryError.message);
         return;
       }
 
       const currentMeta = getProformaMeta(session);
       saveProformaMeta(session, { ...currentMeta, ...deliveryData, ruc, customerName });
 
-      const originalLabel = previewProformaBtn.textContent;
+      const originalLabel = previewProformaBtn.querySelector("span").textContent;
       previewProformaBtn.disabled = true;
-      previewProformaBtn.textContent = "Generando...";
+      previewProformaBtn.querySelector("span").textContent = "Generando...";
 
       try {
         const draftRecord = createProformaRecord(session, items, ruc, customerName, deliveryData);
@@ -1477,7 +1547,7 @@
         setAccessAlert("danger", "No se pudo completar la generacion de la proforma. Intenta nuevamente.");
       } finally {
         previewProformaBtn.disabled = false;
-        previewProformaBtn.textContent = originalLabel;
+        previewProformaBtn.querySelector("span").textContent = originalLabel;
       }
     });
 

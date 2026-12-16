@@ -15,6 +15,7 @@
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
   <link rel="stylesheet" href="css/shop.css?v=4">
+  <link rel="stylesheet" href="css/cotizacion.css?v=1">
 </head>
 <body class="page-proforma ec-site">
   <script src="js/shop-icons.js"></script>
@@ -42,48 +43,83 @@
     </div>
   </nav>
 
-  <section class="proforma-section">
-    <div class="container">
-      <div class="proforma-shell">
-        <div class="atlas-document"><div class="proforma-head mb-3">
-          <h1>Mi proforma</h1>
-          <p>Revisa las cantidades y completa tus datos. Esta cotización de prueba es referencial y no genera cobros.</p>
-        </div><nav class="atlas-rail" aria-label="Navegación de proforma"><a href="tienda.html">Catálogo <span aria-hidden="true">↗</span></a><a href="login.html">Mi cuenta <span aria-hidden="true">↗</span></a></nav></div>
-
-        <div id="accessAlert" class="alert d-none" role="alert"></div>
-
-        <div id="customerPanel" class="d-none">
-          <div class="row g-4">
-            <div class="col-lg-8">
-              <div class="proforma-card">
-                <h2 class="h5 fw-bold mb-3">Productos seleccionados</h2>
-                <div id="proformaItems" class="proforma-items"></div>
-                <p id="proformaEmpty" class="text-muted small mb-0">Tu proforma está vacía. <a class="shop-primary" href="tienda.html">Explorar catálogo <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
-              </div>
+  <main class="quote-page">
+    <header class="quote-heading">
+      <div>
+        <h1>Mi proforma</h1>
+        <p id="quoteNote">Revisa los productos y completa tus datos para generar tu cotización.</p>
+      </div>
+      <nav aria-label="Navegación de proforma">
+        <a id="jumpToQuote" href="#contacto" hidden>Total <span id="quickAmount"></span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a href="#historial" id="toHistory" hidden><svg class="ico" aria-hidden="true"><use href="#q-clock"/></svg> Historial</a>
+        <a href="login.html"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Mi cuenta</a>
+      </nav>
+    </header>
+    <div id="accessAlert" class="alert d-none" role="alert"></div>
+    <div id="customerPanel" class="d-none">
+      <div class="quote-layout">
+        <section class="q-panel q-products" aria-labelledby="productsTitle">
+          <div class="q-title">
+            <h2 id="productsTitle">Productos <span id="productCount">0</span></h2>
+            <a id="addProducts" href="tienda.html"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Agregar más</a>
+          </div>
+          <div class="q-columns" id="productColumns" aria-hidden="true">
+            <span>Producto</span><span>Precio unitario</span><span>Cantidad</span><span>Importe</span>
+          </div>
+          <div id="proformaItems"></div>
+          <div id="proformaEmpty">
+            <img src="img/proforma-entrada.svg" width="230" height="152" alt="">
+            <div>
+              <h3>Tu proforma está vacía</h3>
+              <p>Elige productos del catálogo para ver aquí las cantidades, los descuentos y el total.</p>
             </div>
+            <a class="shop-primary" href="tienda.html">Explorar catálogo <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="q-list-actions" id="listActions">
+            <a href="tienda.html"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg> Seguir comprando</a>
+            <button id="clearProformaBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#q-trash"/></svg> Vaciar proforma</button>
+          </div>
+        </section>
 
-            <div class="col-lg-4">
-              <div class="proforma-card">
-                <h2 class="h5 fw-bold mb-3">Datos del cliente</h2>
-
-                <label for="rucInput" class="form-label fw-semibold">RUC (opcional)</label>
-                <div class="input-group mb-2">
-                  <input id="rucInput" type="text" class="form-control" maxlength="11" placeholder="Ej. 20123456789" inputmode="numeric">
-                  <button id="lookupRucBtn" type="button" class="btn btn-outline-primary btn-sm">Consultar SUNAT</button>
-                </div>
-                <label for="customerNameInput" class="form-label fw-semibold">Nombre / Razón social</label>
-                <input id="customerNameInput" type="text" class="form-control mb-2" maxlength="180" placeholder="Escribe tu nombre o razón social">
-                <div class="row g-2">
-                  <div class="col-md-6">
-                    <label for="customerDepartmentInput" class="form-label fw-semibold">Departamento</label>
-                    <select id="customerDepartmentInput" class="form-select form-select-sm mb-2">
-                      <option value="">Seleccionar</option>
-                      <option value="Lima">Lima</option>
-                    </select>
+        <aside class="quote-side" id="contacto" aria-label="Datos y resumen">
+          <section class="q-panel q-contact" aria-labelledby="contactTitle">
+            <div class="q-title">
+              <h2 id="contactTitle"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Datos del cliente</h2>
+            </div>
+            <div class="q-form">
+              <div>
+                <label for="customerNameInput">Nombre o razón social</label>
+                <input id="customerNameInput" type="text" autocomplete="name" maxlength="180" placeholder="Tu nombre o el de tu empresa" required>
+              </div>
+              <div>
+                <label for="customerPhoneInput">Teléfono de contacto</label>
+                <input id="customerPhoneInput" type="tel" autocomplete="tel" maxlength="15" placeholder="Ej. 987 654 321" inputmode="tel" required>
+              </div>
+              <details id="quoteExtras">
+                <summary><span>Correo, RUC y dirección <small id="extraLabel">(opcional)</small></span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></summary>
+                <div class="q-extra-fields">
+                  <div>
+                    <label for="customerEmailInput">Correo electrónico <small>(opcional)</small></label>
+                    <input id="customerEmailInput" type="email" autocomplete="email" maxlength="180" placeholder="nombre@empresa.com">
                   </div>
-                  <div class="col-md-6">
-                    <label for="customerDistrictInput" class="form-label fw-semibold">Distrito</label>
-                    <select id="customerDistrictInput" class="form-select form-select-sm mb-2">
+                  <div>
+                    <label for="rucInput">RUC</label>
+                    <div class="q-ruc">
+                      <input id="rucInput" type="text" maxlength="11" placeholder="11 dígitos" inputmode="numeric">
+                      <button id="lookupRucBtn" type="button">Consultar SUNAT</button>
+                    </div>
+                  </div>
+                  <div class="q-place">
+                    <div>
+                      <label for="customerDepartmentInput">Departamento</label>
+                      <select id="customerDepartmentInput">
+                        <option value="">Seleccionar</option>
+                        <option value="Lima">Lima</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="customerDistrictInput">Distrito</label>
+                      <select id="customerDistrictInput">
                       <option value="">Elegir distrito</option>
                       <option value="Ancon">Ancon</option>
                       <option value="Ate">Ate</option>
@@ -128,52 +164,46 @@
                       <option value="Surquillo">Surquillo</option>
                       <option value="Villa El Salvador">Villa El Salvador</option>
                       <option value="Villa Maria del Triunfo">Villa Maria del Triunfo</option>
-                    </select>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="customerAddressInput">Dirección de entrega</label>
+                    <input id="customerAddressInput" type="text" autocomplete="street-address" maxlength="180" placeholder="Calle, número y referencia">
                   </div>
                 </div>
-                <label for="customerAddressInput" class="form-label fw-semibold">Dirección exacta</label>
-                <input id="customerAddressInput" type="text" class="form-control mb-2" maxlength="180" placeholder="Av./Jr./Calle, numero, referencia">
-                <label for="customerPhoneInput" class="form-label fw-semibold">Número de teléfono para coordinar *</label>
-                <input id="customerPhoneInput" type="tel" class="form-control mb-2" maxlength="15" placeholder="Ej. 987654321" inputmode="tel">
-                <label for="customerEmailInput" class="form-label fw-semibold">Tu correo (opcional)</label>
-                <input id="customerEmailInput" type="email" class="form-control mb-2" maxlength="180" placeholder="cliente@ejemplo.com">
-                <p class="small text-muted mb-2">Para pedir información solo necesitas un nombre y un teléfono. La dirección y el RUC son opcionales en este demo.</p>
-                <button id="saveRucBtn" type="button" class="btn btn-outline-dark btn-sm w-100 mb-3">Guardar datos de contacto</button>
-
-                <div class="proforma-summary">
-                  <div class="d-flex justify-content-between mb-2">
-                    <span>Unidades</span>
-                    <strong id="summaryItems">0</strong>
-                  </div>
-                  <div class="d-flex justify-content-between mb-3">
-                    <span>Total referencial</span>
-                    <strong id="summaryTotal">S/. 0.00</strong>
-                  </div>
-
-                  <div class="d-grid gap-2">
-                    <button id="previewProformaBtn" type="button" class="btn btn-success btn-sm">Generar proforma y continuar</button>
-                    <button id="downloadCurrentBtn" type="button" class="btn btn-outline-dark btn-sm" disabled>Descargar proforma actual</button>
-                    <button id="clearProformaBtn" type="button" class="btn btn-outline-secondary btn-sm">Vaciar proforma</button>
-                    <a href="tienda.html" class="btn btn-dark btn-sm">Volver al catalogo</a>
-                  </div>
-                </div>
-              </div>
+              </details>
+              <div id="fieldNotice" role="alert" hidden></div>
+              <button id="saveRucBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Guardar datos de contacto</button>
             </div>
-          </div>
+          </section>
 
-          <div class="proforma-card mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h2 class="h5 fw-bold mb-0">Mis proformas creadas</h2>
-              <span id="historyCountBadge" class="history-count-badge">0</span>
+          <section class="q-summary" aria-labelledby="summaryTitle">
+            <h2 id="summaryTitle"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Resumen</h2>
+            <div class="q-amounts" aria-live="polite" aria-atomic="true">
+              <div>Unidades <strong id="summaryItems">0</strong></div>
+              <div id="beforeDiscount" hidden>Precio sin descuentos <strong id="fullAmount"></strong></div>
+              <div id="savingLine" hidden><span><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg> Ahorras</span> <strong id="quoteSaving"></strong></div>
+              <div class="q-total">Total referencial <strong id="summaryTotal">S/ 0.00</strong></div>
             </div>
-            <p class="text-muted small mb-3">Historial local del invitado o cliente demo en este navegador.</p>
-            <p id="proformaHistoryEmpty" class="text-muted small mb-0">Aun no has creado proformas.</p>
-            <div id="proformaHistoryList" class="history-list"></div>
-          </div>
-        </div>
+            <button id="previewProformaBtn" type="button"><span>Generar proforma</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button id="downloadCurrentBtn" type="button" disabled>Descargar proforma actual</button>
+          </section>
+        </aside>
       </div>
+      <section id="historial" class="q-panel q-history" aria-labelledby="historyTitle">
+        <div class="q-title">
+          <h2 id="historyTitle"><svg class="ico" aria-hidden="true"><use href="#q-clock"/></svg> Mis proformas <span id="historyCountBadge">0</span></h2>
+        </div>
+        <p id="proformaHistoryEmpty">Aquí aparecerán las proformas que generes en este navegador.</p>
+        <div id="proformaHistoryList"></div>
+      </section>
     </div>
-  </section>
+  </main>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+    <symbol id="q-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="q-clock" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 .5 6M12 7v5l3 2"/></symbol>
+  </defs></svg>
 
   <div class="modal fade proforma-preview-modal" id="proformaPreviewModal" tabindex="-1" aria-labelledby="proformaPreviewTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
@@ -198,7 +228,7 @@
  <div class="atlas-footer-end"><span>Lima, Perú</span><a href="tel:+51981292376">+51 981 292 376</a></div></div></footer>
 
   <script src="js/catalog-store.js?v=ec1214"></script>
-  <script src="js/proforma-page.js?v=ec1214c"></script>
+  <script src="js/proforma-page.js?v=ec1216q"></script>
   <script src="js/auth-ui.js?v=ec1214b"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>
