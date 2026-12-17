@@ -7,7 +7,6 @@
   const PROFORMA_KEY_PREFIX = "eurekaclean_proforma_";
   const CATALOG_VIEW_KEY = "eurekaclean_catalog_view";
   const DRAWER_TIP_KEY_PREFIX = "eurekaclean_catalog_tip_seen_";
-  const MOBILE_PROMO_BREAKPOINT = "(max-width: 767.98px)";
   const ALL_PRODUCTS_CATEGORY = "all-products";
   const MERGED_CATEGORY_PREFIX = "merged-category::";
   const ADMIN_EMAIL = String(window.EUREKA_ADMIN_EMAIL || "").trim().toLowerCase();
@@ -115,11 +114,8 @@
   const catalogViewGridBtn = document.getElementById("catalogViewGridBtn");
   const catalogViewListBtn = document.getElementById("catalogViewListBtn");
   const promoCountBadge = document.getElementById("promoCountBadge");
-  const promoIndicators = document.getElementById("promoIndicators");
   const promoInner = document.getElementById("promoInner");
   const promoCarouselEl = document.getElementById("promoCarousel");
-  const promoPrevControl = promoCarouselEl ? promoCarouselEl.querySelector(".carousel-control-prev") : null;
-  const promoNextControl = promoCarouselEl ? promoCarouselEl.querySelector(".carousel-control-next") : null;
   const productPreviewModalEl = document.getElementById("productPreviewModal");
   const productPreviewImageEl = document.getElementById("productPreviewImage");
   const productPreviewCategoryEl = document.getElementById("productPreviewCategory");
@@ -143,8 +139,6 @@
   const storeHeroEl = document.querySelector(".store-hero");
   let currentView = localStorage.getItem(CATALOG_VIEW_KEY) === "list" ? "list" : "grid";
   let productPreviewModalInstance = null;
-  let promoCarouselInstance = null;
-  let lastPromoItemsPerSlide = window.matchMedia(MOBILE_PROMO_BREAKPOINT).matches ? 1 : 3;
   const CATALOG_FALLBACK_IMAGE = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#eef5f0"/><stop offset="100%" stop-color="#dceadf"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><rect x="40" y="40" width="520" height="320" rx="22" fill="#f7fbf8" stroke="#bdd8c7" stroke-width="3"/><circle cx="210" cy="170" r="42" fill="#cfe5d7"/><path d="M108 292l110-98 78 70 68-60 128 88H108z" fill="#b6d7c3"/><text x="300" y="340" text-anchor="middle" font-size="24" font-family="Arial, sans-serif" fill="#4f7060">Imagen no disponible</text></svg>'
   )}`;
@@ -1428,120 +1422,113 @@
       .slice(0, 12);
   }
 
-  function chunkItems(items, chunkSize) {
-    const chunks = [];
-    for (let i = 0; i < items.length; i += chunkSize) {
-      chunks.push(items.slice(i, i + chunkSize));
+  function promotionName(item, brand) {
+    let title = item.name.replace(/\s+UND$/i,"").trim();
+    if (brand && brands.normalize(title).endsWith(" " + brands.normalize(brand))) {
+      title = title.slice(0, -brand.length).trim();
     }
-    return chunks;
+    title = title.toLocaleLowerCase("es")
+      .replace(/\bpqt?\s*x\s*(\d+)\b/g,"· $1 unid.")
+      .replace(/(\d)\s*(?:lts?|litros?)\b/g,"$1 L")
+      .replace(/^bolsa (\d+ L) (negra|roja|azul|verde|amarilla|blanca)\b/,"bolsa $2 $1")
+      .replace(/(\d)\s*(ml|oz|kg|cm|mm|gr)\b/g,"$1 $2")
+      .replace(/\bgln$/,"galón")
+      .replace(/(\d) (L|ml|oz|kg|cm|mm|gr|unid\.)($| )/g,"$1\u00a0$2$3");
+    return title.charAt(0).toUpperCase()+title.slice(1);
   }
 
-  function getPromoItemsPerSlide() {
-    return window.matchMedia(MOBILE_PROMO_BREAKPOINT).matches ? 1 : 3;
+  function promotionCard(item, admin) {
+    const name = escapeHtml(item.name);
+    const brand = brands.labels.get(brands.identify(item));
+    const national = !brand && /\sNACIONAL(?: UND)?$/i.test(item.name);
+    const label = national ? "Producto nacional" : brands.productLabel(item);
+    const saved = (Number(item.originalPrice) - Number(item.price)).toFixed(2);
+    return `
+      <div class="sale-slot">
+        <article class="sale-card product-preview-trigger" ${buildPreviewDataAttrs(item,item.categoryLabel)}>
+          <button type="button" class="sale-photo photo-open" aria-label="Ver detalles de ${name}">
+            ${renderCatalogImage(item.image,item.name)}
+            <span class="sale-off">−${item.discountPct}%</span>
+            <span class="sale-eye"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></span>
+          </button>
+          <div class="sale-info">
+            <span class="sale-maker">${escapeHtml(label)}${admin ? " · "+escapeHtml(item.code) : ""}</span>
+            <h3 title="${name}">${escapeHtml(promotionName(item, national ? "Nacional" : brand))}</h3>
+            <div class="sale-money"><strong>S/ ${item.price}</strong><del>S/ ${item.originalPrice}</del></div>
+            <span class="sale-saving">Ahorras S/ ${saved}</span>
+          </div>
+          ${admin ? `<a class="sale-edit" href="editor.html?sku=${encodeURIComponent(item.code)}">Editar producto</a>` : `
+          <div class="add-proforma-actions">
+            <div class="add-qty-picker" role="group" aria-label="Cantidad de ${name}">
+              <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">−</button>
+              <span class="add-qty-value" aria-live="polite">1</span>
+              <button type="button" class="add-qty-btn" data-action="inc-add-qty" aria-label="Aumentar cantidad">+</button>
+            </div>
+            <button type="button" class="add-proforma-btn" aria-label="Agregar ${name}" data-product="${name}" data-code="${escapeHtml(item.code)}"
+              data-price="${item.price}" data-image="${escapeHtml(item.image || "")}" data-original-price="${item.originalPrice}"
+              data-discount-pct="${item.discountPct}" data-promo="1">
+              <svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg>Agregar
+            </button>
+          </div>`}
+        </article>
+      </div>`;
   }
 
-  function syncPromoCarouselInstance() {
-    if (!promoCarouselEl || !window.bootstrap || !window.bootstrap.Carousel) return;
-    promoCarouselInstance = window.bootstrap.Carousel.getOrCreateInstance(promoCarouselEl, {
-      interval: false,
-      touch: true,
-      wrap: true
-    });
-    promoCarouselInstance.pause();
+  // El ancho real determina cuántas ofertas caben, sin reconstruir las cantidades al girar el móvil.
+  function promoPosition() {
+    const first = promoInner.firstElementChild;
+    if (!first || !promoInner.clientWidth) return null;
+    const step = first.nextElementSibling ? first.nextElementSibling.offsetLeft - first.offsetLeft : first.offsetWidth;
+    if (!step) return null;
+    const total = promoInner.childElementCount;
+    const visible = Math.min(total, Math.max(1,Math.round((promoInner.clientWidth + step - first.offsetWidth)/step)));
+    const start = Math.min(total-visible,Math.max(0,Math.round(promoInner.scrollLeft/step)));
+    return {step, total, visible, start};
   }
 
-  function togglePromoControls(show) {
-    if (promoPrevControl) promoPrevControl.classList.toggle("d-none", !show);
-    if (promoNextControl) promoNextControl.classList.toggle("d-none", !show);
+  function updatePromoControls() {
+    const pos = promoPosition();
+    if (!pos) return;
+    const {start, visible, total} = pos;
+    byId("saleControls").hidden = total <= visible;
+    const range = visible === 1 ? String(start+1) : `${start+1}–${start+visible}`;
+    const label = `${range} de ${total}`;
+    if (promoCountBadge.textContent !== label) promoCountBadge.textContent = label;
+  }
+
+  function movePromotions(direction) {
+    const pos = promoPosition();
+    if (!pos) return;
+    const {start, step, visible, total} = pos;
+    const last = total-visible;
+    const target = direction > 0 ? (start >= last ? 0 : Math.min(last,start+visible))
+      : (start <= 0 ? last : Math.max(0,start-visible));
+    promoInner.scrollTo({left:target*step});
   }
 
   function renderPromoCarousel() {
-    if (!promoCountBadge || !promoInner || !promoIndicators) return;
-    const promoItems = buildPromoItems();
-    const admin = isAdminSession(getSession());
-    promoCountBadge.textContent = `${promoItems.length} items`;
-
-    if (!promoItems.length) {
-      promoIndicators.innerHTML = "";
-      promoInner.innerHTML = `
-        <div class="carousel-item active">
-          <div class="catalog-empty">No hay promociones activas por ahora.</div>
-        </div>
-      `;
-      togglePromoControls(false);
+    const items = buildPromoItems();
+    promoCarouselEl.hidden = !items.length;
+    if (!items.length) {
+      promoInner.replaceChildren();
       return;
     }
-
-    const slides = chunkItems(promoItems, getPromoItemsPerSlide());
-    togglePromoControls(slides.length > 1);
-
-    promoIndicators.innerHTML = slides
-      .map((_, index) => `
-        <button
-          type="button"
-          data-bs-target="#promoCarousel"
-          data-bs-slide-to="${index}"
-          class="${index === 0 ? "active" : ""}"
-          ${index === 0 ? 'aria-current="true"' : ""}
-          aria-label="Promocion ${index + 1}"
-        ></button>
-      `)
-      .join("");
-
-    promoInner.innerHTML = slides
-      .map((slideItems, slideIndex) => `
-        <div class="carousel-item ${slideIndex === 0 ? "active" : ""}">
-          <div class="row g-3">
-            ${slideItems
-              .map((item) => `
-                <div class="col-md-4">
-                  <article class="promo-card h-100 product-preview-trigger" ${buildPreviewDataAttrs(item, item.categoryLabel)}>
-                    <div class="promo-thumb${item.image ? "" : " placeholder"}">
-                      ${renderCatalogImage(item.image, item.name)}
-                    </div>
-                    <div class="promo-body">
-                      <h5 class="promo-name">${escapeHtml(item.name)}</h5>
-                      <p class="promo-description">${escapeHtml(buildProductDescription(item, item.categoryLabel))}</p>
-                      <div class="promo-meta-row">
-                        <p class="promo-category">${escapeHtml(buildCatalogDisplayCategoryLabel(parseCatalogSourceMeta(item, item.categoryLabel), item.categoryLabel))}</p>
-                        <span class="promo-discount">-${item.discountPct}%</span>
-                      </div>
-                      ${admin ? `<p class="promo-code">${escapeHtml(item.code)}</p>` : ""}
-                      <p class="promo-price-row">
-                        <strong class="promo-new-price">S/ ${item.price}</strong>
-                        <span class="promo-old-price">Antes S/ ${item.originalPrice}</span>
-                      </p>
-                    </div>
-                    <div class="add-proforma-actions">
-                      <div class="add-qty-picker" aria-label="Cantidad a agregar">
-                        <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">-</button>
-                        <span class="add-qty-value" aria-live="polite">1</span>
-                        <button type="button" class="add-qty-btn" data-action="inc-add-qty" aria-label="Aumentar cantidad">+</button>
-                      </div>
-                      <button
-                        class="btn btn-sm w-100 add-proforma-btn"
-                        data-product="${escapeHtml(item.name)}"
-                        data-code="${escapeHtml(item.code)}"
-                        data-price="${item.price}"
-                        data-image="${escapeHtml(item.image || "")}"
-                        data-original-price="${item.originalPrice || item.price}"
-                        data-discount-pct="${item.discountPct || 0}"
-                        data-promo="1"
-                      >
-                        Agregar
-                      </button>
-                    </div>
-                  </article>
-                </div>
-              `)
-              .join("")}
-          </div>
-        </div>
-      `)
-      .join("");
-
-    syncPromoCarouselInstance();
+    const admin = isAdminSession(getSession());
+    byId("saleAll").href = "tienda.html?ofertas=1" + (currentBrand ? "&marca="+encodeURIComponent(currentBrand) : "");
+    promoInner.innerHTML = items.map(item=>promotionCard(item,admin)).join("");
+    promoInner.scrollTo({left:0,behavior:"instant"});
+    updatePromoControls();
   }
+
+  byId("salePrev").onclick = () => movePromotions(-1);
+  byId("saleNext").onclick = () => movePromotions(1);
+  promoInner.addEventListener("keydown",event=>{
+    if (event.target!==promoInner || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    movePromotions(event.key==="ArrowRight" ? 1 : -1);
+  });
+  promoInner.addEventListener("scroll",updatePromoControls,{passive:true});
+  if (window.ResizeObserver) new ResizeObserver(updatePromoControls).observe(promoInner);
 
   function renderPagination(totalPages) {
     if (!paginationEl && !paginationTopEl) return;
@@ -2116,12 +2103,6 @@
     if (viewResizeTimer) clearTimeout(viewResizeTimer);
     viewResizeTimer = setTimeout(() => {
       viewResizeTimer = null;
-      const nextPromoItemsPerSlide = getPromoItemsPerSlide();
-      if (nextPromoItemsPerSlide !== lastPromoItemsPerSlide) {
-        lastPromoItemsPerSlide = nextPromoItemsPerSlide;
-        if (catalogReady) renderPromoCarousel();
-      }
-
       if (!catalogReady) return;
       const nextLayoutSignature = getCatalogLayoutSignature();
       if (nextLayoutSignature === lastCatalogLayoutSignature) {
@@ -2135,9 +2116,7 @@
     }, 110);
   });
 
-  window.addEventListener("load", () => {
-    syncPromoCarouselInstance();
-  });
+  window.addEventListener("load", updatePromoControls);
 
   function resolveSelectedProduct() {
     const key = catalogUrlParams.get("producto");
@@ -2180,6 +2159,8 @@
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => showSelection(selected), {once:true});
       } else showSelection(selected);
+    } else if (location.hash === "#promoCarousel" && !promoCarouselEl.hidden) {
+      requestAnimationFrame(() => promoCarouselEl.scrollIntoView({behavior:"instant", block:"center"}));
     } else if (catalogUrlParams.has("producto")) {
       showBottomNotice("Este producto ya no está disponible. Puedes buscar otra presentación.");
     }
