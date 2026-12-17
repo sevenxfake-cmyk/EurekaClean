@@ -33,6 +33,7 @@
   const sizes = ["XXXS","XXS","XS","S","M","L","XL","XXL","XXXL"];
   const magnitude = {"L":1000,kg:1000,m:1000,cm:10};
   function compare(a,b) {
+    if (a === "Normal" || b === "Normal") return Number(b === "Normal") - Number(a === "Normal");
     if (sizes.includes(a) && sizes.includes(b)) return sizes.indexOf(a)-sizes.indexOf(b);
     const number = v => parseFloat(v.replace(",", ".")) * (magnitude[v.split(" ")[1]] || 1);
     return (number(a)-number(b)) || collator.compare(a,b);
@@ -94,6 +95,12 @@
     } else if (full.endsWith(" gln")) {
       fields.Contenido = "Galón";
       family.push("volumen");
+    }
+    // Las bolsas por paquete sin micraje son la presentación normal de la misma familia.
+    // Mantener separadas las bolsas por litros, por dimensiones, con asa y en rollo.
+    if (/^bolsa \d/.test(full) && fields.Paquete && (fields.Capacidad || fields.Medida) && !fields.Espesor) {
+      fields.Espesor = "Normal";
+      family.push("Espesor");
     }
     const key = JSON.stringify([item.categoryKey || item.categoryLabel, brands.identify(item),
       base.trim().replace(/\s+/g," "),family.sort()]);
