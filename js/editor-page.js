@@ -403,7 +403,11 @@
   }
 
   function showStatus(type, message) {
-    if (editorProductPreviewModalEl?.classList.contains("show")) ui("modalStatus").textContent = message;
+    if (editorProductPreviewModalEl?.classList.contains("show")) {
+      ui("modalStatus").dataset.type = type;
+      ui("modalStatus").textContent = message;
+      return;
+    }
     if (!editorStatusAlert) return;
     editorStatusAlert.className = `alert alert-${type} mt-3`;
     editorStatusAlert.textContent = message;
@@ -474,40 +478,31 @@
       .trim();
   }
 
-  function parseNumberValue(value) {
+  // Excel guarda 15 % como 0.15 con formato porcentual. Un 15 sin formato ya está en puntos.
+  function readSheetAmount(cell, isDiscount = false) {
+    if (!cell || cell.t === "z") return null;
+    if (cell.t === "e" || cell.t === "b" || (cell.f && cell.v == null)) return NaN;
+    let value = cell.v;
     if (typeof value === "number") {
-      return Number.isFinite(value) ? value : null;
-    }
-    const text = String(value || "").trim();
-    if (!text) return null;
-    const normalized = text
-      .replace(/\s+/g, "")
-      .replace(/s\/?\.?/gi, "")
-      .replace(/[^\d,.-]/g, "");
-    if (!normalized) return null;
-
-    const commaCount = (normalized.match(/,/g) || []).length;
-    const dotCount = (normalized.match(/\./g) || []).length;
-    let candidate = normalized;
-
-    if (commaCount && dotCount) {
-      const lastComma = normalized.lastIndexOf(",");
-      const lastDot = normalized.lastIndexOf(".");
-      if (lastComma > lastDot) {
-        candidate = normalized.replace(/\./g, "").replace(",", ".");
-      } else {
-        candidate = normalized.replace(/,/g, "");
+      const format = String(cell.z || "").replace(/"[^"]*"|\\./g,"");
+      if (XLSX.SSF?.is_date(format)) return NaN;
+      if (format.includes("%")) {
+        if (!isDiscount) return NaN;
+        value *= 100;
       }
-    } else if (commaCount > 1) {
-      candidate = normalized.replace(/,/g, "");
-    } else if (dotCount > 1) {
-      candidate = normalized.replace(/\./g, "");
-    } else if (commaCount === 1 && dotCount === 0) {
-      candidate = normalized.replace(",", ".");
+    } else {
+      let text = String(value ?? "").trim();
+      if (!text) return null;
+      text = isDiscount ? text.replace(/\s*%$/, "") : text.replace(/^S\/\.?\s*/i,"");
+      if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(text)) text = text.replace(/,/g,"");
+      else if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(text)) text = text.replace(/\./g,"");
+      else if (/^\d{1,3}([ \u00a0]\d{3})+([,.]\d{1,2})?$/.test(text)) text = text.replace(/[ \u00a0]/g,"");
+      if (!/^(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(text)) return NaN;
+      value = Number(text.replace(",","."));
     }
-
-    const num = Number(candidate);
-    return Number.isFinite(num) ? num : null;
+    const cents = Math.round(value * 100);
+    if (!Number.isSafeInteger(cents) || Math.abs(value * 100 - cents)>1e-6) return NaN;
+    return cents / 100;
   }
 
   function normalizeExcelStatus(value) {
@@ -556,6 +551,10 @@
   function isValidImagePath(value) {
     const image = normalizeImagePath(value);
     if (!image) return true;
+    if (image.length > 600) {
+      return Boolean(window.EUREKA_DEMO_ENABLED && image.length <= 350000 &&
+        /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(image));
+    }
     return /^(https?:\/\/|data:image\/|img\/|\/img\/|\.\/img\/|\.\.\/img\/)/i.test(image);
   }
 
@@ -905,7 +904,7 @@
     }
 
     const buffer = await file.arrayBuffer();
-    const workbook = window.XLSX.read(buffer, { type: "array" });
+    const workbook = window.XLSX.read(buffer, { type: "array", cellNF:true });
     const sheetName = workbook && Array.isArray(workbook.SheetNames) ? workbook.SheetNames[0] : "";
     if (!sheetName) {
       throw new Error("El archivo no contiene hojas de calculo.");
@@ -919,7 +918,7 @@
     const matrix = window.XLSX.utils.sheet_to_json(sheet, {
       header: 1,
       defval: "",
-      blankrows: false,
+      blankrows: true,
       raw: true
     });
 
@@ -927,7 +926,9 @@
       throw new Error("El Excel no tiene filas de datos para importar.");
     }
 
-    const headerRow = Array.isArray(matrix[0]) ? matrix[0] : [];
+    const start = XLSX.utils.decode_range(sheet["!ref"]).s;
+    const headerIndex = matrix.findIndex(row=>row.some(cell=>String(cell).trim()));
+    const headerRow = matrix[headerIndex] || [];
     const { columnIndexByKey, missing } = resolveExcelColumnMap(headerRow);
     if (missing.length) {
       throw new Error(`Faltan columnas obligatorias: ${missing.join(", ")}.`);
@@ -936,21 +937,26 @@
     const rows = [];
     const reportProgress = typeof onProgress === "function" ? onProgress : null;
     const totalRows = Math.max(0, matrix.length - 1);
-    for (let rowIndex = 1; rowIndex < matrix.length; rowIndex += 1) {
+    for (let rowIndex = headerIndex+1; rowIndex < matrix.length; rowIndex += 1) {
       const cells = Array.isArray(matrix[rowIndex]) ? matrix[rowIndex] : [];
       const isBlank = cells.every((value) => String(value || "").trim() === "");
       if (isBlank) continue;
 
+      const cellAt = key => {
+        const column = columnIndexByKey[key];
+        if (column === undefined) return null;
+        return sheet[XLSX.utils.encode_cell({r:start.r + rowIndex, c:start.c + column})];
+      };
       rows.push({
-        excelRow: rowIndex + 1,
+        excelRow: start.r + rowIndex + 1,
         category: String(cells[columnIndexByKey.category] || "").replace(/\s+/g, " ").trim(),
         subcategory: String(cells[columnIndexByKey.subcategory] || "").replace(/\s+/g, " ").trim(),
         unit: String(cells[columnIndexByKey.unit] || "").replace(/\s+/g, " ").trim(),
         status: String(cells[columnIndexByKey.status] || "").replace(/\s+/g, " ").trim(),
         code: normalizeCode(cells[columnIndexByKey.code]),
         name: String(cells[columnIndexByKey.name] || "").replace(/\s+/g, " ").trim(),
-        price: parseNumberValue(cells[columnIndexByKey.price]),
-        discount: parseNumberValue(cells[columnIndexByKey.discount]),
+        price: readSheetAmount(cellAt("price")),
+        discount: readSheetAmount(cellAt("discount"), true),
         image: normalizeImagePath(cells[columnIndexByKey.image])
       });
 
@@ -1140,7 +1146,7 @@
       const code = normalizeCode(entry.code);
 
       if (!code) {
-        warnings.push(`${rowTag}: falta codigo. Se omitio.`);
+        warnings.push(`${rowTag}: falta codigo. Se omitió.`);
         if (reportProgress && (((index + 1) % EXCEL_IMPORT_CHUNK_SIZE === 0) || index === importRows.length - 1)) {
           reportProgress(index + 1, importRows.length);
           await yieldToBrowser();
@@ -1148,7 +1154,7 @@
         continue;
       }
       if (!isValidCode(code)) {
-        warnings.push(`${rowTag}: SKU EUREKA invalido "${entry.code || "-"}". Se omitio.`);
+        warnings.push(`${rowTag}: SKU EUREKA invalido "${entry.code || "-"}". Se omitió.`);
         if (reportProgress && (((index + 1) % EXCEL_IMPORT_CHUNK_SIZE === 0) || index === importRows.length - 1)) {
           reportProgress(index + 1, importRows.length);
           await yieldToBrowser();
@@ -1156,7 +1162,7 @@
         continue;
       }
       if (!entry.name) {
-        warnings.push(`${rowTag}: nombre vacio para ${code}. Se omitio.`);
+        warnings.push(`${rowTag}: nombre vacio para ${code}. Se omitió.`);
         if (reportProgress && (((index + 1) % EXCEL_IMPORT_CHUNK_SIZE === 0) || index === importRows.length - 1)) {
           reportProgress(index + 1, importRows.length);
           await yieldToBrowser();
@@ -1187,19 +1193,15 @@
       const code = normalizeCode(entry.code);
       const catalogRow = rowMap.get(code);
 
-      let price = entry.price;
-      let forceInactiveByPrice = false;
+      const price = entry.price;
       if (!Number.isFinite(price) || price < 0) {
-        warnings.push(`${rowTag}: precio vacio o invalido para ${code}. Se asigno 1.00 y quedara inactivo.`);
-        price = 1;
-        forceInactiveByPrice = true;
+        warnings.push(`${rowTag}: precio vacío o inválido para ${code}. Fila omitida.`);
+        continue;
       }
-
-      let discount = entry.discount;
-      if (discount === null) discount = catalogRow?.discountPct ?? 0;
+      const discount = entry.discount ?? catalogRow?.discountPct ?? 0;
       if (!Number.isFinite(discount) || discount < 0 || discount > 90) {
-        warnings.push(`${rowTag}: promo % invalida para ${code}. Se reemplazo por 0%.`);
-        discount = 0;
+        warnings.push(`${rowTag}: descuento inválido para ${code}. Fila omitida.`);
+        continue;
       }
 
       // Una exportación puede omitir la imagen local si está incrustada en el navegador.
@@ -1210,11 +1212,11 @@
       }
 
       const statusInfo = normalizeExcelStatus(entry.status);
-      const baseActive = typeof statusInfo.active === "boolean"
+      const active = typeof statusInfo.active === "boolean"
         ? statusInfo.active
         : Boolean(catalogRow ? catalogRow.active : true);
-      const active = forceInactiveByPrice ? false : baseActive;
-      const resolvedCategoryKey = catalogRow ? catalogRow.categoryKey : resolveCatalogCategoryForExcelEntry(entry, categoryLookup);
+      const inferred = catalogRow ? catalogRow.categoryKey : resolveCatalogCategoryForExcelEntry(entry, categoryLookup);
+      const resolvedCategoryKey = categoryLookup.get(normalizeSearchText(inferred)) || "";
       const fallbackCategory = !catalogRow && !resolvedCategoryKey && API_BASE ? buildExcelFallbackCategory(entry) : null;
       const importCategoryLabel = entry.subcategory || entry.category;
       const finalCategoryKey = catalogRow
@@ -1239,7 +1241,7 @@
       }
 
       if (!catalogRow && !finalCategoryKey) {
-        warnings.push(`${rowTag}: codigo ${code} no existe y no se pudo inferir una categoria valida desde "${importCategoryLabel || entry.category || "-"}". Se omitio.`);
+        warnings.push(`${rowTag}: no se encontró una categoría válida para ${code} en "${importCategoryLabel || entry.category || "-"}". Se omitió.`);
         if (reportProgress && (((index + 1) % EXCEL_IMPORT_CHUNK_SIZE === 0) || index === dedupedEntries.length - 1)) {
           reportProgress(index + 1, dedupedEntries.length);
           await yieldToBrowser();
@@ -1949,30 +1951,6 @@
     boxEl.innerHTML = buildImageMarkup(image, name);
   }
 
-  function updateRowTaxonomyPresentation(rowEl) {
-    if (!rowEl) return;
-    const internalCategoryLabel = sanitizeMetaText(rowEl.dataset.internalCategoryLabel || "", 120) || "Sin categoria";
-    const sourceCategory = sanitizeMetaText(rowEl.dataset.sourceCategory || "", 120);
-    const sourceSubcategory = sanitizeMetaText(rowEl.dataset.sourceSubcategory || "", 120);
-    const displayLabel = buildVisibleCategoryLabel(sourceCategory, sourceSubcategory, internalCategoryLabel);
-
-    const displayInput = rowEl.querySelector('[data-role="category-display"]');
-    const sourceCategoryEl = rowEl.querySelector('[data-role="source-category"]');
-    const sourceSubcategoryEl = rowEl.querySelector('[data-role="source-subcategory"]');
-    const internalCategoryEl = rowEl.querySelector('[data-role="internal-category"]');
-
-    if (displayInput) displayInput.value = displayLabel;
-    if (sourceCategoryEl) {
-      sourceCategoryEl.textContent = `Categoria: ${sourceCategory || internalCategoryLabel}`;
-    }
-    if (sourceSubcategoryEl) {
-      sourceSubcategoryEl.textContent = `Subcategoria: ${sourceSubcategory || sourceCategory || internalCategoryLabel}`;
-    }
-    if (internalCategoryEl) {
-      internalCategoryEl.textContent = `Base interna: ${internalCategoryLabel}`;
-    }
-  }
-
   function collectRowDraft(rowEl) {
     if (!rowEl) return null;
     const codeInput = rowEl.querySelector('[data-field="code"]');
@@ -2041,7 +2019,7 @@
     }
 
     const promoText = data.discountPct > 0
-      ? `Promoción activa del ${Math.round(data.discountPct)}% aplicada sobre el precio base.`
+      ? `Promoción activa del ${data.discountPct}% aplicada sobre el precio base.`
       : "Sin descuento.";
     const stateText = data.active
       ? "Visible en el catálogo."
@@ -2145,52 +2123,18 @@
     }
   }
 
-  function pushModalValuesToRow(rowEl) {
-    if (!rowEl) return;
-    const rowDraft = collectRowDraft(rowEl);
-    const codeInput = rowEl.querySelector('[data-field="code"]');
-    const nameInput = rowEl.querySelector('[data-field="name"]');
-    const priceInput = rowEl.querySelector('[data-field="price"]');
-    const discountInput = rowEl.querySelector('[data-field="discount"]');
-    const imageInput = rowEl.querySelector('[data-field="image"]');
-    const previewBox = rowEl.querySelector('[data-role="image-preview"]');
-
-    const nextCode = normalizeCode(editorModalCodeInput ? editorModalCodeInput.value : rowDraft && rowDraft.code);
-    const nextName = String(editorModalNameInput ? editorModalNameInput.value : rowDraft && rowDraft.name).replace(/\s+/g, " ").trim();
-    const nextPrice = Number(editorModalPriceInput ? editorModalPriceInput.value : rowDraft && rowDraft.basePrice);
-    const nextDiscount = clampDiscount(editorModalDiscountInput ? editorModalDiscountInput.value : rowDraft && rowDraft.discountPct);
-    const nextImage = normalizeImagePath(editorModalImageInput ? editorModalImageInput.value : rowDraft && rowDraft.image);
-    const nextSourceCategory = sanitizeMetaText(editorModalSourceCategoryInput ? editorModalSourceCategoryInput.value : rowDraft && rowDraft.sourceCategory, 120);
-    const nextSourceSubcategory = sanitizeMetaText(editorModalSourceSubcategoryInput ? editorModalSourceSubcategoryInput.value : rowDraft && rowDraft.sourceSubcategory, 120);
-    const nextUnit = sanitizeMetaText(editorModalUnitInput ? editorModalUnitInput.value : rowDraft && rowDraft.unit, 40);
-    const nextNotes = sanitizeDescription(editorModalDescriptionInput ? editorModalDescriptionInput.value : "");
-    const nextDescription = buildProductMetaDescription({
-      unit: nextUnit,
-      sourceCategory: nextSourceCategory,
-      sourceSubcategory: nextSourceSubcategory,
-      extraParts: nextNotes ? [nextNotes] : []
-    });
-    const nextActive = Boolean(editorModalActiveInput && editorModalActiveInput.checked);
-
-    if (codeInput && !codeInput.readOnly) codeInput.value = nextCode;
-    if (nameInput) nameInput.value = nextName;
-    if (priceInput && Number.isFinite(nextPrice) && nextPrice >= 0) priceInput.value = toMoney(nextPrice);
-    if (discountInput) discountInput.value = String(Math.round(nextDiscount));
-    if (imageInput) imageInput.value = nextImage;
-
-    rowEl.dataset.name = nextName || rowEl.dataset.name || "";
-    rowEl.dataset.description = nextDescription;
-    rowEl.dataset.sourceCategory = nextSourceCategory;
-    rowEl.dataset.sourceSubcategory = nextSourceSubcategory;
-    rowEl.dataset.unit = nextUnit;
-    rowEl.dataset.active = nextActive ? "1" : "0";
-
-    updateFinalPricePreview(rowEl);
-    updateRowTaxonomyPresentation(rowEl);
-    setImagePreview(previewBox, nextImage, nextName || getRowName(rowEl));
-    if (isPreviewSelectedRow(rowEl)) {
-      paintLivePreview(collectRowDraft(rowEl));
+  function validAmounts(price, discount) {
+    if (!price.value || !price.checkValidity() || !Number.isFinite(price.valueAsNumber)) {
+      showStatus("warning", "Ingresa un precio de 0 o más con un máximo de dos decimales.");
+      price.focus();
+      return false;
     }
+    if (!discount.checkValidity()) {
+      showStatus("warning", "El descuento debe estar entre 0 y 90 %, con un máximo de dos decimales.");
+      discount.focus();
+      return false;
+    }
+    return true;
   }
 
   async function saveEditorModalChanges() {
@@ -2198,24 +2142,34 @@
     if ((!rowEl || !rowEl.isConnected) && editorTableBody && editorModalEditingBaseCode) {
       rowEl = editorTableBody.querySelector(`tr[data-base-code="${editorModalEditingBaseCode}"]`);
     }
-    if (!rowEl) return;
-    pushModalValuesToRow(rowEl);
-    const result = await saveRow(rowEl, {
-      skipConfirm: true,
-      successMessage: "Cambios guardados desde la ventana emergente."
-    });
-    if (!result || !result.ok) return;
-    const modal = getEditorProductPreviewModal();
-    if (modal) modal.hide();
-    editorModalEditingRow = null;
-    editorModalEditingBaseCode = "";
+    if (!rowEl) {
+      showStatus("warning", "El producto cambió de ubicación o se retiró. Vuelve a abrir la ficha.");
+      return;
+    }
+    if (editorModalSaveBtn.disabled) return;
+    if (editorModalImageUploadInput.files.length || editorModalCropApplyBtn.dataset.busy) {
+      showStatus("info","Espera a que termine de procesarse la imagen.");
+      return;
+    }
+    editorModalSaveBtn.disabled = true;
+    try {
+      const result = await saveRow(rowEl, {fromModal:true, skipConfirm:true});
+      if (result?.ok) {
+        getEditorProductPreviewModal()?.hide();
+        showStatus("success", `Cambios guardados para ${result.code}.`);
+      }
+    } finally {
+      editorModalSaveBtn.disabled = false;
+    }
   }
 
   function openEditorProductPreview(rowEl) {
     if (!rowEl || !editorProductPreviewModalEl) return;
     const data = collectRowDraft(rowEl);
     if (!data) return;
+    ui("modalStatus").textContent = "";
     editorModalEditingRow = rowEl;
+    delete editorModalCropApplyBtn.dataset.busy;
     editorModalEditingBaseCode = normalizeCode(rowEl.dataset.baseCode || rowEl.dataset.code);
 
     if (editorModalCodeInput) {
@@ -2223,9 +2177,9 @@
       editorModalCodeInput.readOnly = !data.isCustom;
       editorModalCodeInput.title = data.isCustom ? "" : "SKU EUREKA base bloqueado";
     }
-    if (editorModalNameInput) editorModalNameInput.value = data.name || "";
-    if (editorModalPriceInput) editorModalPriceInput.value = toMoney(data.basePrice);
-    if (editorModalDiscountInput) editorModalDiscountInput.value = String(Math.round(data.discountPct));
+    editorModalNameInput.value = rowEl.querySelector('[data-field="name"]').value;
+    editorModalPriceInput.value = rowEl.querySelector('[data-field="price"]').value;
+    editorModalDiscountInput.value = rowEl.querySelector('[data-field="discount"]').value;
     if (editorModalSourceCategoryInput) editorModalSourceCategoryInput.value = data.sourceCategory || "";
     if (editorModalSourceSubcategoryInput) editorModalSourceSubcategoryInput.value = data.sourceSubcategory || "";
     if (editorModalUnitInput) editorModalUnitInput.value = data.unit || "";
@@ -2683,6 +2637,10 @@
     updateSectionTitle();
     showPendingCount();
     const rows = getFilteredRows();
+    if (selectedCodes.size) {
+      const available = new Set(rows.map(row=>row.baseCode));
+      for (const code of selectedCodes) if (!available.has(code)) selectedCodes.delete(code);
+    }
     const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
     if (currentPage > totalPages) currentPage = totalPages;
     const start = (currentPage - 1) * pageSize;
@@ -2780,10 +2738,10 @@
                   type="number"
                   min="0"
                   max="90"
-                  step="1"
+                  step="0.01"
                   class="form-control form-control-sm text-end editor-discount-input"
                   data-field="discount"
-                  value="${Math.round(row.discountPct)}"
+                  value="${row.discountPct}"
                 >
               </section>
 
@@ -2861,14 +2819,16 @@
     const forcedSuccessMessage = options && options.successMessage ? String(options.successMessage).trim() : "";
     const baseCode = normalizeCode(rowEl.dataset.baseCode || rowEl.dataset.code);
     const categoryKey = String(rowEl.dataset.categoryKey || "").trim();
-    const active = String(rowEl.dataset.active || "0") === "1";
+    // Los cambios de la ficha no deben modificar la fila si se cancela o falla el guardado.
+    const fromModal = options.fromModal === true;
+    const active = fromModal ? editorModalActiveInput.checked : rowEl.dataset.active === "1";
     const isCustom = String(rowEl.dataset.isCustom || "0") === "1";
 
-    const codeInput = rowEl.querySelector('[data-field="code"]');
-    const nameInput = rowEl.querySelector('[data-field="name"]');
-    const imageInput = rowEl.querySelector('[data-field="image"]');
-    const priceInput = rowEl.querySelector('[data-field="price"]');
-    const discountInput = rowEl.querySelector('[data-field="discount"]');
+    const codeInput = fromModal ? editorModalCodeInput : rowEl.querySelector('[data-field="code"]');
+    const nameInput = fromModal ? editorModalNameInput : rowEl.querySelector('[data-field="name"]');
+    const imageInput = fromModal ? editorModalImageInput : rowEl.querySelector('[data-field="image"]');
+    const priceInput = fromModal ? editorModalPriceInput : rowEl.querySelector('[data-field="price"]');
+    const discountInput = fromModal ? editorModalDiscountInput : rowEl.querySelector('[data-field="discount"]');
 
     const nextCode = normalizeCode(codeInput ? codeInput.value : baseCode);
     if (!isValidCode(nextCode)) {
@@ -2876,23 +2836,24 @@
       return;
     }
 
-    const nextPrice = Number(priceInput ? priceInput.value : NaN);
-    if (!priceInput?.value || !priceInput.checkValidity() || !Number.isFinite(nextPrice) || nextPrice < 0) {
-      showStatus("warning", "Ingresa un precio valido (0 o mayor).");
-      return;
-    }
-
+    if (!validAmounts(priceInput,discountInput)) return;
+    const nextPrice = priceInput.valueAsNumber;
     const nextImage = normalizeImagePath(imageInput ? imageInput.value : "");
     if (imageInput && imageInput.value !== nextImage) imageInput.value = nextImage;
     if (!isValidImagePath(nextImage)) {
-      showStatus("warning", "Ruta de imagen invalida. Usa URL, data:image o ruta tipo img/productos/archivo.jpg.");
+      showStatus("warning", "Imagen inválida. Usa un enlace de hasta 600 caracteres o sube una imagen más pequeña.");
       return;
     }
     const nextDiscount = clampDiscount(discountInput ? discountInput.value : 0);
     const nextName = String(nameInput ? nameInput.value : "").replace(/\s+/g, " ").trim();
-    const nextDescription = sanitizeDescription(rowEl.dataset.description || "");
+    const nextDescription = fromModal ? buildProductMetaDescription({
+      unit: editorModalUnitInput.value,
+      sourceCategory: editorModalSourceCategoryInput.value,
+      sourceSubcategory: editorModalSourceSubcategoryInput.value,
+      extraParts: [editorModalDescriptionInput.value]
+    }) : sanitizeDescription(rowEl.dataset.description || "");
     if (!nextName) {
-      showStatus("warning", "Ingresa un nombre valido para el producto.");
+      showStatus("warning", "Ingresa un nombre válido para el producto.");
       return;
     }
 
@@ -3048,7 +3009,9 @@
       .sort(([, left], [, right]) => String(left.label || "").localeCompare(String(right.label || ""), "es", { sensitivity: "base" }))
       .map(([key, value]) => `<option value="${escapeHtml(key)}">${escapeHtml(value.label)}</option>`)
       .join("");
+    const selected = editorNewCategory.value;
     editorNewCategory.innerHTML = options;
+    if (Object.hasOwn(catalog, selected)) editorNewCategory.value = selected;
     syncNewTaxonomyPlaceholders();
   }
 
@@ -3090,9 +3053,12 @@
     updateNewPriceSummary();
   }
 
-  async function addNewProduct(event) {
-    event.preventDefault();
+  async function addNewProduct() {
 
+    if (editorNewImageFile.files.length) {
+      showStatus("info","Espera a que termine de procesarse la imagen.");
+      return;
+    }
     const categoryKey = String(editorNewCategory ? editorNewCategory.value : "").trim();
     const internalCategoryLabel = getSelectedCategoryOptionLabel(editorNewCategory);
     const sourceCategory = sanitizeMetaText(editorNewSourceCategory ? editorNewSourceCategory.value : "", 120) || internalCategoryLabel;
@@ -3123,12 +3089,14 @@
       showStatus("warning", "Ingresa el nombre del producto.");
       return;
     }
-    if (!editorNewPrice.value || !editorNewPrice.checkValidity() || !Number.isFinite(price) || price < 0) {
-      showStatus("warning", "Ingresa un precio valido (0 o mayor).");
+    if (!validAmounts(editorNewPrice,editorNewDiscount)) return;
+    if (getRows().some(row => row.code === code || row.baseCode === code)) {
+      assignNextSkuToNewProductField(true);
+      showStatus("warning","Ese SKU ya está en uso. Se asignó otro para evitar sobrescribir el producto. Revisa los datos y vuelve a guardar.");
       return;
     }
     if (!isValidImagePath(image)) {
-      showStatus("warning", "Ruta de imagen invalida. Usa URL, data:image o ruta tipo img/productos/archivo.jpg.");
+      showStatus("warning", "Imagen inválida. Usa un enlace de hasta 600 caracteres o sube una imagen más pequeña.");
       return;
     }
 
@@ -3444,7 +3412,10 @@
     }
 
     if (editorNewImage) {
-      editorNewImage.addEventListener("input", updateNewImagePreview);
+      editorNewImage.addEventListener("input", () => {
+        editorNewImageFile.value = "";
+        updateNewImagePreview();
+      });
     }
 
     if (editorNewName) {
@@ -3473,21 +3444,30 @@
         const file = editorNewImageFile.files && editorNewImageFile.files[0] ? editorNewImageFile.files[0] : null;
         if (!file) return;
         try {
-          showStatus("info", "Subiendo imagen al servidor...");
+          showStatus("info", "Procesando imagen…");
           const imagePath = await uploadImageFileToServer(file);
+          if (editorNewImageFile.files[0] !== file) return;
           if (editorNewImage) editorNewImage.value = imagePath;
           updateNewImagePreview();
           showStatus("success", "Imagen lista. Guarda el producto para aplicar los cambios.");
         } catch (error) {
+          if (editorNewImageFile.files[0] !== file) return;
           showStatus("warning", error && error.message ? error.message : "No se pudo cargar la imagen seleccionada.");
         } finally {
-          editorNewImageFile.value = "";
+          if (editorNewImageFile.files[0] === file) editorNewImageFile.value = "";
         }
       });
     }
 
     if (editorAddForm) {
-      editorAddForm.addEventListener("submit", addNewProduct);
+      editorAddForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const submit = editorAddForm.querySelector('[type="submit"]');
+        if (submit.disabled) return;
+        submit.disabled = true;
+        try { await addNewProduct(); }
+        finally { submit.disabled = false; }
+      });
     }
 
     if (editorModalSaveBtn) {
@@ -3507,7 +3487,11 @@
       if (editorModalSourceCategoryInput) editorModalSourceCategoryInput.addEventListener("input", syncModalPreview);
       if (editorModalSourceSubcategoryInput) editorModalSourceSubcategoryInput.addEventListener("input", syncModalPreview);
       if (editorModalUnitInput) editorModalUnitInput.addEventListener("input", syncModalPreview);
-      if (editorModalImageInput) editorModalImageInput.addEventListener("input", syncModalPreview);
+      if (editorModalImageInput) editorModalImageInput.addEventListener("input", () => {
+        resetModalCropper();
+        editorModalImageUploadInput.value = "";
+        syncModalPreview();
+      });
       if (editorModalImageUploadInput) {
         editorModalImageUploadInput.addEventListener("change", async () => {
           const file = editorModalImageUploadInput.files && editorModalImageUploadInput.files[0]
@@ -3516,17 +3500,20 @@
           if (!file) return;
 
           try {
-            showStatus("info", "Subiendo imagen al servidor...");
+            showStatus("info", "Procesando imagen…");
             const imagePath = await uploadImageFileToServer(file);
+            if (editorModalImageUploadInput.files[0] !== file) return;
+            resetModalCropper();
             if (editorModalImageInput) {
               editorModalImageInput.value = imagePath;
             }
             paintEditorModalPreview("");
             showStatus("success", "Imagen lista. Guarda los cambios para aplicarla al producto.");
           } catch (error) {
+            if (editorModalImageUploadInput.files[0] !== file) return;
             showStatus("warning", error && error.message ? error.message : "No se pudo cargar la imagen seleccionada.");
           } finally {
-            editorModalImageUploadInput.value = "";
+            if (editorModalImageUploadInput.files[0] === file) editorModalImageUploadInput.value = "";
           }
         });
       }
@@ -3578,6 +3565,10 @@
       }
       if (editorModalCropApplyBtn) {
         editorModalCropApplyBtn.addEventListener("click", async () => {
+          if (editorModalCropApplyBtn.dataset.busy) return;
+          const editing = editorModalEditingRow;
+          const source = editorModalImageInput.value;
+          editorModalCropApplyBtn.dataset.busy = "1";
           try {
             let croppedDataUrl = "";
             try {
@@ -3597,16 +3588,20 @@
 
             showStatus("info", "Preparando recorte…");
             const imagePath = await uploadImageDataUrlToServer(croppedDataUrl, buildCropUploadFilename());
+            if (editing !== editorModalEditingRow || source !== editorModalImageInput.value) return;
             if (editorModalImageInput) {
               editorModalImageInput.value = imagePath;
             }
             paintEditorModalPreview("");
             resetModalCropper();
+            editorOpenCropModalBtn.focus({preventScroll:true});
             showStatus("success", "Recorte listo. Guarda los cambios para aplicarlo.");
             const cropModal = getEditorImageCropModal();
             if (cropModal) cropModal.hide();
           } catch (error) {
-            showStatus("warning", error && error.message ? error.message : "No se pudo aplicar el recorte.");
+            if (editing === editorModalEditingRow) showStatus("warning",error.message || "No se pudo aplicar el recorte.");
+          } finally {
+            if (editing === editorModalEditingRow) delete editorModalCropApplyBtn.dataset.busy;
           }
         });
       }

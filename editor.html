@@ -14,7 +14,7 @@
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
   <link rel="stylesheet" href="css/shop.css?v=4">
-  <link rel="stylesheet" href="css/inventory.css?v=ec-panel1">
+  <link rel="stylesheet" href="css/inventory.css?v=ec-panel2">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=ec1216pie" defer></script>
 </head>
@@ -152,7 +152,7 @@
                     </div>
                     <div class="col-lg-2 col-md-6">
                       <label for="editorNewDiscount" class="form-label small fw-semibold">Promo %</label>
-                      <input id="editorNewDiscount" type="number" min="0" max="90" step="1" class="form-control form-control-sm text-end" value="0">
+                      <input id="editorNewDiscount" type="number" min="0" max="90" step="0.01" class="form-control form-control-sm text-end" value="0">
                     </div>
                     <div class="col-lg-3 col-md-6">
                       <label for="editorNewUnit" class="form-label small fw-semibold">UM</label>
@@ -199,7 +199,7 @@
               <div>
                 <p class="editor-add-kicker mb-1">IMPORTACIÓN</p>
                 <h2 class="h5 mb-1">Actualizar inventario desde Excel</h2>
-                <p class="editor-help-note mt-2 mb-0">Carga un archivo .xlsx o .xls con las columnas SKU EUREKA, PRODUCTO, UM, ESTADO, CATEGORIA, SUBCATEGORIA y P VENTA. Si dejas PROMO o IMAGEN en blanco, se conserva el valor anterior. Para quitar una promoción, indica 0.</p>
+                <p class="editor-help-note mt-2 mb-0">Carga un archivo .xlsx o .xls con las columnas SKU EUREKA, PRODUCTO, UM, ESTADO, CATEGORIA, SUBCATEGORIA y P VENTA. Si dejas PROMO o IMAGEN en blanco, se conserva el valor anterior. Para quitar una promoción, indica 0. Las filas con precios o descuentos inválidos se omiten.</p>
               </div>
             </div>
 
@@ -355,11 +355,11 @@
                 </div>
                 <div class="editor-modal-field">
                   <label for="editorModalPriceInput" class="form-label small fw-semibold mb-1">Precio base</label>
-                  <input id="editorModalPriceInput" type="number" min="0" step="0.01" class="form-control form-control-sm text-end">
+                  <input id="editorModalPriceInput" type="number" required min="0" step="0.01" class="form-control form-control-sm text-end">
                 </div>
                 <div class="editor-modal-field">
                   <label for="editorModalDiscountInput" class="form-label small fw-semibold mb-1">Promo %</label>
-                  <input id="editorModalDiscountInput" type="number" min="0" max="90" step="1" class="form-control form-control-sm text-end">
+                  <input id="editorModalDiscountInput" type="number" min="0" max="90" step="0.01" class="form-control form-control-sm text-end">
                 </div>
                 <div class="editor-modal-field">
                   <label for="editorModalSourceCategoryInput" class="form-label small fw-semibold mb-1">Categoría visible</label>
@@ -419,7 +419,7 @@
   <script src="js/catalog-store.js?v=ec1214"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
-  <script src="js/editor-page.js?v=ec-panel1"></script>
+  <script src="js/editor-page.js?v=ec-panel2"></script>
   <script src="js/auth-ui.js?v=ec1216ficha"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>

@@ -347,3 +347,21 @@ html body.page-editor #editorPanel:not(.d-none){grid-template-columns:clamp(200p
  #editorPanel .inventory-bar .tool{justify-content:center}
  #editorPanel .inventory-bar select,#editorPanel .selection select,#editorPanel .inventory-tools select{font-size:14px!important;background-position:right 7px center;padding-right:24px}
 }
+
+/* Evita que las opciones finales queden fuera de la pantalla en tabletas. */
+@media (min-width:761px) and (max-width:1150px) {
+  #editorPanel:not(.folded) > .control-rail {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #editorPanel:not(.folded) .control-rail button {white-space:normal;font-size:13px;min-width:0}
+  #editorPanel:not(.folded) .control-rail span {white-space:normal;line-height:1.2}
+}
+@media (max-width:760px) {
+  #editorPanel.folded > .control-rail {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0}
+  #editorPanel.folded .control-rail button {min-width:0;padding-inline:0}
+  #inventoryColumns[open] div {max-height:48dvh;overflow:auto}
+}
+#editorProductPreviewModal #modalStatus:not(:empty) {
+  position:sticky;bottom:8px;background:var(--surface);color:var(--ink);z-index:2;
+  border:1px solid var(--line);border-left:4px solid var(--action);border-radius:10px;padding:10px 12px;
+  box-shadow:var(--lift)
+}
+#editorProductPreviewModal #modalStatus[data-type=warning] {border-left-color:#d68425}
