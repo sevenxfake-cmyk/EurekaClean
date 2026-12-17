@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" class="page-data-pending">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Editor | EUREKACLEAN</title>
+  <title>Administración | Eureka Clean</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <link rel="stylesheet" href="css/style-editor.css?v=20260605editor1">
   <link rel="icon" type="image/png" href="img/logo.png">
@@ -14,7 +14,7 @@
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
   <link rel="stylesheet" href="css/shop.css?v=4">
-  <link rel="stylesheet" href="css/inventory.css?v=3">
+  <link rel="stylesheet" href="css/inventory.css?v=ec-panel1">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=ec1216pie" defer></script>
 </head>
@@ -44,13 +44,20 @@
     </div>
   </nav>
 
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/></symbol>
+    <symbol id="i-attention" viewBox="0 0 24 24"><path d="M10.2 4a2 2 0 0 1 3.6 0l8.1 14a2 2 0 0 1-1.8 3H3.9a2 2 0 0 1-1.8-3Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4m-8-13v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9m3-10v2m0 8v2"/></symbol>
+  </defs></svg>
   <main class="editor-page">
     <div class="container-fluid editor-page-container">
       <div class="editor-shell">
         <div class="editor-head-shell">
           <div class="admin-title">
-            <div><span>Administración</span><h1>Gestión del catálogo</h1></div>
-            <a class="tool" href="tienda.html" id="shopPreview"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Ver tienda</a>
+            <div><span>Administración</span><h1 id="viewTitle">Panel del catálogo</h1></div>
+            <div class="panel-actions"><a class="tool" href="tienda.html" id="shopPreview"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Ver tienda</a><button class="panel-primary" data-go="editorAddPanel" id="quickAdd" hidden><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Nuevo producto</button></div>
           </div>
           <div id="editorAccessAlert" class="alert d-none mt-3 mb-0" role="alert"></div>
         </div>
@@ -58,12 +65,54 @@
         <section id="editorPanel" class="d-none editor-main-shell">
           <nav class="control-rail" aria-label="Panel de administración">
             <button id="foldRail" title="Alternar menú" aria-label="Alternar menú" aria-expanded="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg><span>Menú</span></button>
+            <button data-section="resumen" title="Resumen" aria-label="Resumen"><svg class="ico" aria-hidden="true"><use href="#i-overview"/></svg><span>Resumen</span></button>
             <button data-section="inventario" title="Inventario" aria-label="Inventario"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>Inventario</span></button>
+            <button data-section="familias" title="Categorías y marcas" aria-label="Categorías y marcas"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>Categorías y marcas</span></button>
+            <button data-jump="promo" title="Promociones" aria-label="Promociones"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg><span>Promociones</span></button>
+            <button data-jump="pending" title="Por revisar" aria-label="Por revisar"><svg class="ico" aria-hidden="true"><use href="#i-attention"/></svg><span>Por revisar</span></button>
+            <hr>
             <button data-section="editorAddPanel" title="Nuevo producto" aria-label="Nuevo producto"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span>Nuevo producto</span></button>
             <button data-section="importar" title="Importar Excel" aria-label="Importar Excel"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span>Importar Excel</span></button>
           </nav>
           <div class="control-body">
             <div id="editorStatusAlert" class="alert d-none mt-3" role="alert"></div>
+            <section id="resumen" aria-label="Resumen del catálogo" hidden>
+              <div class="admin-stats">
+                <button data-stat="all"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>Productos</span><strong>–</strong><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                <button data-stat="active"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Activos</span><strong>–</strong><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                <button data-stat="promo"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg><span>En oferta</span><strong>–</strong><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                <button data-stat="empty"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Sin imagen</span><strong>–</strong><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              </div>
+              <div class="insights">
+                <section class="panel-block">
+                  <div class="block-head"><h2>Productos por categoría</h2><button class="text-action" data-go="familias">Ver todas <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+                  <div class="distribution">
+                    <div id="categoryRing" aria-hidden="true"><div><strong></strong><span>categorías</span></div></div>
+                    <div id="categoryLegend"></div>
+                  </div>
+                </section>
+                <section class="panel-block">
+                  <div class="block-head"><h2>Por revisar</h2><button class="text-action" data-jump="pending">Ver todos <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+                  <div class="review-list">
+                    <button data-jump="zero"><svg class="ico" aria-hidden="true"><use href="#i-coins"/></svg><span>Precio en cero</span><strong></strong><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+                    <button data-jump="empty"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Sin imagen</span><strong></strong><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+                    <button data-jump="duplicate"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span>Nombres repetidos</span><strong></strong><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+                    <button data-jump="other"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>En «Varios»</span><strong></strong><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+                  </div>
+                </section>
+              </div>
+              <section class="panel-block promo-block">
+                <div class="block-head"><h2>Promociones activas</h2><button class="text-action" data-jump="promo">Ver todas <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+                <div id="offerPreview"></div>
+              </section>
+            </section>
+            <section id="familias" hidden>
+              <input class="form-control" type="search" id="familySearch" placeholder="Buscar categoría o marca" aria-label="Buscar categoría o marca">
+              <div class="family-groups">
+                <section class="panel-block"><h2>Categorías internas</h2><div id="categoryList"></div></section>
+                <section class="panel-block"><h2>Marcas del catálogo</h2><div id="brandList"></div></section>
+              </div>
+            </section>
             <article id="editorAddPanel" class="editor-add-panel">
             <div class="editor-add-head">
               <div>
@@ -150,7 +199,7 @@
               <div>
                 <p class="editor-add-kicker mb-1">IMPORTACIÓN</p>
                 <h2 class="h5 mb-1">Actualizar inventario desde Excel</h2>
-                <p class="editor-help-note mt-2 mb-0">Carga un archivo .xlsx o .xls con las columnas SKU EUREKA, PRODUCTO, UM, ESTADO, CATEGORIA, SUBCATEGORIA y P VENTA. PROMO e IMAGEN son opcionales.</p>
+                <p class="editor-help-note mt-2 mb-0">Carga un archivo .xlsx o .xls con las columnas SKU EUREKA, PRODUCTO, UM, ESTADO, CATEGORIA, SUBCATEGORIA y P VENTA. Si dejas PROMO o IMAGEN en blanco, se conserva el valor anterior. Para quitar una promoción, indica 0.</p>
               </div>
             </div>
 
@@ -170,22 +219,42 @@
           <div id="editorExcelAlert" class="alert d-none mt-3 mb-0" role="alert"></div>
           </article>
 
-          <section id="inventario">
-            <div class="admin-stats">
-              <button data-stat="all"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>Productos</span><strong>0</strong></button><button data-stat="active"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Activos</span><strong>0</strong></button><button data-stat="promo"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg><span>En oferta</span><strong>0</strong></button><button data-stat="empty"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Sin imagen</span><strong>0</strong></button>
+          <section id="inventario" hidden>
+            <div class="inventory-bar">
+              <div class="view-options">
+                <button class="tool" id="listMode" title="Tabla" aria-label="Tabla" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></button>
+                <button class="tool" id="gridMode" title="Tarjetas" aria-label="Tarjetas" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
+              </div>
+              <select id="inventorySort" class="form-select" aria-label="Ordenar por">
+                <option value="name">Nombre A–Z</option><option value="desc">Nombre Z–A</option>
+                <option value="code">SKU</option><option value="low">Menor precio final</option><option value="high">Mayor precio final</option><option value="discount">Mayor descuento</option>
+              </select>
+              <details id="inventoryColumns"><summary class="tool"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg> Columnas</summary>
+                <div><label><input type="checkbox" value="sku" checked> SKU</label><label><input type="checkbox" value="brand" checked> Marca</label><label><input type="checkbox" value="category" checked> Categoría</label><label><input type="checkbox" value="promo" checked> Descuento</label></div>
+              </details>
+              <button class="tool" id="exportRows" title="Exportar el resultado filtrado a Excel"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Exportar Excel</button>
             </div>
             <div class="inventory-tools">
               <input id="editorSearchInput" type="search" class="form-control" aria-label="Buscar en inventario" placeholder="Buscar por SKU, producto, categoría o marca">
               <select class="form-select" id="inventoryGroup" aria-label="Categoría"><option value="">Todas las categorías</option></select>
+              <select class="form-select" id="inventoryBrand" aria-label="Marca"><option value="">Todas las marcas</option></select>
               <select class="form-select" id="inventoryFilter" aria-label="Estado">
                 <option value="all">Todos los estados</option><option value="active">Activos</option>
                 <option value="retired">Retirados</option><option value="promo">En oferta</option><option value="empty">Sin imagen</option>
+                <option value="zero">Precio en cero</option><option value="duplicate">Nombres repetidos</option>
+                <option value="other">En «Varios»</option><option value="pending">Por revisar</option>
+                <option value="draft">Sin guardar</option>
               </select>
               <button id="editorSearchClearBtn" class="tool">Limpiar</button>
             </div>
             <div class="selection">
               <label><input type="checkbox" id="selectPage"> Seleccionar página</label>
+              <button id="pendingEdits" class="text-action" hidden></button>
               <span id="inventoryCount" role="status"></span>
+              <select id="inventorySize" class="form-select" aria-label="Productos por página">
+                <option value="12">12 por página</option><option value="25" selected>25 por página</option>
+                <option value="50">50 por página</option><option value="100">100 por página</option>
+              </select>
             </div>
             <div id="bulkBar" hidden>
               <strong id="bulkCount"></strong>
@@ -198,6 +267,7 @@
               <button id="bulkClear" class="tool">Deseleccionar</button>
             </div>
           <div class="table-responsive mt-3 editor-table-wrap">
+            <div class="row-heading" aria-hidden="true"><span>Producto</span><span>SKU</span><span>Base S/</span><span>Oferta %</span><span>Final S/</span><span>Acciones</span></div>
             <table class="table align-middle editor-table mb-0">
               <thead>
                 <tr>
@@ -349,7 +419,7 @@
   <script src="js/catalog-store.js?v=ec1214"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
-  <script src="js/editor-page.js?v=ec1214b"></script>
+  <script src="js/editor-page.js?v=ec-panel1"></script>
   <script src="js/auth-ui.js?v=ec1216ficha"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>

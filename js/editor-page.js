@@ -2,7 +2,7 @@
   const ADMIN_EMAIL = String(window.EUREKA_ADMIN_EMAIL || "").trim().toLowerCase();
   const authStore = window.EUREKA_AUTH || null;
   const previewStore = window.EUREKA_PREVIEW || null;
-  const pageSize = 12;
+  let pageSize = Number(document.getElementById("inventorySize").value);
   const LIVE_PREVIEW_TIMEOUT_MS = 10000;
   const EXCEL_IMPORT_CHUNK_SIZE = 100;
   let accessRenderSequence = 0;
@@ -115,7 +115,12 @@
     active: row => row.active,
     retired: row => !row.active,
     promo: row => row.active && row.discountPct > 0,
-    empty: row => !row.image
+    empty: row => !row.image,
+    zero: row => row.basePrice === 0,
+    duplicate: row => row.duplicate,
+    other: row => row.categoryKey==="varios",
+    pending: row => matchesState.zero(row) || matchesState.empty(row) || matchesState.duplicate(row) || matchesState.other(row),
+    draft: row => drafts.has(row.baseCode)
   };
   let currentPage = 1;
   let selectedRowBaseCode = "";
@@ -999,11 +1004,12 @@
     return "perfumadores-spray";
   }
 
-  function buildImportDescription(entry) {
+  function buildImportDescription(entry, existing) {
     return buildProductMetaDescription({
-      unit: entry.unit,
-      sourceCategory: entry.category,
-      sourceSubcategory: entry.subcategory
+      unit: entry.unit || existing?.unit,
+      sourceCategory: entry.category || existing?.sourceCategory,
+      sourceSubcategory: entry.subcategory || existing?.sourceSubcategory,
+      extraParts: existing ? parseProductMetaDescription(existing.description).extraParts : []
     });
   }
 
@@ -1190,16 +1196,17 @@
       }
 
       let discount = entry.discount;
-      if (discount === null) discount = 0;
+      if (discount === null) discount = catalogRow?.discountPct ?? 0;
       if (!Number.isFinite(discount) || discount < 0 || discount > 90) {
         warnings.push(`${rowTag}: promo % invalida para ${code}. Se reemplazo por 0%.`);
         discount = 0;
       }
 
-      let image = entry.image;
-      if (!isValidImagePath(image)) {
-        warnings.push(`${rowTag}: imagen invalida para ${code}. Se importo sin imagen.`);
-        image = "";
+      // Una exportación puede omitir la imagen local si está incrustada en el navegador.
+      let image = entry.image || catalogRow?.image || "";
+      if (entry.image && !isValidImagePath(entry.image)) {
+        warnings.push(`${rowTag}: se omitió el enlace de imagen inválido de ${code}.`);
+        image = catalogRow?.image || "";
       }
 
       const statusInfo = normalizeExcelStatus(entry.status);
@@ -1252,7 +1259,7 @@
         image,
         active,
         isCustom: Boolean(catalogRow ? catalogRow.isCustom : true),
-        description: buildImportDescription(entry)
+        description: buildImportDescription(entry, catalogRow)
       });
       if (reportProgress && (((index + 1) % EXCEL_IMPORT_CHUNK_SIZE === 0) || index === dedupedEntries.length - 1)) {
         reportProgress(index + 1, dedupedEntries.length);
@@ -1512,6 +1519,7 @@
 
   async function processExcelFile(file) {
     if (!file) return;
+    if (drafts.size) return showExcelAlert("warning","Guarda o descarta los cambios del inventario antes de importar.");
     if (excelImportInProgress) {
       showExcelAlert("secondary", "Ya hay una importacion Excel en curso. Espera a que termine.");
       return;
@@ -1550,9 +1558,11 @@
         return;
       }
 
+      const updates = validation.validRows.filter(row => row.catalogRow).length;
+      const additions = validation.validRows.length - updates;
       const approved = await requestTwoStepConfirmation({
         title:"Importar Excel", keyword:"IMPORTAR", confirmLabel:"Importar",
-        message:`Se procesarán ${validation.validRows.length} filas de ${fileName}. Se actualizarán los SKU que ya existen.`
+        message:`${fileName} · Por actualizar: ${updates} · Nuevos: ${additions}. ${validation.warnings.length ? summarizeMessages(validation.warnings,3) : "Sin advertencias."}`
       });
       if (!approved) { showExcelAlert("info","Importación cancelada sin cambios."); return; }
       const importProgress = (processed, total) => {
@@ -1567,7 +1577,6 @@
         return;
       }
 
-      renderTable();
       assignNextSkuToNewProductField(true);
 
       const importWarnings = result && Array.isArray(result.warnings) ? result.warnings : [];
@@ -1575,11 +1584,12 @@
       const warningText = combinedWarnings.length
         ? ` Advertencias: ${summarizeMessages(combinedWarnings, 2)}`
         : "";
-      showExcelAlert("success", `Importacion correcta. ${result.updated} actualizado(s), ${result.created || 0} creado(s).${warningText}`);
+      showExcelAlert("success", `Importación completada. Actualizados: ${result.updated} · Nuevos: ${result.created || 0}.${warningText}`);
     } catch (error) {
       showExcelAlert("warning", error && error.message ? error.message : "No se pudo procesar el Excel.");
     } finally {
       setExcelImportBusy(false);
+      renderTable();
     }
   }
 
@@ -1730,36 +1740,172 @@
     return rows;
   }
 
-  function getFilteredRows() {
-    const query = normalizeSearchText(searchQuery);
-    const rows = getRows();
-    const groups = [...new Set(rows.map(r => r.internalCategoryLabel))].sort((a,b) => a.localeCompare(b,"es"));
-    if (categoryFilter.dataset.options !== groups.join("|")) {
-      const previous = categoryFilter.value;
-      categoryFilter.replaceChildren(new Option("Todas las categorías",""), ...groups.map(name => new Option(name,name)));
-      categoryFilter.dataset.options = groups.join("|");
-      categoryFilter.value = groups.includes(previous) ? previous : "";
+  // Una sola lectura del catálogo por actualización. Los filtros operan sobre esa instantánea.
+  let inventoryRows = [];
+  let categoryTotals = [], brandTotals = [];
+  const brandFilter = ui("inventoryBrand");
+  const drafts = new Map();
+  const formatCount = value => value.toLocaleString("es-PE");
+  const compareText = new Intl.Collator("es", {numeric:true, sensitivity:"base"}).compare;
+  const orderBy = {
+    name:(a,b) => compareText(a.name,b.name), desc:(a,b) => compareText(b.name,a.name),
+    code:(a,b) => compareText(a.code,b.code), low:(a,b) => a.finalPrice-b.finalPrice,
+    high:(a,b) => b.finalPrice-a.finalPrice, discount:(a,b) => b.discountPct-a.discountPct
+  };
+
+  function groupRows(rows, field) {
+    const counts = new Map();
+    for (const row of rows) counts.set(row[field],(counts.get(row[field]) || 0)+1);
+    return [...counts].sort((a,b) => b[1]-a[1] || compareText(a[0],b[0]));
+  }
+
+  function populateFilter(select, totals) {
+    const previous = select.value;
+    const names = totals.map(([label]) => label).sort(compareText);
+    select.replaceChildren(select.options[0], ...names.map(name => new Option(name,name)));
+    select.value = names.includes(previous) ? previous : "";
+  }
+
+  function refreshOverview() {
+    inventoryRows = getRows();
+    const brands = window.EUREKA_BRANDS;
+    const names = new Map();
+    for (const row of inventoryRows) {
+      row.brand = brands.isRelima(row) ? "Nacional" : brands.labels.get(brands.identify(row)) || "Sin marca identificada";
+      row.nameKey = normalizeSearchText(row.name).replace(/\s+/g," ");
+      names.set(row.nameKey, (names.get(row.nameKey) || 0)+1);
+      row.searchText = normalizeSearchText([row.categoryLabel,row.internalCategoryLabel,row.sourceCategory,
+        row.sourceSubcategory,row.unit,row.code,row.name,row.brand,row.description].join(" "));
     }
-    document.querySelectorAll("[data-stat]").forEach(button => {
-      const state = button.dataset.stat;
-      button.querySelector("strong").textContent = rows.filter(matchesState[state]).length.toLocaleString("es-PE");
-      button.setAttribute("aria-pressed", String(stateFilter.value === state));
+    for (const row of inventoryRows) row.duplicate = names.get(row.nameKey)>1;
+    categoryTotals = groupRows(inventoryRows,"internalCategoryLabel");
+    brandTotals = groupRows(inventoryRows,"brand");
+    populateFilter(categoryFilter,categoryTotals);
+    populateFilter(brandFilter,brandTotals);
+    document.querySelectorAll("[data-stat], .review-list [data-jump]").forEach(button => {
+      const match = matchesState[button.dataset.stat || button.dataset.jump];
+      button.querySelector("strong").textContent = formatCount(inventoryRows.filter(match).length);
     });
-    return rows.filter((row) => {
-      if (!matchesState[stateFilter.value](row)) return false;
-      if (categoryFilter.value && categoryFilter.value !== row.internalCategoryLabel) return false;
-      const searchable = normalizeSearchText([
-        row.categoryLabel,
-        row.internalCategoryLabel,
-        row.sourceCategory,
-        row.sourceSubcategory,
-        row.unit,
-        row.code,
-        row.name,
-        row.description || ""
-      ].join(" "));
-      return query.split(/\s+/).every(word => searchable.includes(word));
+
+    const colors = ["#08966b","#54c8b6","#f4b458","#799bf2","#b492ee","#91aaa5"];
+    const segments = categoryTotals.slice(0,5);
+    if (categoryTotals.length>5) segments.push(["Otras categorías",categoryTotals.slice(5).reduce((sum,x)=>sum+x[1],0)]);
+    let angle = 0;
+    const stops = segments.map(([,count],i)=>{
+      const from = angle;
+      angle += count*360/inventoryRows.length;
+      return `${colors[i]} ${from}deg ${angle}deg`;
     });
+    const ring = ui("categoryRing");
+    ring.style.background = stops.length ? `conic-gradient(${stops.join(",")})` : "var(--line)";
+    ring.querySelector("strong").textContent = categoryTotals.length;
+    ui("categoryLegend").innerHTML = segments.map(([key,count],i) => `
+      <button ${i===5 ? 'data-go="familias"' : `data-category="${escapeHtml(key)}"`}>
+        <i style="background:${colors[i]}"></i><span>${escapeHtml(categoryName(key))}</span><strong>${formatCount(count)}</strong>
+      </button>`).join("");
+    const offers = inventoryRows.filter(matchesState.promo).sort(orderBy.discount).slice(0,4);
+    ui("offerPreview").innerHTML = offers.map(row=>`
+      <button data-offer="${escapeHtml(row.code)}" title="Editar ${escapeHtml(row.name)}">
+        <span class="mini-photo">${buildImageMarkup(row.image,row.name)}</span>
+        <span class="mini-info"><b>${escapeHtml(row.name)}</b>
+          <strong>S/ ${toMoney(row.finalPrice)}</strong> <small>−${row.discountPct}%</small>
+        </span>
+      </button>`).join("") || "<p>No hay promociones activas.</p>";
+    renderFamilies();
+  }
+
+  function categoryName(name) {
+    const label = name.toLocaleLowerCase("es").replace("quimico","químico").replace("desinfeccion","desinfección").replace("papeleria","papelería");
+    return label==="epp" ? "EPP" : label.charAt(0).toUpperCase()+label.slice(1);
+  }
+
+  function renderFamilies() {
+    const term = normalizeSearchText(ui("familySearch").value);
+    for (const [id,attribute,totals] of [["categoryList","category",categoryTotals],["brandList","brand",brandTotals]]) {
+      ui(id).innerHTML = totals.filter(([name])=>normalizeSearchText(name).includes(term)).map(([name,count])=>`
+        <button data-${attribute}="${escapeHtml(name)}"><span>${escapeHtml(attribute==="category"?categoryName(name):name)}</span>
+          <strong>${formatCount(count)}</strong><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>`).join("") || "<p>Sin coincidencias</p>";
+    }
+  }
+
+  function getFilteredRows() {
+    const words = normalizeSearchText(searchQuery).split(/\s+/);
+    return inventoryRows.filter(row =>
+      matchesState[stateFilter.value](row) &&
+      (!categoryFilter.value || row.internalCategoryLabel === categoryFilter.value) &&
+      (!brandFilter.value || row.brand === brandFilter.value) &&
+      words.every(word=>row.searchText.includes(word))
+    ).sort(orderBy[ui("inventorySort").value]);
+  }
+
+  function downloadInventory() {
+    if (!isAdminSession(getSession())) return;
+    if (!window.XLSX) return showStatus("warning","Excel no se pudo cargar. Recarga la página.");
+    const rows = getFilteredRows();
+    if (!rows.length) return showStatus("info","No hay productos para exportar.");
+    if (drafts.size) return showStatus("warning","Guarda o descarta los cambios de la tabla antes de exportar.");
+    const data = rows.map(row=>({
+      "SKU EUREKA":row.code, PRODUCTO:row.name, UM:row.unit, ESTADO:row.active?"Activo":"Inactivo",
+      CATEGORIA:row.sourceCategory || row.internalCategoryLabel, SUBCATEGORIA:row.sourceSubcategory,
+      "P VENTA": row.basePrice, "PROMO %":row.discountPct, "PRECIO FINAL":row.finalPrice,
+      MARCA:row.brand, IMAGEN:row.image.startsWith("data:")?"":row.image
+    }));
+    const sheet = XLSX.utils.json_to_sheet(data);
+    sheet["!cols"] = [16,58,10,14,28,28,14,14,16,24,48].map(wch=>({wch}));
+    sheet["!autofilter"] = {ref:sheet["!ref"]};
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book,sheet,"Inventario");
+    XLSX.writeFile(book,"EurekaClean-inventario.xlsx");
+    showStatus("success",`${formatCount(rows.length)} productos exportados. Excel incluye enlaces de imagen, sin archivos incrustados.`);
+  }
+
+  function rememberEdit(tr) {
+    const fields = {};
+    for (const input of tr.querySelectorAll("input[data-field]:not([type=file]),textarea[data-field]")) {
+      if (input.value!==input.defaultValue) fields[input.dataset.field] = input.value;
+    }
+    if (Object.keys(fields).length) drafts.set(tr.dataset.baseCode,fields);
+    else drafts.delete(tr.dataset.baseCode);
+    tr.classList.toggle("unsaved",drafts.has(tr.dataset.baseCode));
+    showPendingCount();
+  }
+
+  function showPendingCount() {
+    ui("pendingEdits").hidden = !drafts.size;
+    ui("pendingEdits").textContent = `${drafts.size} sin guardar`;
+  }
+
+  function restoreEdits() {
+    for (const tr of editorTableBody.querySelectorAll("tr[data-base-code]")) {
+      const fields = drafts.get(tr.dataset.baseCode);
+      if (!fields) continue;
+      tr.classList.add("unsaved");
+      for (const [field,value] of Object.entries(fields)) tr.querySelector(`[data-field="${field}"]`).value = value;
+      updateFinalPricePreview(tr);
+    }
+  }
+
+  function duplicateProduct(tr) {
+    const data = collectRowDraft(tr);
+    if (editorNewName.value && !window.confirm("¿Reemplazar el formulario de nuevo producto por esta copia?")) return;
+    resetAddForm();
+    editorNewCategory.value = tr.dataset.categoryKey;
+    syncNewTaxonomyPlaceholders();
+    editorNewName.value = data.name;
+    editorNewSourceCategory.value = data.sourceCategory;
+    editorNewSourceSubcategory.value = data.sourceSubcategory;
+    editorNewUnit.value = data.unit;
+    editorNewImage.value = data.image;
+    editorNewPrice.value = toMoney(data.basePrice);
+    editorNewDiscount.value = data.discountPct;
+    editorNewActive.checked = false;
+    updateNewImagePreview();
+    updateNewPromoStatus();
+    updateNewPriceSummary();
+    goToSection("editorAddPanel");
+    showStatus("info","Copia con SKU nuevo. Revisa los datos y activa el producto cuando esté listo.");
+    editorNewName.focus();
+    editorNewName.select();
   }
 
   function getRowName(rowEl) {
@@ -2531,8 +2677,11 @@
     editorPagination.innerHTML = html;
   }
 
-  function renderTable() {
-    if (!editorTableBody) return;
+  function renderTable(refresh=true) {
+    if (!editorTableBody || editorPanel.classList.contains("d-none")) return;
+    if (refresh) refreshOverview();
+    updateSectionTitle();
+    showPendingCount();
     const rows = getFilteredRows();
     const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
     if (currentPage > totalPages) currentPage = totalPages;
@@ -2540,6 +2689,7 @@
     const paginatedRows = rows.slice(start, start + pageSize);
 
     ui("inventoryCount").textContent = `${rows.length ? start+1 : 0}–${start+paginatedRows.length} de ${rows.length.toLocaleString("es-PE")} productos`;
+    ui("exportRows").disabled = !rows.length;
     if (!rows.length) {
       editorTableBody.innerHTML = `
         <tr>
@@ -2571,6 +2721,14 @@
         >
           <td colspan="9" class="editor-row-cell">
             <div class="editor-row-card">
+              <div class="row-identity">
+                <span class="status-dot ${row.active ? "on":"off"}">${row.active ? "Activo":"Retirado"}</span>
+                ${row.brand==="Sin marca identificada" ? "" : `<span class="row-brand">${escapeHtml(row.brand)}</span>`}
+                <span class="row-group">${escapeHtml(categoryName(row.internalCategoryLabel))}</span>
+                ${!row.basePrice ? '<span class="row-alert">Precio cero</span>' : ""}
+                ${row.duplicate ? '<span class="row-alert">Repetido</span>' : ""}
+                <button data-action="discard" type="button">Descartar</button>
+              </div>
               <input class="pick-item" type="checkbox" aria-label="Seleccionar ${escapeHtml(row.code)}" ${selectedCodes.has(row.baseCode)?"checked":""}>
               <section class="editor-row-panel editor-row-panel-taxonomy editor-category-cell">
                 <input
@@ -2602,13 +2760,7 @@
               </section>
 
               <section class="editor-row-panel">
-                <input
-                  type="text"
-                  class="form-control form-control-sm editor-name-input"
-                  data-field="name"
-                  value="${escapeHtml(row.name)}"
-                  maxlength="120"
-                >
+                <textarea rows="2" class="form-control editor-name-input" aria-label="Producto" data-field="name" maxlength="120">${escapeHtml(row.name)}</textarea>
                 <small class="editor-base-hint editor-base-caption">Base: ${escapeHtml(row.baseName || row.name)}</small>
               </section>
 
@@ -2669,14 +2821,15 @@
               </section>
 
               <section class="editor-row-panel text-center">
-                <div class="editor-view-box" data-role="image-preview">
+                <button type="button" aria-label="Editar imagen de ${escapeHtml(row.name)}" class="editor-view-box" data-action="details" data-role="image-preview">
                   ${buildImageMarkup(row.image, row.name)}
-                </div>
+                </button>
               </section>
 
               <section class="editor-row-panel text-center">
                 <div class="editor-actions">
                   <button type="button" class="tool" data-action="details">Detalles</button>
+                  <button type="button" class="tool" data-action="duplicate" title="Duplicar producto" aria-label="Duplicar ${escapeHtml(row.name)}"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button>
                   <button type="button" class="btn btn-light btn-sm editor-save-btn" data-action="save">Guardar</button>
                   <button type="button" class="btn btn-sm editor-toggle-btn ${row.active ? "btn-outline-danger" : "btn-outline-success"}" data-action="toggle-active">
                     ${row.active ? "Retirar" : "Reactivar"}
@@ -2697,6 +2850,7 @@
         el.querySelector("input")?.setAttribute("aria-label",columns[i]);
       });
     });
+    restoreEdits();
     refreshSelection();
     renderPagination(totalPages);
     syncPreviewSelectionAfterRender(paginatedRows);
@@ -2815,6 +2969,8 @@
       catalogApi.clearProductConfig(baseCode);
     }
 
+    drafts.delete(baseCode);
+    if (targetCode!==baseCode) selectedCodes.delete(baseCode);
     renderTable();
     if (targetCode === baseCode) {
       const defaultMessage = baseCodeChangeBlocked
@@ -2879,6 +3035,7 @@
       return;
     }
 
+    selectedCodes.delete(code);
     catalogApi.clearProductConfig(code);
     renderTable();
     showStatus("secondary", `${name} fue eliminado del catalogo.`);
@@ -3033,6 +3190,7 @@
     if (!field.hidden && (!field.value || !field.reportValidity() || !Number.isFinite(amount))) return field.focus();
     const patch = field.hidden ? {active:action==="enable"} : {[action]:amount};
     const codes = [...selectedCodes];
+    if (codes.some(code=>drafts.has(code))) return showStatus("warning","Guarda o descarta los cambios de las filas seleccionadas antes de aplicar el lote.");
     const label = {enable:"Activar productos",disable:"Retirar productos",price:"Fijar precio base en S/ "+amount.toFixed(2),discountPct:"Fijar descuento de "+amount+"%"}[action];
     ui("bulkApply").disabled = true;
     try {
@@ -3060,27 +3218,109 @@
     }
   }
 
+  function updateSectionTitle() {
+    const section = document.querySelector("[data-section][aria-pressed=true]")?.dataset.section;
+    const filter = section==="inventario" ? stateFilter.value : "";
+    const shortcut = ["pending","promo"].includes(filter);
+    for (const button of document.querySelectorAll(".control-rail [data-jump]")) {
+      button.setAttribute("aria-pressed",String(filter===button.dataset.jump));
+    }
+    ui("editorPanel").classList.toggle("has-shortcut",shortcut);
+    ui("viewTitle").textContent = {
+      resumen:"Resumen del catálogo", inventario:filter==="promo" ? "Promociones" : filter==="pending" ? "Por revisar" : "Inventario",
+      familias:"Categorías y marcas", editorAddPanel:"Nuevo producto", importar:"Importar Excel"
+    }[section] || "Panel del catálogo";
+    ui("quickAdd").hidden = section==="editorAddPanel" || editorPanel.classList.contains("d-none");
+  }
+
+  function goToSection(section) {
+    switchSection(section);
+    history.replaceState(null,"",location.pathname+"#"+section);
+    hideStatus();
+    updateSectionTitle();
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+
+  function openInventory(filter="all",category="",brand="",code="") {
+    selectedCodes.clear();
+    stateFilter.value = filter;
+    categoryFilter.value = category;
+    brandFilter.value = brand;
+    searchQuery = editorSearchInput.value = code;
+    currentPage = 1;
+    goToSection("inventario");
+    renderTable(false);
+    if (code) {
+      const tr = [...editorTableBody.querySelectorAll("tr[data-code]")].find(el=>el.dataset.code===code);
+      if (tr) openEditorProductPreview(tr);
+    }
+  }
+
   function bindEvents() {
     const buttons = [...document.querySelectorAll("[data-section]")];
     const initial = buttons.find(b => "#"+b.dataset.section === location.hash);
-    switchSection(initial?.dataset.section || "inventario");
-    buttons.forEach(b => b.onclick = () => {
-      switchSection(b.dataset.section);
-      history.replaceState(null,"","#"+b.dataset.section);
-      window.scrollTo(0,0);
-      hideStatus();
+    const narrowScreen = matchMedia("(max-width:760px)");
+    const fitFilters = () => {
+      if (!narrowScreen.matches) {
+        categoryFilter.options[0].text = "Todas las categorías";
+        brandFilter.options[0].text = "Todas las marcas";
+        stateFilter.options[0].text = "Todos los estados";
+        editorSearchInput.placeholder = "Buscar por SKU, producto, categoría o marca";
+        return;
+      }
+      categoryFilter.options[0].text = "Categoría";
+      brandFilter.options[0].text = "Marca";
+      stateFilter.options[0].text = "Estado";
+      editorSearchInput.placeholder = "Buscar por nombre, marca o SKU";
+    };
+    fitFilters();
+    narrowScreen.addEventListener("change",fitFilters);
+    switchSection(searchQuery ? "inventario" : initial?.dataset.section || "resumen");
+    ui("quickAdd").onclick = () => { if (!excelImportInProgress) goToSection("editorAddPanel"); };
+    editorPanel.addEventListener("click",event=>{
+      const button = event.target.closest("button");
+      if (!button || excelImportInProgress) return;
+      const {section,go,stat,jump,category,brand,offer} = button.dataset;
+      if (section==="inventario") openInventory();
+      else if (section || go) goToSection(section || go);
+      else if (stat || jump || category || brand || offer) openInventory(stat || jump,category,brand,offer);
     });
     ui("foldRail").onclick = () => {
       ui("foldRail").setAttribute("aria-expanded", String(!editorPanel.classList.toggle("folded")));
     };
+    ui("familySearch").oninput = renderFamilies;
+    ui("exportRows").onclick = downloadInventory;
+    ui("pendingEdits").onclick = () => openInventory("draft");
+    for (const id of ["gridMode","listMode"]) {
+      ui(id).onclick = () => {
+        ui("inventario").classList.toggle("as-grid",id==="gridMode");
+        for (const key of ["gridMode","listMode"]) ui(key).setAttribute("aria-pressed",String(id===key));
+      };
+    }
+    ui("inventoryColumns").onchange = e => {
+      ui("inventario").classList.toggle("hide-"+e.target.value,!e.target.checked);
+    };
+    document.addEventListener("click", e=>{
+      if (!ui("inventoryColumns").contains(e.target)) ui("inventoryColumns").open = false;
+    });
+    ui("inventoryColumns").onkeydown = e=>{
+      if (e.key==="Escape") ui("inventoryColumns").open = false;
+    };
     const refreshFilter = () => {
       selectedCodes.clear();
       currentPage = 1;
-      renderTable();
+      renderTable(false);
     };
-    categoryFilter.onchange = stateFilter.onchange = refreshFilter;
-    document.querySelectorAll("[data-stat]").forEach(button => {
-      button.onclick = () => { stateFilter.value = button.dataset.stat; refreshFilter(); };
+    categoryFilter.onchange = stateFilter.onchange = brandFilter.onchange = refreshFilter;
+    ui("inventorySort").onchange = ui("inventorySize").onchange = () => {
+      pageSize = Number(ui("inventorySize").value);
+      currentPage = 1;
+      renderTable(false);
+    };
+    window.addEventListener("beforeunload", event=>{
+      if (!drafts.size) return;
+      event.preventDefault();
+      event.returnValue = "";
     });
     editorTableBody.addEventListener("change", e => {
       if (!e.target.matches(".pick-item")) return;
@@ -3178,7 +3418,7 @@
         selectedCodes.clear();
         searchQuery = editorSearchInput.value.trim();
         currentPage = 1;
-        renderTable();
+        renderTable(false);
       });
     }
 
@@ -3188,10 +3428,10 @@
         editorSearchInput.value = "";
         searchQuery = "";
         selectedCodes.clear();
-        categoryFilter.value = "";
+        categoryFilter.value = brandFilter.value = "";
         stateFilter.value = "all";
         currentPage = 1;
-        renderTable();
+        renderTable(false);
         editorSearchInput.focus();
       });
     }
@@ -3413,7 +3653,8 @@
         if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage > totalPages) return;
 
         currentPage = nextPage;
-        renderTable();
+        renderTable(false);
+        ui("inventario").scrollIntoView({block:"start"});
       });
     }
 
@@ -3424,6 +3665,7 @@
         const rowEl = target.closest("tr[data-code]");
         if (!rowEl) return;
 
+        if (target.matches("input[data-field]:not([type=file]),textarea[data-field]")) rememberEdit(rowEl);
         if (target.matches('[data-field="price"], [data-field="discount"]')) {
           updateFinalPricePreview(rowEl);
           if (isPreviewSelectedRow(rowEl)) {
@@ -3516,6 +3758,16 @@
 
         const actionButton = target.closest("[data-action]");
         if (actionButton) {
+          const action = actionButton.dataset.action;
+          if (action==="duplicate") return duplicateProduct(rowEl);
+          if (action==="discard") {
+            drafts.delete(rowEl.dataset.baseCode);
+            renderTable(false);
+            return;
+          }
+          if (["toggle-active","delete-custom"].includes(action) && drafts.has(rowEl.dataset.baseCode)) {
+            return showStatus("warning","Guarda o descarta los cambios de esta fila primero.");
+          }
           if (actionButton.dataset.action === "details") {
             ui("modalStatus").textContent = "";
             openEditorProductPreview(rowEl);
@@ -3576,6 +3828,7 @@
     });
 
     window.addEventListener("catalog:changed", () => {
+      if (editorPanel.inert || excelImportInProgress) return;
       renderTable();
       fillCategorySelect();
     });
@@ -3624,11 +3877,13 @@
   async function renderAccess() {
     const renderId = ++accessRenderSequence;
     const session = getSession();
+    ui("quickAdd").hidden = true;
     hideExcelAlert();
     setExcelFileName("");
 
     if (!session || !session.email) {
       if (editorPanel) editorPanel.classList.add("d-none");
+      ui("quickAdd").hidden = true;
       paintLivePreview(null);
       showAccessAlert("warning", "Debes iniciar sesion como administrador para usar Editor.");
       return;
@@ -3637,6 +3892,7 @@
     if (isDesignPreview()) {
       if (!isAdminSession(session)) {
         if (editorPanel) editorPanel.classList.add("d-none");
+        ui("quickAdd").hidden = true;
         paintLivePreview(null);
         showAccessAlert("secondary", "Solo cuentas administrador pueden acceder a Editor.");
         return;
@@ -3664,6 +3920,7 @@
 
     if (!verified.ok) {
       if (editorPanel) editorPanel.classList.add("d-none");
+      ui("quickAdd").hidden = true;
       paintLivePreview(null);
       showAccessAlert("danger", "No se pudo validar una sesion de administrador para usar Editor.");
       return;
