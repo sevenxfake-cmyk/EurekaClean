@@ -1,12 +1,12 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Acerca | EUREKACLEAN</title>
+  <title>Nosotros | Eureka Clean</title>
+  <meta name="description" content="Conoce a Eureka Clean, cómo te asesoramos en tus compras de limpieza y las opciones de recojo y entrega en Lima y Callao.">
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/style-acerca.css?v=20260604scan2">
   <link rel="icon" type="image/png" href="img/logo.png">
   <link rel="stylesheet" href="css/style-auth-admin.css?v=20260605noflicker1">
   <link rel="stylesheet" href="css/style-mobile.css?v=20260605noflicker1">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/presentacion.css?v=6">
   <link rel="stylesheet" href="css/shop.css?v=4">
   <link rel="stylesheet" href="css/pie.css?v=1">
+  <link rel="stylesheet" href="css/style-acerca.css?v=ec1216nos">
   <script src="js/presentacion.js?v=ec1216pie" defer></script>
 </head>
 
@@ -39,61 +40,133 @@
         <li><a class="nav-link" href="index.html">Inicio</a></li>
         <li><a class="nav-link" href="tienda.html">Catálogo</a></li>
         <li><a class="nav-link" href="tienda.html?ofertas=1">Ofertas</a></li>
-        <li><a class="nav-link" href="acerca.html">Nosotros</a></li>
+        <li><a class="nav-link" href="acerca.html" aria-current="page">Nosotros</a></li>
         <li><a class="nav-link" href="contacto.html">Contacto</a></li>
         <li data-admin-only><a class="nav-link nav-editor-link" href="editor.html">Editor</a></li>
       </ul></div>
     </div>
   </nav>
 
-  <main class="ec-public ec-company">
-<div class="company-opening">
-  <header class="company-portrait">
-    <div class="company-copy">
-      <h1>Somos <em>Eureka Clean.</em></h1>
-      <p>Abastecemos hogares, oficinas y empresas con productos de limpieza industrial y doméstica. Te asesoramos al elegir, coordinamos la entrega a domicilio y te acompañamos en la reposición.</p>
-      <div class="company-actions"><a class="ec-button" href="tienda.html">Explorar catálogo</a><a href="contacto.html">Hablar con ventas ↗</a></div>
-    </div>
-    <div class="company-gallery">
-      <img src="img/banner-vacuum.jpg" alt="Aspiradora para el cuidado de pisos" fetchpriority="high">
-      <nav aria-label="Familias de productos de limpieza">
-        <a href="tienda.html?q=guante"><img src="img/productos/UNI01061.png" alt="">Guantes</a>
-        <a href="tienda.html?q=escoba"><img src="img/productos/UNI00954.png" alt="">Escobas</a>
-        <a href="tienda.html?q=dispensador"><img src="img/productos/UNI00911.png" alt="">Dispensadores</a>
+  <main class="about">
+    <header class="about-lead">
+      <div class="about-intro">
+        <span class="about-kicker">Sobre nosotros</span>
+        <h1>Somos<br>Eureka <span>Clean</span></h1>
+        <p>Abastecemos a empresas, edificios y hogares con productos de limpieza profesional y doméstica. Te ayudamos a elegir qué comprar, cuánto pedir y cuándo reponerlo.</p>
+        <div class="about-actions">
+          <a class="about-button" href="contacto.html">Hablar con ventas <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="about-button about-outline" href="tienda.html"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Ver catálogo</a>
+        </div>
+      </div>
+      <div class="about-portrait">
+        <img src="img/home/cotizaciones.webp" width="1536" height="1024" fetchpriority="high" alt="Representante de Eureka Clean junto a productos y utensilios de limpieza">
+        <svg class="about-glint" viewBox="0 0 94 103" fill="currentColor" aria-hidden="true">
+          <path d="M35 21Q38 56 68 60Q38 64 35 99Q32 64 2 60Q32 56 35 21Z"/>
+          <path fill="white" d="M71 0Q73 19 90 21Q73 23 71 42Q69 23 52 21Q69 19 71 0Z"/>
+        </svg>
+        <a href="#entregas" class="about-location">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+          Lima y Callao <svg class="ico" aria-hidden="true"><use href="#i-down"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <section class="about-facts" aria-label="Eureka Clean en cifras">
+      <div>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="7"/><path d="m7 14-2 8 7-3 7 3-2-8m-8-5 2 2 4-4"/></svg>
+        <strong>10<span>+</span></strong><span class="fact-description">Años en el mercado</span>
+      </div>
+      <div>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0m0-16a4 4 0 0 1 0 8m2 3q4 1 4 5"/></svg>
+        <strong>300<span>+</span></strong><span class="fact-description">Clientes recurrentes</span>
+      </div>
+      <div>
+        <svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg>
+        <strong>95<span>%</span></strong><span class="fact-description">Entregas a tiempo</span>
+      </div>
+      <div>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg>
+        <strong>24 <span>h</span></strong><span class="fact-description">Despacho promedio</span>
+      </div>
+    </section>
+
+    <section class="about-split about-purpose" aria-labelledby="purposeTitle" data-appear>
+      <img src="img/home/hero-about-cleaning.jpg" alt="Limpieza de un espejo con guantes y plumero" width="6692" height="4461" loading="lazy" decoding="async">
+      <div>
+        <span class="about-kicker">Nuestro propósito</span>
+        <h2 id="purposeTitle">Que nunca te falte lo esencial</h2>
+        <article>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 7-7V4l3-3v2h2l-3 3h-2"/></svg>
+          <div><h3>Nuestra misión</h3><p>Facilitar tus compras de limpieza, desde la elección de los productos hasta la entrega en tu puerta.</p></div>
+        </article>
+        <article>
+          <svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>
+          <div><h3>Nuestra visión</h3><p>Ser el proveedor al que vuelves por la atención cercana, las recomendaciones útiles y el cumplimiento de cada entrega.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="about-steps" id="compromisos" aria-labelledby="stepsTitle" data-appear>
+      <span class="about-kicker">Cómo trabajamos</span>
+      <h2 id="stepsTitle">De la cotización a la reposición</h2>
+      <ol>
+        <li><span><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></span>
+          <h3>Recibimos tu lista</h3><p>Envíanos tu pedido por la web, WhatsApp o teléfono. Confirmamos los precios y el stock.</p></li>
+        <li><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19l-5 3V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8Z"/><path d="m8 11 3 3 5-6"/></svg></span>
+          <h3>Te asesoramos</h3><p>Comparamos marcas y presentaciones según tu espacio, la frecuencia de uso y tu presupuesto.</p></li>
+        <li><span><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span>
+          <h3>Preparamos el pedido</h3><p>Revisamos los productos y las cantidades. Coordinamos contigo el horario de recojo o entrega.</p></li>
+        <li><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 0-15-6L3 8m0-5v5h5m-5 5a9 9 0 0 0 15 6l3-3m0 5v-5h-5"/></svg></span>
+          <h3>Planificamos la reposición</h3><p>Revisamos contigo qué productos se agotan primero y ajustamos las cantidades para tu próxima compra.</p></li>
+      </ol>
+    </section>
+
+    <section class="about-split about-shipping" id="entregas" aria-labelledby="shippingTitle" data-appear>
+      <div>
+        <span class="about-kicker">Lima y Callao</span>
+        <h2 id="shippingTitle">Cobertura y entregas</h2>
+        <p>El monto de tu pedido determina la modalidad. Antes del despacho confirmamos el stock, tus datos y el horario.</p>
+        <dl>
+          <div>
+            <dt>Menos de S/ 400</dt>
+            <dd><strong>Recojo en tienda</strong>Te avisamos cuando tu pedido esté listo. Validamos tus datos al recogerlo en la tienda principal.</dd>
+          </div>
+          <div>
+            <dt>De S/ 400 a S/ 3,999</dt>
+            <dd><strong>Entrega en 24 h aprox.</strong>Sujeto a costo de flete. Coordinamos el horario contigo.</dd>
+          </div>
+          <div>
+            <dt>Desde S/ 4,000</dt>
+            <dd><strong>Preparación en 48 h aprox.</strong>Envío gratis a una sola dirección dentro de nuestra zona de cobertura.</dd>
+          </div>
+        </dl>
+      </div>
+      <figure>
+        <video controls playsinline preload="none" poster="img/home/reparto-lima.webp" width="1280" height="720" aria-label="Rutas de reparto de Eureka Clean" aria-describedby="routeCaption">
+          <source src="media/reparto-lima.mp4" type="video/mp4">
+          <a href="media/reparto-lima.mp4">Ver video de reparto</a>
+        </video>
+        <figcaption id="routeCaption">
+          <span><svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg> Desde la Alameda Las Malvinas</span>
+          <span class="visually-hidden">El video ilustra rutas de reparto a distritos de Lima y Callao. Música instrumental sin diálogo.</span>
+          <a href="contacto.html">Consultar mi distrito <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="about-reorder" aria-labelledby="reorderTitle" data-appear>
+      <div>
+        <h2 id="reorderTitle">¿Compras para tu empresa?</h2>
+        <p>Preparamos una propuesta de abastecimiento según el consumo de tu edificio, oficina, hotel, restaurante, colegio o clínica.</p>
+        <a class="about-button" href="contacto.html">Solicitar una cotización <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <nav aria-label="Categorías de limpieza">
+        <a href="tienda.html?q=guante"><img src="img/productos/UNI01061.png" alt="" loading="lazy">Guantes <svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <a href="tienda.html?q=escoba"><img src="img/productos/UNI00954.png" alt="" loading="lazy">Escobas <svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <a href="tienda.html?q=dispensador"><img src="img/productos/UNI00911.png" alt="" loading="lazy">Dispensadores <svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></a>
       </nav>
-    </div>
-  </header>
-  <section class="company-facts" aria-label="La empresa en cifras" data-appear><div><strong>10+</strong><span>Años en el mercado</span></div>
-<div><strong>300+</strong><span>Clientes recurrentes</span></div>
-<div><strong>95%</strong><span>Pedidos entregados a tiempo</span></div>
-<div><strong>24h</strong><span>Tiempo promedio de despacho</span></div></section>
-</div>
-<section class="company-purpose" aria-label="Misión y visión" data-appear>
-  <article><h2>Nuestra misión</h2><p>Facilitar la compra de productos de limpieza con asesoría y entrega a domicilio.</p></article>
-  <article><h2>Nuestra visión</h2><p>Ser un proveedor de referencia por nuestro cumplimiento y la atención cercana a cada cliente.</p></article>
-</section>
-<section class="ec-feature ec-process" data-appear><img src="img/home/hero-about-cleaning.jpg" alt="Materiales de limpieza" loading="lazy"><div><h2>Cómo trabajamos</h2><ol><li><strong>Recepción de pedido</strong><br>Recibimos tu solicitud por web, WhatsApp o llamada y validamos disponibilidad.</li>
-<li><strong>Asesoría de productos</strong><br>Te sugerimos las opciones adecuadas según uso, presupuesto y tipo de espacio.</li>
-<li><strong>Preparación y despacho</strong><br>Armamos el pedido con control de calidad y coordinamos entrega a domicilio.</li>
-<li><strong>Postventa y recompra</strong><br>Damos seguimiento para reposiciones, nuevos pedidos y mejoras de surtido.</li></ol></div></section>
-<section class="ec-wrap ec-shipping" aria-labelledby="entregas" data-appear>
-  <h2 id="entregas">Cobertura y entregas</h2>
-  <p>Antes de programar el despacho, confirmamos el stock, los datos de contacto y el horario de recepción.</p>
-  <div class="ec-shipping-options">
-    <article><p>Pedidos menores de S/ 400</p><h3>Recojo en tienda</h3><p>El recojo se realiza en nuestra tienda principal. Te notificaremos cuando tu pedido se encuentre listo para retiro y validaremos los datos de compra en el punto de entrega.</p></article>
-    <article><p>Pedidos desde S/ 400 hasta S/ 3,999</p><h3>Entrega en 24 h aprox.</h3><p>Se entregan en un plazo aproximado de 24 horas, sujeto a costo de flete. La ventana horaria se coordina previamente para garantizar una recepción adecuada.</p></article>
-    <article><p>Pedidos desde S/ 4,000</p><h3>Preparación en 48 h aprox.</h3><p>Se preparan en un plazo aproximado de 48 horas y se entregan en la ubicación indicada sin costo de envío. Este beneficio aplica a una sola dirección dentro de nuestra zona de cobertura.</p></article>
-  </div>
-</section>
-<section class="ec-wrap ec-service" aria-labelledby="compromisos" data-appear>
-  <img src="img/banner-cleaning-bucket.jpg" alt="Balde e implementos para la limpieza de pisos" loading="lazy">
-  <div><h2 id="compromisos">Compromisos del servicio</h2>
-    <dl><dt>Cotización y stock</dt><dd>Atendemos por web, llamada y WhatsApp. Confirmamos disponibilidad y precios al cotizar.</dd>
-    <dt>Asesoría de productos</dt><dd>Recomendamos materiales de limpieza y desinfección según el espacio y la frecuencia de uso.</dd>
-    <dt>Entrega y reposición</dt><dd>Coordinamos el horario de entrega y damos seguimiento a tu próxima compra.</dd></dl>
-  </div>
-</section>
-<section class="ec-invite" data-appear><h2>Abastece tu negocio</h2><p>Atendemos hogares, oficinas, restaurantes, hoteles, colegios, clínicas, comercios, condominios y equipos de mantenimiento. Podemos preparar una propuesta de compra recurrente según tu consumo.</p><a class="ec-button" href="contacto.html">Hablar con ventas<span aria-hidden="true">↗</span></a> <a href="tienda.html">Ver catálogo ↗</a></section></main>
+    </section>
+  </main>
   <footer class="store-foot">
     <div class="foot-end"><a href="index.html">Eureka Clean</a><a href="tienda.html">Catálogo</a><a href="contacto.html">Contacto</a></div>
   </footer>
@@ -103,28 +176,3 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
