@@ -113,7 +113,7 @@
     for (const group of Object.values(catalog)) {
       for (const raw of group.items) {
         const item = api.applyConfigToItem(raw,config,promos);
-        if (!item.active) continue;
+        if (!item.active || !(Number(item.price)>0)) continue;
         index.push(brands.normalize([item.name,item.code,group.label,item.description].join(" ")));
         if (item.isPromotion) deals.push({...item,categoryLabel:group.label});
         const key = brands.identify(item);
@@ -135,6 +135,8 @@
     byId("brandLinks").replaceChildren(...withLogo.map(m => makerLink(m)));
     if (directory.open) showDirectory();
     deals.sort((a,b) => b.discountPct - a.discountPct);
+    const link=document.querySelector(".see-deals");
+    if(link && deals.length) link.lastChild.textContent=" Hasta "+deals[0].discountPct+"% de descuento";
     offers.replaceChildren(...deals.slice(0,12).map(offerLink));
     if (!deals.length) offers.append(create("p","","No hay ofertas disponibles por ahora."));
     byId("ofertas").querySelector(".rail-buttons").hidden = deals.length <= 2;
@@ -225,6 +227,8 @@
   let ready = false;
   window.addEventListener("catalog:changed", () => { if (ready) renderHome(); });
   api.refreshBackendCatalog(true).then(renderHome).catch(() => {
+    const link=document.querySelector(".see-deals");
+    if(link && deals.length) link.lastChild.textContent=" Hasta "+deals[0].discountPct+"% de descuento";
     offers.replaceChildren(create("p","","No se pudieron cargar las ofertas."));
   }).finally(() => {
     ready = true;

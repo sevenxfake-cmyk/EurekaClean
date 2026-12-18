@@ -55,7 +55,7 @@
       const categoryLabel = String(category && category.label ? category.label : categoryKey || "Catalogo").trim();
       const products = category && Array.isArray(category.items) ? category.items : [];
       products.forEach((item) => {
-        if (!item || item.active === false) return;
+        if (!item || item.active === false || !(Number(item.price)>0)) return;
         const name = String(item.name || "").trim();
         const code = String(item.code || "").trim();
         if (!name) return;
@@ -120,8 +120,9 @@
     if (normalized.length < 2) return [];
     const admin = isAdminSession(getSession());
     const terms = normalized.split(" ");
-    return items
-      .filter(item => terms.every(part => item.haystack.includes(part) || (admin && normalizeSearchText(item.code).includes(part))))
+    const describe=item=>item.haystack + (admin ? " "+normalizeSearchText(item.code) : "");
+    const search=window.EUREKA_CATALOG?.search;
+    return (search?search(items,terms,describe):items.filter(item=>terms.every(t=>describe(item).includes(t))))
       .sort((left, right) => {
         const leftName = normalizeSearchText(left.name);
         const rightName = normalizeSearchText(right.name);

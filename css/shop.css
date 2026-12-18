@@ -191,3 +191,68 @@ html .shopbar .shop-search input{box-sizing:border-box}
 html .ec-site .shopbar .nav-cart-link,html .ec-site .shopbar .nav-account-link{flex-shrink:0}
 #menu .nav-theme-item{display:block!important}
 html .ec-site .ec-public .welcome h1{color:white!important}
+
+.quick-store{display:none}
+@media screen and (max-width:767.98px){
+ html:has(.quick-store){scroll-padding-bottom:84px}
+ html body.ec-site:has(.quick-store){padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
+ .quick-store{position:fixed;inset:auto 0 0;z-index:1028;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 3px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #07271f0d}
+ .quick-store a{position:relative;text-decoration:none;color:var(--sub);font:600 clamp(10px,2.7vw,12px)/1.2 system-ui;min-height:53px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:13px}
+ .quick-store a[aria-current],.quick-store a:active{background:var(--soft);color:var(--green)}
+ .quick-store small{position:absolute;left:55%;top:0;min-width:17px;padding:2px 4px;border-radius:20px;text-align:center;color:#14332a;background:var(--lime);font-size:10px}
+ body:is(.modal-open,.proforma-drawer-open,.expanded-store,.proforma-print-mode) .quick-store,body:has(input:focus,textarea:focus,dialog[open]) .quick-store,html body.ec-site #mobileProformaBar{display:none!important}
+ html body.page-tienda #bottomNotice{bottom:calc(80px + env(safe-area-inset-bottom))}
+ html body.page-contacto .foot-end{padding:16px 0}
+}
+#productPreviewModal .detail-photo{overflow:hidden}
+#productPreviewModal #productPreviewImage{cursor:zoom-in;transition:transform .26s}
+#productPreviewModal #productPreviewImage.enlarged{transform:scale(1.85);cursor:zoom-out}
+#productPreviewModal .photo-zoom{position:absolute;right:14px;bottom:14px;border-radius:50%;display:grid;place-items:center;width:40px;height:40px;background:#fff;color:#155245;border:1px solid #ccded8;box-shadow:0 4px 12px #133f3212}
+@media(prefers-reduced-motion:reduce){#productPreviewModal #productPreviewImage{transition:none}}
+@media screen{
+ html body.page-proforma-send .proforma-section{background:var(--paper)!important;padding:42px 0}
+ html body.page-proforma-send .container{max-width:1380px;width:95%}
+ html body.page-proforma-send .proforma-shell,html body.page-proforma-send .proforma-head{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+ html body.page-proforma-send .proforma-head h1{font-size:clamp(30px,3vw,48px);font-weight:800;letter-spacing:-.05em;color:var(--ink)!important}
+ html body.page-proforma-send .proforma-head p,html body.page-proforma-send .proforma-send-actions p{color:var(--sub)!important}
+ .page-proforma-send .atlas-rail{display:none}
+ #sendPanel{align-items:start;margin-top:0}
+ html body.page-proforma-send #sendPanel .proforma-card{box-shadow:var(--lift);background:var(--surface)!important;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2vw,28px);color:var(--ink)}
+ #sendPanel .proforma-send-actions h2{font-size:26px;letter-spacing:-.04em;color:var(--ink)!important}
+ #sendPanel .proforma-send-actions .btn{background:var(--paper)!important;border-radius:12px;min-height:44px;padding:11px;line-height:1.35;color:var(--ink)!important;border:1px solid var(--line);font-weight:650;font-size:14px;white-space:normal}
+ #sendPanel .proforma-send-actions .btn:hover{border-color:var(--green)}
+ #sendPanel #sendAutoBtn{background:var(--action)!important;color:#fff!important;opacity:1;padding:14px}
+ #sendPanel .proforma-send-kicker{font-weight:750;color:var(--green);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+ #sendPanel #sendAutoInfo{padding:6px 0 12px}
+ #sendPanel #sendAutoInfo.received{background:var(--soft);padding:14px;border-radius:12px}
+ #sendPanel .doc-logo{object-fit:contain}
+ #sendPanel .doc-wrap{border-top:5px solid #087954;overflow-wrap:anywhere}
+ @media(max-width:991px){
+   #sendPanel .col-lg-4{order:-1}
+   #sendPanel .proforma-send-actions{position:static}
+   #sendPanel .doc-header{display:grid;grid-template-columns:1fr;gap:12px}
+   html body.page-proforma-send #sendPanel .proforma-send-preview-card{padding:0}
+   #sendPanel .doc-customer-grid{grid-template-columns:1fr}
+ }
+}
+.page-proforma-send .send-head{margin:0 0 14px}
+.page-proforma-send .send-head .proforma-head{display:block;max-width:100%;white-space:normal!important}
+html body.page-proforma-send .send-head .proforma-head p{white-space:normal!important;overflow:visible;line-height:1.45;margin:8px 0}
+#sendCost{font-size:19px;font-weight:720;color:var(--green);margin-bottom:14px}
+html body.page-proforma-send #sendPanel .doc-logo{width:52px;height:74px;object-fit:contain;border:none;flex:none}
+#sendPanel .doc-brand{min-width:0;flex-wrap:wrap}
+#sendPanel .doc-company{min-width:0}
+html body.page-proforma-send .doc-company p{overflow-wrap:anywhere}
+@media screen and (max-width:575px){
+ html body.page-proforma-send .container{padding:0 8px}
+ #sendPanel .doc-wrap{padding:12px}
+ #sendPanel .doc-brand{display:grid;grid-template-columns:40px minmax(0,1fr)}
+ html body.page-proforma-send #sendPanel .doc-logo{width:40px;height:58px}
+ #sendPanel .doc-company-name{font-size:16px}
+}
+html body.page-login.ec-site .management-link{margin-top:20px;width:100%;color:var(--green);background:var(--soft);text-decoration:none;min-height:44px}
+@media print{.quick-store,.send-head,#sendCost{display:none!important}}
+@media screen and (max-width:767.98px){
+ html body.page-login .shopbar #navAuthSlot button.auth-logout-btn{display:none!important}
+ html body.page-login .shopbar .bar-editor{display:none!important}
+}

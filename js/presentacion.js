@@ -60,3 +60,48 @@
     document.querySelectorAll("[data-appear]").forEach(section => observer.observe(section));
   }
 })();
+
+(() => {
+  if(document.body.matches(".page-editor,.proforma-print-mode") || location.search.includes("print=1"))return;
+  const current=location.pathname.split("/").pop()||"index.html";
+  const nav=document.createElement("nav");
+  nav.className="quick-store";
+  nav.setAttribute("aria-label","Accesos rápidos");
+  const offer=current==="tienda.html" && new URLSearchParams(location.search).get("ofertas")==="1";
+  const active=offer?"tienda.html?ofertas=1":current.replace("proforma-enviar","proforma");
+  nav.innerHTML=[["index.html","home","Inicio"],["tienda.html","grid","Catálogo"],["tienda.html?ofertas=1","tag","Ofertas"],["proforma.html","cart","Proforma"],["contacto.html","chat","Contacto"]].map(([url,icon,title])=>{
+    const shape=icon==="home"?'<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/>':icon==="chat"?'<path d="M21 11a9 9 0 0 1-13 8l-5 2 1.5-5A9 9 0 1 1 21 11ZM8 10h8m-8 4h5"/>':`<use href="#i-${icon}"/>`;
+    return `<a href="${url}" ${active===url?'aria-current="page"':""}><svg class="ico" aria-hidden="true">${shape}</svg>${title}${icon==="cart"?"<small hidden></small>":""}</a>`;
+  }).join("");
+  document.body.append(nav);
+  const count=document.querySelector(".shopbar .nav-cart-count");
+  if(count){
+    const badge=nav.querySelector("small");
+    const sync=()=>{
+      badge.hidden=count.hidden||!Number(count.textContent);
+      badge.textContent=count.textContent;
+    };
+    new MutationObserver(sync).observe(count,{attributes:true,childList:true,subtree:true});
+    sync();
+  }
+  const photo=document.getElementById("productPreviewImage");
+  if(!photo)return;
+  const zoom=document.createElement("button");
+  zoom.type="button";
+  zoom.className="photo-zoom";
+  photo.parentElement.append(zoom);
+  function setZoom(on){
+    photo.classList.toggle("enlarged",on);
+    zoom.setAttribute("aria-label",on?"Reducir imagen":"Ampliar imagen");
+    zoom.setAttribute("aria-pressed",String(on));
+    zoom.innerHTML=`<svg class="ico"><use href="#i-${on?"collapse":"expand"}"/></svg>`;
+  }
+  zoom.onclick=photo.onclick=()=>setZoom(!photo.classList.contains("enlarged"));
+  photo.onpointermove=e=>{
+    const r=photo.parentElement.getBoundingClientRect();
+    if(e.pointerType==="mouse")photo.style.transformOrigin=`${100*(e.clientX-r.left)/r.width}% ${100*(e.clientY-r.top)/r.height}%`;
+  };
+  photo.onpointerleave=()=>photo.style.transformOrigin="";
+  new MutationObserver(()=>setZoom(false)).observe(photo,{attributes:true,attributeFilter:["src"]});
+  setZoom(false);
+})();

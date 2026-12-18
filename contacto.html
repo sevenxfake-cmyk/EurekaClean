@@ -15,10 +15,11 @@
   <script src="js/app-config.js?v=ec1214"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
-  <link rel="stylesheet" href="css/presentacion.css?v=5">
-  <link rel="stylesheet" href="css/shop.css?v=4">
+  
+  <link rel="stylesheet" href="css/shop.css?v=ec17">
   <link rel="stylesheet" href="css/pie.css?v=1">
-  <script src="js/presentacion.js?v=ec1216pie" defer></script>
+  <script src="js/presentacion.js?v=ec17" defer></script>
+  <link rel="stylesheet" href="css/contacto.css">
 </head>
 
 <body id="inicio" class="page-contacto ec-site">
@@ -47,9 +48,21 @@
     </div>
   </nav>
 
-  <main class="ec-public ec-contact">
-<section class="ec-desk"><header><h1>Hablemos de<br><i>tu pedido.</i></h1><p>Solicita una cotización o recomendación técnica. Nuestro equipo responde en horario laboral y da prioridad a las consultas comerciales.</p><img src="img/banner-cleaning-gloves.jpg" alt="Guantes de limpieza" fetchpriority="high"></header>
-<div class="ec-paper"><h2>Solicita una cotización</h2><p>Prepara tu consulta y envíala por WhatsApp.</p><form id="contactForm" novalidate>
+  <main class="ec-connect">
+    <section class="consult">
+      <header>
+        <span class="eyeline">Atención comercial</span>
+        <h1>Hablemos de<br><em>tu pedido.</em></h1>
+        <p>Te ayudamos a elegir productos, confirmar cantidades y coordinar entregas en Lima y Callao.</p>
+        <a href="tel:+51981292376" class="direct">+51 981 292 376 <span>↗</span></a>
+        <a href="mailto:eurekaverdeweb@gmail.com">eurekaverdeweb@gmail.com</a>
+        <div class="consult-image"><img src="img/home/cotizaciones.webp" alt="Equipo de Eureka Clean y productos de limpieza" fetchpriority="high"></div>
+      </header>
+      <div class="form-wrap"><span class="eyeline">Consulta por WhatsApp</span><h2>¿Qué necesitas?</h2>
+        <div class="topics" aria-label="Elegir asunto">
+          <button type="button">Cotización</button><button type="button">Entrega</button><button type="button">Asesoría</button>
+        </div>
+        <form id="contactForm" novalidate>
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="name">Nombre</label>
@@ -60,23 +73,28 @@
                   <input id="phone" autocomplete="tel" type="tel" class="form-control" placeholder="999 000 111" required>
                 </div>
                 <div class="col-12">
-                  <label class="form-label fw-semibold" for="email">Correo</label>
-                  <input id="email" autocomplete="email" type="email" class="form-control" placeholder="nombre@correo.com" required>
+                  <label class="form-label fw-semibold" for="email">Correo (opcional)</label>
+                  <input id="email" autocomplete="email" type="email" class="form-control" placeholder="nombre@correo.com">
                 </div>
                 <div class="col-12">
-                  <label class="form-label fw-semibold" for="subject">Asunto</label>  <input id="subject" type="text" class="form-control" placeholder="Ejemplo : Cotización para oficina" required>
+                  <label class="form-label fw-semibold" for="subject">Asunto</label>  <input id="subject" type="text" class="form-control" placeholder="Ej. Cotización para un edificio" required>
                 </div>
                 <div class="col-12">
                   <label class="form-label fw-semibold" for="message">Mensaje</label>
-                  <textarea id="message" rows="5" class="form-control" placeholder="Cuéntanos qué productos necesitas" required></textarea>
+                  <textarea id="message" rows="3" class="form-control" placeholder="Cuéntanos qué productos necesitas" required></textarea>
                 </div>
               </div>
 
               <button class="ec-button" type="submit">Continuar en WhatsApp ↗</button>
 <div class="alert d-none mt-3" id="formAlert" role="alert"></div>
             </form></div></section>
-<section class="ec-wrap ec-columns" data-appear><h2>Atención comercial</h2><dl class="ec-directory"><dt>WhatsApp</dt><dd><a href="https://wa.me/51981292376">+51 981 292 376 ↗</a></dd><dt>Correo</dt><dd><a href="mailto:eurekaverdeweb@gmail.com">eurekaverdeweb@gmail.com ↗</a></dd><dt>Horario</dt><dd>Lunes a sábado, de 8 a. m. a 6 p. m.</dd><dt>Coordinación de pedidos</dt><dd>Confirmamos disponibilidad, horario y datos de entrega antes del despacho. <a href="acerca.html#entregas">Consultar condiciones por monto</a></dd></dl></section>
-<section class="ec-map" data-appear><div><h2>Visita nuestra tienda</h2><p>En nuestra tienda de Lima puedes revisar los productos y recibir asesoría en persona.</p><p>12°02′42.5″ S · 77°02′48.8″ O</p><a class="ec-button" href="https://www.google.com/maps/search/?api=1&query=-12.045139,-77.046889">Cómo llegar<span aria-hidden="true">↗</span></a></div><iframe
+<section class="visit" data-appear><div>
+      <span class="eyeline">Lima, Perú</span>
+      <h2>Visita nuestra tienda</h2>
+      <p>Atendemos de lunes a sábado, de 8 a. m. a 6 p. m.</p>
+      <a class="ec-button" href="https://www.google.com/maps/search/?api=1&query=-12.045139,-77.046889">Cómo llegar ↗</a>
+      <a href="acerca.html#entregas">Consultar condiciones de entrega →</a>
+    </div><iframe
               class="visit-map"
               title="Ubicación de Eureka Clean"
               loading="lazy"
@@ -87,12 +105,19 @@
     <div class="foot-end"><a href="index.html">Eureka Clean</a><a href="tienda.html">Catálogo</a><a href="contacto.html">Contacto</a></div>
   </footer>
 
-  <a class="wa-float" href="https://wa.me/51981292376?text=Hola%20EUREKACLEAN,%20quiero%20asesor%C3%ADa%20de%20productos." target="_blank" rel="noopener" aria-label="Abrir chat de WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+
 
   <script>
     const form = document.getElementById('contactForm');
     const formAlert = document.getElementById('formAlert');
 
+    const subjectInput = document.getElementById("subject");
+    document.querySelectorAll(".topics button").forEach(btn=>btn.onclick=()=>{
+      subjectInput.value=btn.textContent;
+      subjectInput.dispatchEvent(new Event("input"));
+      document.getElementById("message").focus();
+    });
+    subjectInput.oninput=()=>document.querySelectorAll(".topics button").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.textContent===subjectInput.value)));
     function buildMessage() {
       const name = document.getElementById('name').value.trim();
       const phone = document.getElementById('phone').value.trim();
@@ -117,8 +142,8 @@
     });
   </script>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
-  <script src="js/catalog-store.js?v=ec1214"></script>
-  <script src="js/auth-ui.js?v=ec1216ficha"></script>
+  <script src="js/catalog-store.js?v=ec17"></script>
+  <script src="js/auth-ui.js?v=ec17"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>
 </html>

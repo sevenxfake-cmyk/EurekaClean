@@ -6,11 +6,11 @@
   const PROFORMA_LAST_KEY_PREFIX = "eurekaclean_proforma_last_";
   const WHATSAPP_NUMBER = String(window.EUREKA_ORDER_WHATSAPP || "51981292376");
   const ORDER_EMAIL = String(window.EUREKA_ORDER_EMAIL || "eurekaverdeweb@gmail.com");
-  const LOGO_PATH = "img/logo_proforma.png";
+  const LOGO_PATH = "img/logo.png";
   const COMPANY_INFO = {
     name: "EUREKACLEAN S.A.C.",
     ruc: "20614833140",
-    address: "Lima, Peru",
+    address: "Lima, Perú",
     phone: "+51 981 292 376",
     email: "eurekaverdeweb@gmail.com"
   };
@@ -54,7 +54,7 @@
   }
 
   function formatMoney(value) {
-    return `S/. ${Number(value || 0).toFixed(2)}`;
+    return `S/ ${Number(value || 0).toFixed(2)}`;
   }
 
   function formatDateLabel(isoDate) {
@@ -214,18 +214,18 @@
           <p><span>Cliente:</span> <strong>${escapeHtml(record.customerName)}</strong></p>
           <p><span>RUC:</span> <strong>${escapeHtml(record.customerRuc)}</strong></p>
           <p><span>Correo:</span> <strong>${escapeHtml(record.customerEmail)}</strong></p>
-          <p><span>Telefono:</span> <strong>${escapeHtml(record.customerPhone || "-")}</strong></p>
+          <p><span>Teléfono:</span> <strong>${escapeHtml(record.customerPhone || "-")}</strong></p>
           <p><span>Departamento:</span> <strong>${escapeHtml(record.customerDepartment || "-")}</strong></p>
           <p><span>Distrito:</span> <strong>${escapeHtml(record.customerDistrict || "-")}</strong></p>
-          <p><span>Direccion:</span> <strong>${escapeHtml(record.customerAddress || "-")}</strong></p>
-          <p><span>Condicion:</span> <strong>Contado</strong></p>
+          <p><span>Dirección:</span> <strong>${escapeHtml(record.customerAddress || "-")}</strong></p>
+          <p><span>Condición:</span> <strong>Contado</strong></p>
         </section>
         <div class="table-responsive">
           <table class="table table-sm doc-table align-middle mb-3">
             <thead>
               <tr>
                 <th>N°</th>
-                <th>Descripcion</th>
+                <th>Descripción</th>
                 <th class="text-end">Cant.</th>
                 <th class="text-end">V. Unit.</th>
                 <th class="text-end">Importe</th>
@@ -283,7 +283,7 @@
       `MONTO TOTAL REFERENCIAL: ${formatMoney(record.totalAmount)}`,
       "",
       "¿Pueden confirmar la disponibilidad, el importe final y cómo puedo pagar?",
-      "Esta proforma de prueba no es una boleta ni un comprobante de pago."
+      "Esta proforma no es una boleta ni un comprobante de pago."
     ];
     return parts.filter((part) => part !== "").join("\n").slice(0, 9500);
   }
@@ -309,63 +309,38 @@
     window.location.href = url;
   }
 
-  async function checkAutomaticDelivery() {
-    if (!sendAutoBtn || !sendAutoInfo) return;
-    sendAutoBtn.disabled = true;
-    try {
-      const response = await fetch("/api/order-notify", { method: "GET", cache: "no-store" });
-      if (!response.ok) throw new Error("Sin servicio configurado");
-      const data = await response.json();
-      if (data.ready === true) {
-        sendAutoBtn.disabled = false;
-        sendAutoInfo.textContent = "Notificación automática disponible. Al confirmar se intentará enviar al correo y WhatsApp del comercio.";
-      } else {
-        sendAutoInfo.textContent = "Envío automático pendiente de configurar (correo y WhatsApp Business API). Usa las opciones manuales.";
-      }
-    } catch (error) {
-      sendAutoInfo.textContent = "Servicio automático no disponible. Puedes enviar tu pedido desde WhatsApp o tu aplicación de correo.";
-    }
+  const receiptKey=()=>"ec.pedido."+currentRecord.id;
+  function showReceipt(id){
+    sendAutoBtn.disabled=true;
+    sendAutoBtn.textContent="Pedido recibido · "+id;
+    sendAutoInfo.textContent="Guarda el número "+id+" para tus consultas. Nuestro equipo confirmará la disponibilidad y la entrega.";
+    sendAutoInfo.classList.add("received");
   }
-
-  async function requestAutomaticDelivery() {
-    if (!currentRecord || !sendAutoBtn || sendAutoBtn.disabled) return;
-    sendAutoBtn.disabled = true;
-    sendAutoBtn.textContent = "Procesando solicitud...";
-    try {
-      const response = await fetch("/api/order-notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serial: currentRecord.serial,
-          customer: {
-            name: currentRecord.customerName,
-            email: currentRecord.customerEmail,
-            phone: currentRecord.customerPhone,
-            ruc: currentRecord.customerRuc,
-            address: currentRecord.customerAddress
-          },
-          items: currentRecord.items.map((item) => ({
-            code: item.code,
-            qty: item.qty
-          }))
-        })
-      });
-      const result = await response.json();
-      const emailSent = result.email === "sent";
-      const whatsappSent = result.whatsapp === "sent";
-      if (emailSent && whatsappSent) {
-        setAlert("success", `Pedido ${result.reference || currentRecord.serial} notificado al correo y WhatsApp del comercio. Importe validado: ${formatMoney(result.total)}.`);
-        sendAutoBtn.textContent = "Notificación enviada";
-      } else {
-        setAlert("warning", `Resultado: correo ${emailSent ? "enviado" : "no enviado"}; WhatsApp ${whatsappSent ? "enviado" : "no enviado"}. No se confirmará ningún canal sin respuesta del proveedor. Puedes utilizar los botones manuales.`);
-        sendAutoBtn.textContent = "Reintentar notificación";
-        sendAutoBtn.disabled = !(result && result.ready);
+  function checkAutomaticDelivery(){
+    const id=localStorage.getItem(receiptKey());
+    if(id)showReceipt(id);
+  }
+  async function requestAutomaticDelivery(){
+    if(!currentRecord||sendAutoBtn.disabled)return;
+    sendAutoBtn.disabled=true;
+    sendAutoBtn.textContent="Enviando…";
+    sendAutoInfo.textContent="Verificando precios y disponibilidad…";
+    try{
+      const res=await fetch("/api/gestion",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...currentRecord,action:"submit"}),signal:AbortSignal.timeout(20000)});
+      const data=await res.json();
+      if(!res.ok||!data.id){
+        sendAutoInfo.textContent=data.error||"No se pudo registrar. Vuelve a intentarlo.";
+      }else{
+        showReceipt(data.id);
+        try{localStorage.setItem(receiptKey(),data.id)}catch{}
+        return;
       }
-    } catch (error) {
-      setAlert("danger", "No se pudo contactar el servicio de notificaciones. No se ha confirmado ninguna entrega; utiliza los botones manuales.");
-      sendAutoBtn.textContent = "Reintentar notificación";
-      sendAutoBtn.disabled = false;
+    }catch{
+      sendAutoInfo.textContent="No pudimos confirmar el envío. Reintenta con esta misma proforma para evitar duplicados.";
     }
+    sendAutoBtn.disabled=false;
+    sendAutoBtn.textContent="Reintentar envío";
   }
 
   function init() {
@@ -378,7 +353,7 @@
 
     const requestedId = getRequestedRecordId(session);
     const history = getHistory(session);
-    currentRecord = history.find((record) => record.id === requestedId) || history[0] || null;
+    currentRecord = requestedId ? history.find(record=>record.id===requestedId) : history[0];
     if (!currentRecord) {
       setAlert("warning", "No se encontro la proforma generada. Vuelve al creador e intenta nuevamente.");
       releasePreload();
@@ -386,6 +361,7 @@
     }
 
     sendPreview.innerHTML = buildProformaDocumentMarkup(currentRecord);
+    document.getElementById("sendCost").textContent=currentRecord.totalItems+" unid. · Total "+formatMoney(currentRecord.totalAmount);
     document.title = `${currentRecord.serial} - Proforma`;
     if (isPrintMode) {
       document.body.classList.add("proforma-print-mode");
@@ -401,7 +377,12 @@
     sendPanel.classList.remove("d-none");
     hideAlert();
     releasePreload();
-    if (!isPrintMode) checkAutomaticDelivery();
+    if (!isPrintMode) {
+      checkAutomaticDelivery();
+      if(session.preview && session.role==="customer" && !sendAutoBtn.disabled){
+        sendAutoInfo.textContent="Estás en un perfil de demostración. Si pulsas Enviar, el pedido llegará realmente a Eureka Clean.";
+      }
+    }
   }
 
   if (sendDownloadBtn) {

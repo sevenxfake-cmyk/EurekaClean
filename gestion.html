@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https:; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Gestión comercial · Eureka Clean</title>
+  <link rel="icon" href="img/logo.png">
+  <link rel="stylesheet" href="css/shop.css?v=17">
+  <link rel="stylesheet" href="css/gestion.css">
+</head>
+<body class="ec-site">
+  <script src="js/shop-icons.js"></script>
+  <header class="shopbar"><div class="bar-inner">
+    <a class="shop-logo" href="index.html"><img src="img/logo.png" alt=""><span>Eureka<b>Clean</b></span></a>
+    <a href="tienda.html">Ver tienda <svg class="ico"><use href="#i-arrow"/></svg></a>
+    <button id="logout" hidden>Salir</button>
+  </div></header>
+  <main>
+    <form id="login" hidden method="post">
+      <div class="badge"><svg class="ico"><use href="#i-box"/></svg></div>
+      <small>ACCESO PRIVADO</small><h1>Gestión comercial</h1>
+      <p>Consulta los pedidos de tus clientes y actualiza los precios de la tienda.</p>
+      <label>Clave de gestión<input id="key" autocomplete="current-password" type="password" required></label>
+      <button class="primary">Ingresar <svg class="ico"><use href="#i-arrow"/></svg></button>
+      <p id="loginError" role="alert"></p>
+    </form>
+    <div id="message" role="status">Conectando con la tienda…</div>
+    <section id="panel" hidden>
+      <small>ADMINISTRACIÓN · TIENDA EN LÍNEA</small>
+      <div class="line"><h1>Gestión comercial</h1><button id="reload">Actualizar</button></div>
+      <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="catalog">Precios y fotos</button></nav>
+      <div id="stats"></div>
+      <div class="tools">
+        <input type="search" id="query" placeholder="Buscar por pedido, cliente, teléfono o producto" aria-label="Buscar">
+        <select id="filter" aria-label="Filtrar resultados"></select>
+      </div>
+      <div class="line"><p id="count"></p><div><button id="prev" aria-label="Anterior">←</button> <button id="next" aria-label="Siguiente">→</button></div></div>
+      <div id="list"></div>
+    </section>
+    <dialog id="details" aria-labelledby="caption">
+      <form id="edit">
+        <div class="line"><h2 id="caption"></h2><button type="button" id="close" aria-label="Cerrar">✕</button></div>
+        <section id="fields"></section>
+        <p id="feedback" role="alert"></p>
+        <button class="primary" id="save">Guardar cambios</button>
+      </form>
+    </dialog>
+  </main>
+  <script src="js/gestion.js"></script>
+</body>
+</html>

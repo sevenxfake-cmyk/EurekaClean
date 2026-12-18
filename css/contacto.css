@@ -1,0 +1,41 @@
+.ec-connect{margin:clamp(18px,2.8vw,54px) auto;width:min(1540px,100% - 2 * var(--gutter));color:var(--ink)}
+.consult,.visit{display:grid;grid-template-columns:1fr 1.04fr;background:var(--surface);border:1px solid var(--line);border-radius:30px;overflow:hidden;box-shadow:var(--lift)}
+.consult header,.form-wrap,.visit>div{padding:clamp(26px,3.7vw,68px)}
+.consult header{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:start;overflow:hidden;background:radial-gradient(ellipse at 95% 6%,#127765,#04453b 55%,#053831);color:white}
+.consult header::before{content:"";position:absolute;z-index:-1;top:-18%;right:-38%;width:83%;aspect-ratio:1;border-radius:100%;border:1px solid #c6ff9b4a;box-shadow:0 0 0 46px #bdff9f0a,0 0 0 90px #bdff9f09}
+.eyeline{font-weight:780;font-size:12px;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:10px;color:var(--green)}
+.eyeline::before{content:"";width:9px;height:9px;background:currentColor;border-radius:50%}
+.consult header .eyeline,.consult h1 em,.consult .direct span{font-style:normal;color:#ccf881}
+.ec-connect h1,.ec-connect h2{font-weight:800;letter-spacing:-.055em;line-height:1.04;margin:18px 0;color:inherit}
+.ec-connect h1{font-size:clamp(48px,5.3vw,84px)}
+.ec-connect h2{font-size:clamp(30px,3vw,47px)}
+.consult p,.visit p{font-size:clamp(16px,1.2vw,19px);line-height:1.55;max-width:450px}
+.consult p{color:#d1eee5}
+.consult a{color:white;text-decoration:none;overflow-wrap:anywhere;max-width:100%}
+.consult a:hover,.visit a:hover{text-decoration:underline}
+.consult a.direct{font-size:clamp(24px,2.2vw,34px);font-weight:720;letter-spacing:-.04em;margin:6px 0}
+.consult-image{margin:32px calc(-1 * clamp(26px,3.7vw,68px)) calc(-1 * clamp(26px,3.7vw,68px));flex:1;align-self:stretch;position:relative;min-height:218px;background:var(--lime);clip-path:ellipse(96% 99% at 63% 99%)}
+.consult-image img{position:absolute;inset:4px 0 0;width:100%;height:100%;object-fit:cover;object-position:center 0%;clip-path:inherit}
+.form-wrap{align-self:center;min-width:0}
+.topics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.topics button{border-radius:24px;padding:8px 14px;font-weight:650;color:var(--green);background:var(--soft);border:1px solid transparent;font-size:14px;transition:.2s}
+.topics button:hover,.topics button[aria-pressed=true]{border-color:var(--green)}
+#contactForm label{color:var(--ink);font-size:14px;margin-bottom:6px}
+html body.page-contacto .ec-connect #contactForm .form-control{background:var(--paper)!important;border:1px solid var(--line)!important;color:var(--ink)!important;padding:12px 15px;font-size:16px;border-radius:12px;box-shadow:none}
+#contactForm .form-control::placeholder{color:var(--sub)}
+#contactForm .form-control:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.ec-connect .ec-button{border:0;border-radius:13px;font-weight:700;text-align:center;font-size:16px;display:block;margin-top:24px;background:var(--action);color:white;padding:15px 20px;width:100%;text-decoration:none;transition:transform .2s}
+.ec-connect .ec-button:hover{transform:translateY(-2px)}
+.visit{margin:clamp(20px,3vw,52px) auto;align-items:center}
+.visit iframe{width:100%;height:100%;min-height:345px;border:0}
+.visit a{display:inline-block;margin:16px 16px 0 0;font-weight:650;color:var(--green);text-decoration:none}
+.visit .ec-button{display:inline-block;width:auto}
+@media(max-width:880px){
+ .consult,.visit{grid-template-columns:minmax(0,1fr);border-radius:20px}
+ .consult-image{min-height:clamp(150px,41vw,310px);margin-top:23px}
+ .consult header,.form-wrap,.visit>div{padding:24px}
+ .consult header{padding-bottom:26px}
+ .ec-connect h1{font-size:clamp(40px,10vw,64px)}
+ .topics button{font-size:13px;padding:8px 10px}
+ .visit iframe{min-height:250px}
+}

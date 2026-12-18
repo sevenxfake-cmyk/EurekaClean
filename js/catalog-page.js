@@ -140,7 +140,7 @@
   let currentView = localStorage.getItem(CATALOG_VIEW_KEY) === "list" ? "list" : "grid";
   let productPreviewModalInstance = null;
   const CATALOG_FALLBACK_IMAGE = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#eef5f0"/><stop offset="100%" stop-color="#dceadf"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><rect x="40" y="40" width="520" height="320" rx="22" fill="#f7fbf8" stroke="#bdd8c7" stroke-width="3"/><circle cx="210" cy="170" r="42" fill="#cfe5d7"/><path d="M108 292l110-98 78 70 68-60 128 88H108z" fill="#b6d7c3"/><text x="300" y="340" text-anchor="middle" font-size="24" font-family="Arial, sans-serif" fill="#4f7060">Imagen no disponible</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 280"><circle cx="160" cy="114" r="76" fill="#eef8f2"/><g stroke="#11745b" fill="none" stroke-width="4" stroke-linejoin="round"><path d="m119 95 41-20 41 20v44l-41 20-41-20z" fill="#dcf5e7"/><path d="m119 95 41 20 41-20m-41 20v44m-20-74 41 20v19"/><path d="M198 60h20m-10-10v20" stroke="#86b83f"/></g><text x="160" y="225" text-anchor="middle" font-size="16" font-family="Arial,sans-serif" fill="#406356">Foto pendiente</text></svg>' 
   )}`;
   const marketPriorityIndexMap = buildMarketPriorityIndexMap(MARKET_PRIORITY_SOURCE);
 
@@ -1360,7 +1360,7 @@
     return sortCatalogItemsByMarketPriority(
       category.items
         .map((item) => catalogApi.applyConfigToItem(item, map, defaultPromoMap))
-        .filter((item) => item.active)
+        .filter((item) => item.active && Number(item.price)>0)
         .map((item) => ({
           ...item,
           categoryKey
@@ -1376,7 +1376,7 @@
     Object.entries(catalogData).forEach(([categoryKey, categoryData]) => {
       categoryData.items.forEach((item) => {
         const configured = catalogApi.applyConfigToItem(item, map, defaultPromoMap);
-        if (!configured.active) return;
+        if (!configured.active || !(Number(configured.price)>0)) return;
         const sourceMeta = parseCatalogSourceMeta(configured, categoryData.label);
 
         allItems.push({
@@ -1397,9 +1397,9 @@
     const terms = normalizedQuery.split(/\s+/);
     const admin = isAdminSession(getSession());
 
-    return items.filter((item) => {
+    return catalogApi.search(items,terms,(item) => {
       const sourceMeta = parseCatalogSourceMeta(item, item.categoryLabel);
-      const searchable = normalizeSearchText([
+      return normalizeSearchText([
         item.name,
         brands.labels.get(brands.identify(item)),
         admin ? item.code : "",
@@ -1408,10 +1408,6 @@
         sourceMeta.childLabel,
         item.description
       ].join(" "));
-      // «Lorito» también aparece dentro de «hipoclorito».
-      return terms.every(part => brands.productLines.has(part)
-        ? searchable.split(/\W+/).includes(part)
-        : searchable.includes(part));
     });
   }
 

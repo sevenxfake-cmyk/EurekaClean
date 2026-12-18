@@ -4,7 +4,21 @@ Plataforma web de productos y suministros de limpieza, con catálogo digital y h
 
 **🌐 [Visitar la tienda virtual en Vercel](https://eurekaclean.vercel.app/)**
 
-> La demo pública permite explorar el sitio. Para ejecutar el backend con SQLite en local, sigue las instrucciones de esta documentación.
+## Gestión comercial en Vercel
+
+Desde la proforma puedes revisar el documento y descargarlo. **Enviar pedido a Eureka Clean** registra una solicitud y devuelve su número. WhatsApp y correo siguen siendo opciones manuales. El envío no realiza cobros ni reserva existencias.
+
+- En [Gestión comercial](https://eurekaclean.vercel.app/gestion.html) puedes buscar por cliente, teléfono, producto o pedido, revisar el historial, añadir notas y cambiar el estado del pedido.
+- En **Precios y fotos** puedes corregir precios y descuentos, publicar o retirar artículos y añadir una URL HTTPS para la imagen. Un precio cero impide la venta. Los cambios se reflejan al volver a cargar la tienda.
+- Los perfiles de demostración y el editor de prueba siguen usando el navegador. El panel privado requiere su propia clave. La cuenta de demostración no concede permisos comerciales. Los pedidos enviados explícitamente llegan al comercio incluso desde el perfil de cliente demo.
+
+### Configuración técnica
+
+La función `api/gestion.mjs` utiliza Node.js con `node:sqlite`, un almacén privado de Vercel Blob con `BLOB_READ_WRITE_TOKEN` y una clave aleatoria de gestión de al menos 24 caracteres en `EUREKA_GESTION_CLAVE`, solo en producción. Nunca pongas las claves en HTML ni en las variables públicas. Para cambiar la clave, reemplázala en Vercel y vuelve a desplegar. Las sesiones duran ocho horas.
+
+El catálogo inicial procede de `catalogo_exportado.json`. Los cambios comerciales y los pedidos se guardan en `gestion/v1.sqlite`. Cada operación abre una copia temporal y cada escritura comprueba la versión previa. Esta arquitectura está pensada para un volumen bajo. Si aumenta el tráfico, conviene pasar a una base transaccional administrada y paginar las consultas en el servidor. Mantén copias de seguridad privadas y limita el acceso al almacén.
+
+La configuración de Python que sigue corresponde al entorno local, independiente de la base publicada.
 
 ---
 

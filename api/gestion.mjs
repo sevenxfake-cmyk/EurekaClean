@@ -50,7 +50,7 @@ async function transaction(action){
         CREATE INDEX IF NOT EXISTS by_date ON orders(created);`);
       const {data,write}=action(db);
       db.close(); db=null;
-      if(write){
+      if(write || (!current && data?.orders)){
         await put(file,readFileSync(tmp),{access:"private",addRandomSuffix:false,
           contentType:"application/vnd.sqlite3",...(current?{ifMatch:current.blob.etag}:{allowOverwrite:false})});
       }
@@ -76,6 +76,11 @@ function updateProduct(db,b){
   check(!image||/^https:\/\/[^\s<>"']+$/i.test(image),400,"Usa una dirección HTTPS válida para la foto.");
   check(Number.isFinite(price)&&price>=0&&price<=1000000&&Number.isInteger(discountPct)&&discountPct>=0&&discountPct<=90
     &&typeof active==="boolean"&&(!active||Math.round(price*100*(100-discountPct)/100)>0),400,"Verifica el precio y el descuento.");
+  if(image){
+    let url;
+    try{url=new URL(image)}catch{}
+    check(url && url.protocol==="https:" && !url.username && !url.password,400,"Revisa la dirección de la foto.");
+  }
   const change={price:price.toFixed(2),discountPct,active,image};
   db.prepare("INSERT OR REPLACE INTO changes VALUES (?,?,?)").run(b.code,JSON.stringify(change),b.revision+1);
   return {data:{...change,revision:b.revision+1},write:true};

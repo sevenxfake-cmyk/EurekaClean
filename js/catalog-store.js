@@ -319,15 +319,90 @@
     return getFallbackBaseCatalogData();
   }
 
+  // Solo reclasificar las filas del grupo de origen. El SKU y las referencias se conservan.
+  function organize(catalog) {
+    const misc = catalog.varios;
+    if (!misc) return;
+    const families = [
+      ["papeleria-y-desechables","Papelería y desechables","Oficina",/^(ARCHIVADOR|BOLIGRAFO|BORRADOR|CARTULINA|CLIPS|CONTOMETROS|CUADERNO|ENGRAPADOR|ETIQUETAS|FOLDER|GOMA|GRAPAS|HOJAS? (BOND|OPALINA)|LÁPIZ|PERFORADOR|PIZARRA|PLUMON|REGLA|RESALTADOR|SOBRE|STICKERS?|TABLERO|TIJERA|TINTA|TIZA|VINIFAN)\b/],
+      ["papeleria-y-desechables","Papelería y desechables","Mesa y descartables",/^(SOMBRILLA PARA TRAGOS|VASO|BANDEJA|COPA|CUCHARITAS|MANTELES|MONDADIENTES|PALITOS|PAPEL ALUMINIO|PISO PARA TORTA|PLATO|SORBETE|TENEDOR)\b/],
+      ["limpieza-y-desinfeccion","Limpieza y desinfección","Cuidado de superficies",/^(BRILL|DISCO ACTIVO|LIMPIADOR|LUSTRAMUEBLE|MANTENEDOR|PINO|PULIDOR|RENOVADOR|REPUESTO PULIDOR|SHAMPOO PARA ALFOMBRAS|VINAGRE)\b/],
+      ["higiene-personal","Higiene personal","Cuidado personal",/^(ACONDICIONADOR|BLOQUEADOR|CEPILLO DENTAL|CREMA DENTAL|GEL DE DUCHA|PAÑITOS|SHAMPOO)\b/],
+      ["materiales-de-limpieza","Materiales de limpieza","Utensilios y repuestos",/^(BASE DE PLASTICO PARA MECHON|DESATORADOR|ENCERADOR|FELPUDO|FRANELA|MANGO|MECHON|PALO|REJILLA|REPUESTO (DE CUCHILLA UNGER|DE ENCERADOR|DE JALADOR|PARA LIMPIADOR)|TAPETE|TOCUYO|WAYPE)\b/],
+      ["envases","Envases y almacenamiento","Envases y dispensación",/^(BIDON|BOTELLA|CESTA|CILINDRO|EMBUDO|FRASCO|JARRA|PULVERIZADOR|REPUESTO (DE )?PULVERIZADOR|SACOS?|TAPA|TINA)\b/],
+      ["automotriz","Automotriz","Mantenimiento",/^(ACEITE DE DOS TIEMPOS|PASTA PULIDORA)\b/],
+      ["epp","EPP","Protección personal",/^(LAVAOJOS|MASCARA|PANTALON|REPUESTO DE FILTRO PARA PARTI)/],
+      ["seguridad","Seguridad y señalización","Prevención y señalización",/^(CINTA (ANTIDESLIZANTE|DE SEÑALIZACION|DELIMINATADORA|PELIGRO|REFLECTIVA)|CONO|DETECTOR|EXTINTOR|SILVATO)\b/],
+      ["jardineria","Jardinería","Jardín y riego",/^(MOCHILA FUMIGACION|ABONO|ASPERSOR|CARRETILLA|LAMPA|MANGUERA|NITRAFOSCA|PALA|RASTRILLO|TRINCHE)\b/],
+      ["ferreteria","Ferretería","Electricidad e iluminación",/^(BATERIAS?|CINTA AISLANTE|ENCHUFE|FOCO|INTERRUPTOR|LINTERNA|LLAVE TERMICA|LUCES|PILA|ROLLOS DE CABLE|TOMACORRIENTE)\b/],
+      ["ferreteria","Ferretería","Cintas y fijación",/^(ALAMBRE|CINTA|CINTILLO|CLAVO|PEGAMENTO|PRECINTO|RAFIA|ROLLO DE DRIZA|SOGA)\b/],
+      ["ferreteria","Ferretería","Herramientas y accesorios",/^(ACOPLE|ARCO|BANCO DE DOS PASOS|BARRETA|BOMBA|BOQUILLA|CARDA|CINCEL|COMBA|CONEXION|CUCHILLA|DESARMADOR|DISCO|ESCALERA|ESCOBILLA DE (ACERO|COPA)|FORMADOR|HOJA DE SIERRA|INFLADOR|JUEGO|LLAVE|MASILLA|OCRE|PICO|PISTOLA|REPUESTO DE CUCHILLA PARA CUTER|RODILLO|TABLAS|TUBO|VALVULA)\b/]
+    ];
+    misc.items=misc.items.filter(item=>{
+      const rule=families.find(([, , ,pattern])=>pattern.test(item.name));
+      if (!rule) return true;
+      const [key,label,group]=rule;
+      const target=catalog[key] ||= {label,items:[]};
+      item.description=item.description.replace(/Categoria origen: VARIOS/i,
+        `Categoria origen: ${target.label} | Subcategoria origen: ${group}`);
+      target.items.push(item);
+      return false;
+    });
+  }
+
+  // Una edición, incluida la transposición de dos letras. Las medidas y marcas cortas son exactas.
+  function near(a,b) {
+    if (a.length<5 || Math.abs(a.length-b.length)>1 || /\d/.test(a+b)) return false;
+    if (a.length>b.length) return near(b,a);
+    let i=0;
+    while(i<a.length && a[i]===b[i]) i++;
+    if(a.length!==b.length) return a.slice(i)===b.slice(i+1);
+    return a.slice(i+1)===b.slice(i+1) ||
+      (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+  }
+  function search(items,terms,describe) {
+    const candidates=items.map(item=>[item,describe(item)]);
+    const matches=fuzzy=>candidates.filter(([,text])=>{
+      let words;
+      return terms.every(term=>{
+        if(window.EUREKA_BRANDS?.productLines.has(term)) return text.split(/\W+/).includes(term);
+        if(text.includes(term))return true;
+        if(!fuzzy || term.length<5 || /\d/.test(term))return false;
+        words ||= text.split(/\s+/);
+        return words.some(word=>near(term,word));
+      });
+    }).map(([item])=>item);
+    const exact=matches(false);
+    return exact.length?exact:matches(true);
+  }
+  async function readPrices(){
+    if(API_BASE || !window.EUREKA_DEMO_ENABLED || location.protocol==="file:")return {};
+    try{
+      const res=await fetch("/api/gestion?catalog=1",{signal:AbortSignal.timeout(4500)});
+      if(!res.ok)throw Error();
+      return await res.json();
+    } catch {
+      console.warn("Catálogo de respaldo. Los precios se verifican al enviar el pedido.");
+      return {};
+    }
+  }
+
   async function loadStaticCatalog() {
     if (staticCatalogPromise) return staticCatalogPromise;
 
     staticCatalogPromise = (async () => {
       try {
-        const response = await fetch("/catalogo_exportado.json", { cache: "no-cache" });
+        const [response,prices] = await Promise.all([fetch("/catalogo_exportado.json", { cache: "no-cache" }),readPrices()]);
         if (!response.ok) return false;
         const payload = await response.json();
+        for (const group of Object.values(payload)) {
+          for(const item of group.items){
+            const patch=prices[item.code];
+            if(patch)Object.assign(item,patch);
+          }
+        }
         const normalized = normalizeBackendCatalog(payload);
+        organize(normalized);
         if (!Object.keys(normalized).length) return false;
 
         const changed = !catalogsEqual(staticCatalogCache, normalized);
@@ -802,6 +877,7 @@
     CATALOG_CUSTOM_PRODUCTS_KEY,
     CATALOG_SYNC_KEY,
     getCatalogData,
+    search,
     getCatalogWithConfig,
     refreshBackendCatalog,
     getCatalogConfigMap,

@@ -1262,7 +1262,7 @@
       document.getElementById("quoteExtras").open = !window.EUREKA_DEMO_ENABLED;
       if (isDesignPreview()) {
         document.getElementById("quoteNote").textContent =
-          "Modo de prueba · Sin cobros ni validez de boleta. Los datos se guardan solo en este navegador.";
+          "Tu borrador se guarda en este navegador. En el siguiente paso podrás enviar el pedido a Eureka Clean.";
       }
 
       const meta = getProformaMeta(session);
