@@ -10,7 +10,7 @@ Entra a [Gestión comercial · Google](https://eurekaclean.vercel.app/gestion.ht
 
 El acceso aparece en [Mi cuenta](https://eurekaclean.vercel.app/login.html) cuando guardas el ID. Prueba con una cuenta real antes de anunciarlo. Desactivar o sustituir el ID cierra las sesiones de clientes.
 
-La API valida la credencial de Google mediante `google-auth-library` y usa el identificador estable del proveedor. La cuenta muestra hasta 100 pedidos enviados con la sesión activa. Los pedidos de invitados se mantienen separados. El carrito y los borradores se conservan en el navegador. El perfil guardado y el historial de pedidos están en la base privada. La sesión del cliente dura siete días y está separada de la de administración.
+La API valida la credencial de Google mediante `google-auth-library` y usa el identificador estable del proveedor. [Mi historial](https://eurekaclean.vercel.app/login.html#proformas) separa proformas, consultas y pedidos por cuenta, en páginas de diez registros. Los pedidos de invitados se mantienen separados. El carrito y los borradores se conservan en el navegador. El perfil y el historial se guardan en la base privada. Las proformas antiguas guardadas solo en el navegador siguen disponibles allí desde el creador. La sesión del cliente dura siete días y está separada de la de administración.
 
 Puedes ejecutar las pruebas aisladas con `node --test tests/gestion.test.mjs`. Simulan Google y la persistencia del archivo de SQLite sin alterar la tienda.
 
@@ -19,6 +19,8 @@ Puedes ejecutar las pruebas aisladas con `node --test tests/gestion.test.mjs`. S
 Desde la proforma puedes revisar el documento y descargarlo. **Enviar pedido a Eureka Clean** registra una solicitud y devuelve su número. WhatsApp y correo siguen siendo opciones manuales. El envío no realiza cobros ni reserva existencias.
 
 - En [Gestión comercial](https://eurekaclean.vercel.app/gestion.html) puedes buscar por cliente, teléfono, producto o pedido, revisar el historial, añadir notas y cambiar el estado del pedido.
+- Al generar una proforma con sesión iniciada se conserva una copia con los precios de emisión. Puedes reabrirla, imprimirla o guardarla como PDF. El envío del pedido vuelve a validar precios y disponibilidad.
+- Desde **Contacto** el cliente con sesión iniciada puede enviar consultas a la tienda. Si accede desde una proforma, se incluyen sus artículos y el total. En [Gestión comercial · Consultas](https://eurekaclean.vercel.app/gestion.html#consultas) puedes responderlas. La respuesta aparece en **Mi cuenta → Consultas**. Los chats de WhatsApp y los correos externos se mantienen separados.
 - En **Precios y fotos** puedes corregir precios y descuentos, publicar o retirar artículos y añadir una URL HTTPS para la imagen. Un precio cero impide la venta. Los cambios se reflejan al volver a cargar la tienda.
 - Los perfiles de demostración y el editor de prueba siguen usando el navegador. El panel privado requiere su propia clave. La cuenta de demostración no concede permisos comerciales. Los pedidos enviados explícitamente llegan al comercio incluso desde el perfil de cliente demo.
 

@@ -36,13 +36,13 @@
       carryCart(user.id);
       preview.setMode("guest");
       try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
-      location.replace("login.html");
+      location.reload();
     }catch(err){status(err.message)}
   }
   async function googleButton(){
     const {client,nonce}=await auth.account("googleStart");
     if(!client){status("");return}
-    $("intro").textContent="Regístrate o ingresa con Google para guardar tus datos y seguir tus pedidos.";
+    $("intro").textContent="Regístrate o ingresa con Google para ver tus proformas, consultas y pedidos en cualquier dispositivo.";
     $("privacy").hidden=false;
     const script=document.createElement("script");
     script.src="https://accounts.google.com/gsi/client";
@@ -57,25 +57,84 @@
       locale:"es",width:Math.min(400,target.clientWidth)});
     status("");
   }
-  function renderOrders(orders){
-    const box=$("orderList");
-    if(!orders.length){box.textContent="Aún no tienes pedidos. Cuando envíes una proforma, podrás consultar su estado aquí.";return}
-    const money=n=>"S/ "+(n/100).toFixed(2);
-    for(const o of orders){
-      const details=document.createElement("details"),summary=document.createElement("summary");
-      const date=new Date(o.created).toLocaleDateString("es-PE",{timeZone:"America/Lima"});
-      summary.textContent=`${o.id} · ${date} · ${money(o.total)}`;
-      const state=document.createElement("strong");
-      state.textContent=o.status;
-      summary.append(state);
-      details.append(summary);
-      for(const i of o.items){
-        const line=document.createElement("p");
-        line.textContent=`${i.qty} × ${i.name} · ${money(i.cents*i.qty)}`;
-        details.append(line);
+  const money=n=>"S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const date=n=>new Date(n).toLocaleString("es-PE",{timeZone:"America/Lima",dateStyle:"medium",timeStyle:"short"});
+  const node=(tag,text,css)=>{
+    const el=document.createElement(tag);
+    el.textContent=text;
+    if(css)el.className=css;
+    return el;
+  };
+  const types={
+    quotes:["proformas","proforma.html","Crear proforma","Aquí verás cada proforma que generes con tu cuenta."],
+    inquiries:["consultas","contacto.html","Nueva consulta","Aquí verás tus consultas enviadas desde Contacto y las respuestas de Eureka Clean."],
+    orders:["pedidos","tienda.html","Ir al catálogo","Cuando envíes un pedido desde una proforma, podrás ver su estado aquí."]
+  };
+  function historyRow(kind,row){
+    const details=document.createElement("details"),head=document.createElement("summary");
+    const inquiry=kind==="inquiries",quote=kind==="quotes";
+    const title=node("span",inquiry?row.subject:quote?row.serial:row.id);
+    const stamp=node("time",date(row.issuedAt||row.created));
+    const tag=node("strong",inquiry?(row.answered?"Respondida":"Recibida"):quote?money(row.totalAmount):row.status);
+    title.append(stamp);
+    head.append(title,tag);
+    details.append(head);
+    if(inquiry){
+      details.append(node("p",[row.id,row.serial].filter(Boolean).join(" · ")),node("p",row.message,"historyMessage"));
+      if(row.answered){
+        const answer=node("div","","historyReply");
+        answer.append(node("b","Eureka Clean · "+date(row.answered)),node("p",row.reply,"historyMessage"));
+        details.append(answer);
+      }else details.append(node("p","La respuesta aparecerá aquí."));
+    }else{
+      for(const i of row.items){
+        details.append(node("p",`${i.qty} × ${i.name} · ${money((quote?i.price:i.cents/100)*i.qty)}`));
       }
-      box.append(details);
+      if(quote){
+        const url="proforma-enviar.html?id="+encodeURIComponent(row.id);
+        const view=node("a","Ver proforma"),pdf=node("a","Imprimir / PDF");
+        view.href=url;
+        pdf.href=url+"&print=1";pdf.target="_blank";pdf.rel="noopener";
+        details.append(view,pdf);
+      }else details.append(node("p","Total "+money(row.total/100)));
     }
+    return details;
+  }
+  function setupHistory(user){
+    const box=$("orderList"),more=$("moreHistory"),anchor=$("historyAction");
+    const tabs=[...$("historyTabs").querySelectorAll("button")];
+    let version=0;
+    async function load(kind,before){
+      const ticket=++version;
+      const [hash,link,label,empty]=types[kind];
+      if(!before){
+        for(const tab of tabs)tab.setAttribute("aria-pressed",String(tab.dataset.kind===kind));
+        anchor.href=link;
+        anchor.textContent=label+" →";
+        box.replaceChildren();
+        history.replaceState(null,"","#"+hash);
+      }
+      more.hidden=true;
+      const note=node("p","Cargando historial…");
+      box.append(note);
+      try{
+        const {entries,next}=await auth.account("myHistory",{accountId:user.id,kind,before});
+        if(ticket!==version)return;
+        note.remove();
+        if(!entries.length&&!before)box.append(node("p",empty));
+        for(const entry of entries)box.append(historyRow(kind,entry));
+        more.hidden=!next;
+        more.textContent="Ver más";
+        more.onclick=()=>load(kind,next);
+      }catch{
+        if(ticket!==version)return;
+        note.textContent="No se pudo cargar el historial.";
+        more.hidden=false;more.textContent="Reintentar";
+        more.onclick=()=>load(kind,before);
+      }
+    }
+    for(const tab of tabs)tab.onclick=()=>load(tab.dataset.kind);
+    load(Object.keys(types).find(k=>location.hash==="#"+types[k][0])||"quotes");
   }
   async function showAccount(user){
     document.title="Mi cuenta | Eureka Clean";
@@ -101,8 +160,7 @@
     $("exitAccount").onclick=async()=>{
       try{await auth.exitCustomer()}catch{$("saved").textContent="No se pudo cerrar sesión. Inténtalo otra vez."}
     };
-    try{renderOrders((await auth.account("myOrders")).orders)}
-    catch{$("orderList").textContent="No se pudo cargar tu historial. Vuelve a intentarlo."}
+    setupHistory(user);
   }
   await auth.ready;
   const user=auth.getSession();

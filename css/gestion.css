@@ -65,3 +65,5 @@ html body.ec-site .shopbar .bar-inner{padding:14px 0;display:flex;flex-wrap:nowr
 #googleForm p{margin-top:14px}
 #googleActions{margin-top:14px;flex-wrap:wrap}
 @media(max-width:800px){#setup{grid-template-columns:minmax(0,1fr)}}
+#fields{overflow-wrap:anywhere}
+#fields .inquiryText{white-space:pre-wrap;border-left:3px solid var(--green);padding:12px;color:var(--ink)}

@@ -39,3 +39,6 @@ html body.page-contacto .ec-connect #contactForm .form-control{background:var(--
  .topics button{font-size:13px;padding:8px 10px}
  .visit iframe{min-height:250px}
 }
+#consultNote{margin-top:15px;color:var(--sub);font-size:14px}
+#useWhatsApp{margin:14px auto 0;background:none;border:0;font-weight:650;color:var(--green);width:100%;padding:8px}
+#formAlert a{color:inherit;font-weight:650;text-decoration:underline}

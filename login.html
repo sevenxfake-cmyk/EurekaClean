@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="css/shop.css?v=ec17">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=ec17" defer></script>
-  <link rel="stylesheet" href="css/cuenta.css?v=g19">
+  <link rel="stylesheet" href="css/cuenta.css?v=h19">
 </head>
 
 <body id="inicio" class="page-login ec-site">
@@ -59,7 +59,7 @@
         <div id="identityButton" hidden></div>
         <p id="identityStatus" role="status">Comprobando acceso…</p>
         <a href="tienda.html" class="accountAction" id="shopping">Continuar como invitado <svg class="ico"><use href="#i-arrow"/></svg></a>
-        <p id="privacy" hidden>Al continuar con Google, Eureka Clean guardará tu nombre, correo e identificador de Google para crear tu perfil y asociar tus pedidos. <a href="contacto.html">Contacto y consultas sobre tus datos</a></p>
+        <p id="privacy" hidden>Al continuar con Google, Eureka Clean guardará tu nombre, correo e identificador de Google para crear tu perfil y asociar tus proformas, consultas y pedidos. <a href="contacto.html">Contacto y consultas sobre tus datos</a></p>
         <details id="accessMore">
           <summary>Acceso del equipo y demostración</summary>
           <a href="gestion.html">Gestión comercial privada ↗</a>
@@ -82,10 +82,15 @@
           <p role="status" id="saved"></p>
         </form>
         <div class="pastOrders">
-          <h2>Mis pedidos</h2>
-          <p>Pedidos enviados desde esta cuenta</p>
+          <h2>Mi historial</h2>
+          <nav id="historyTabs" aria-label="Mi historial">
+            <button data-kind="quotes">Proformas</button>
+            <button data-kind="inquiries">Consultas</button>
+            <button data-kind="orders">Pedidos</button>
+          </nav>
           <div id="orderList" aria-live="polite"></div>
-          <a href="proforma.html" class="accountAction">Ver mi proforma <svg class="ico"><use href="#i-arrow"/></svg></a>
+          <button id="moreHistory" hidden>Ver más</button>
+          <a id="historyAction" class="accountAction" href="proforma.html">Ver mi proforma</a>
           <a href="tienda.html">Volver al catálogo →</a>
         </div>
       </div>
@@ -198,7 +203,7 @@
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
   <script src="js/catalog-store.js?v=ec17"></script>
   <script src="js/auth-ui.js?v=g19"></script>
-  <script src="js/cuenta.js?v=g19"></script>
+  <script src="js/cuenta.js?v=h19"></script>
   <script>
   if (!window.EUREKA_AUTH.storeAccounts) {
     const authStore = window.EUREKA_AUTH || null;

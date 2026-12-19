@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/shop.css?v=ec17">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=ec17" defer></script>
-  <link rel="stylesheet" href="css/contacto.css">
+  <link rel="stylesheet" href="css/contacto.css?v=h19">
 </head>
 
 <body id="inicio" class="page-contacto ec-site">
@@ -58,7 +58,7 @@
         <a href="mailto:eurekaverdeweb@gmail.com">eurekaverdeweb@gmail.com</a>
         <div class="consult-image"><img src="img/home/cotizaciones.webp" alt="Equipo de Eureka Clean y productos de limpieza" fetchpriority="high"></div>
       </header>
-      <div class="form-wrap"><span class="eyeline">Consulta por WhatsApp</span><h2>¿Qué necesitas?</h2>
+      <div class="form-wrap"><span class="eyeline" id="channel">Consulta por WhatsApp</span><h2>¿Qué necesitas?</h2>
         <div class="topics" aria-label="Elegir asunto">
           <button type="button">Cotización</button><button type="button">Entrega</button><button type="button">Asesoría</button>
         </div>
@@ -66,26 +66,28 @@
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="name">Nombre</label>
-                  <input id="name" autocomplete="name" type="text" class="form-control" placeholder="Tu nombre" required>
+                  <input id="name" maxlength="180" autocomplete="name" type="text" class="form-control" placeholder="Tu nombre" required>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="phone">Teléfono</label>
-                  <input id="phone" autocomplete="tel" type="tel" class="form-control" placeholder="999 000 111" required>
+                  <input id="phone" maxlength="24" autocomplete="tel" type="tel" class="form-control" placeholder="999 000 111" required>
                 </div>
                 <div class="col-12">
                   <label class="form-label fw-semibold" for="email">Correo (opcional)</label>
-                  <input id="email" autocomplete="email" type="email" class="form-control" placeholder="nombre@correo.com">
+                  <input id="email" maxlength="254" autocomplete="email" type="email" class="form-control" placeholder="nombre@correo.com">
                 </div>
                 <div class="col-12">
-                  <label class="form-label fw-semibold" for="subject">Asunto</label>  <input id="subject" type="text" class="form-control" placeholder="Ej. Cotización para un edificio" required>
+                  <label class="form-label fw-semibold" for="subject">Asunto</label>  <input id="subject" maxlength="140" type="text" class="form-control" placeholder="Ej. Cotización para un edificio" required>
                 </div>
                 <div class="col-12">
                   <label class="form-label fw-semibold" for="message">Mensaje</label>
-                  <textarea id="message" rows="3" class="form-control" placeholder="Cuéntanos qué productos necesitas" required></textarea>
+                  <textarea id="message" maxlength="2000" rows="3" class="form-control" placeholder="Cuéntanos qué productos necesitas" required></textarea>
                 </div>
               </div>
 
-              <button class="ec-button" type="submit">Continuar en WhatsApp ↗</button>
+              <div id="consultNote" hidden></div>
+              <button class="ec-button" type="submit" disabled>Preparando formulario…</button>
+              <button id="useWhatsApp" hidden type="button">Continuar en WhatsApp ↗</button>
 <div class="alert d-none mt-3" id="formAlert" role="alert"></div>
             </form></div></section>
 <section class="visit" data-appear><div>
@@ -134,12 +136,75 @@
       formAlert.classList.remove('d-none');
     }
 
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!form.reportValidity()) return;
+    const auth = window.EUREKA_AUTH;
+    const submit = form.querySelector('[type=submit]');
+    const whatsapp = document.getElementById("useWhatsApp");
+    const note = document.getElementById("consultNote");
+    const input = key => form.elements.namedItem(key);
+    let member,quoteId,pending;
+    async function prepareForm(){
+      await auth.ready;
+      const session=auth.getSession();
+      if(session?.provider==="google")member=session;
+      if(!member){
+        submit.textContent="Continuar en WhatsApp ↗";
+        submit.disabled=false;
+        if(auth.unavailable)showAlert("warning","No se pudo recuperar tu cuenta. Recarga la página para guardar una consulta.");
+        return;
+      }
+      document.getElementById("channel").textContent="Consulta desde Mi cuenta";
+      input("name").value ||= member.profile.customerName||member.name;
+      input("phone").value ||= member.profile.customerPhone||"";
+      input("email").value ||= member.email;
+      const requested=new URLSearchParams(location.search).get("proforma");
+      note.hidden=false;
+      note.textContent="Verás la consulta y la respuesta en Mi cuenta. Los mensajes externos de WhatsApp quedan fuera del historial.";
+      if(requested){
+        try{
+          const {record}=await auth.account("getQuote",{id:requested,accountId:member.id});
+          if(!record)throw Error();
+          quoteId=record.id;
+          subjectInput.value ||= "Consulta sobre "+record.serial;
+          note.textContent="Se adjuntarán los productos y el total de "+record.serial+". Verás la respuesta en Mi cuenta.";
+        }catch{showAlert("warning","No se pudo adjuntar la proforma. Puedes enviar tu consulta sin adjunto.")}
+      }
+      submit.textContent="Enviar consulta a Eureka Clean";
+      submit.disabled=false;
+      whatsapp.hidden=false;
+    }
+    function openChat(){
+      if(!form.reportValidity())return;
       window.open('https://wa.me/51981292376?text=' + buildMessage(), '_blank', 'noopener,noreferrer');
-      showAlert('info', 'Continúa en WhatsApp para enviar tu consulta.');
+      showAlert('info', 'Continúa en WhatsApp para enviar tu mensaje. El chat no se guarda en Mi cuenta.');
+    }
+    whatsapp.onclick=openChat;
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(submit.disabled||!form.reportValidity())return;
+      if(!member)return openChat();
+      const fields={accountId:member.id,quoteId};
+      for(const key of ["name","phone","email","subject","message"])fields[key]=input(key).value.trim();
+      const signature=JSON.stringify(fields);
+      if(pending?.signature!==signature)pending={signature,request:crypto.randomUUID()};
+      submit.disabled=whatsapp.disabled=true;
+      submit.textContent="Enviando…";
+      try{
+        const {id}=await auth.account("createInquiry",{...fields,request:pending.request});
+        pending=null;
+        showAlert("success","Consulta "+id+" recibida. ");
+        const link=document.createElement("a");
+        link.href="login.html#consultas";
+        link.textContent="Ver mis consultas →";
+        formAlert.append(link);
+        if(input("message").value.trim()===fields.message)input("message").value="";
+      }catch(error){
+        showAlert("danger",error.name==="Error"?error.message:"No se pudo confirmar el envío. Vuelve a intentarlo.");
+      }finally{
+        submit.disabled=whatsapp.disabled=false;
+        submit.textContent="Enviar consulta a Eureka Clean";
+      }
     });
+    prepareForm();
   </script>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
   <script src="js/catalog-store.js?v=ec17"></script>

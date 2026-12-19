@@ -252,11 +252,7 @@
     const printUrl = new URL("proforma-enviar.html", window.location.href);
     printUrl.searchParams.set("id", record.id);
     printUrl.searchParams.set("print", "1");
-    const printWindow = window.open(printUrl.href, "_blank", "noopener,noreferrer");
-    if (!printWindow) {
-      setAlert("warning", "Tu navegador bloqueo la descarga del PDF. Permite ventanas emergentes e intenta nuevamente.");
-      return false;
-    }
+    window.open(printUrl.href, "_blank", "noopener,noreferrer");
     hideAlert();
     return true;
   }
@@ -291,13 +287,8 @@
   function openWhatsappWeb() {
     if (!currentRecord) return;
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderMessage(currentRecord))}`;
-    const popup = window.open(url, "_blank", "noopener,noreferrer");
-    if (popup) {
-      setAlert("info", "Se abrió WhatsApp con el pedido y el monto. Presiona Enviar allí para entregarlo al comercio.");
-      return;
-    }
-    setAlert("warning", "Tu navegador bloqueó WhatsApp. Abre el enlace y envía el mensaje manualmente.");
-    window.location.href = url;
+    window.open(url, "_blank", "noopener,noreferrer");
+    setAlert("info","Pulsa Enviar en WhatsApp para compartir la proforma. Si quieres guardar una consulta en Mi cuenta, usa el formulario de Contacto.");
   }
 
   function openEmailDraft() {
@@ -343,7 +334,12 @@
     sendAutoBtn.textContent="Reintentar envío";
   }
 
-  function init() {
+  async function init() {
+    if(authStore.unavailable){
+      setAlert("warning","No se pudo cargar tu cuenta. Recarga la página para continuar.");
+      releasePreload();
+      return;
+    }
     const session = getSession();
     if (!isCustomerSession(session)) {
       setAlert("warning", "Debes iniciar sesion como cliente para ver esta proforma.");
@@ -352,8 +348,27 @@
     }
 
     const requestedId = getRequestedRecordId(session);
-    const history = getHistory(session);
-    currentRecord = requestedId ? history.find(record=>record.id===requestedId) : history[0];
+    let orderId;
+    if (session.provider === "google" && requestedId) {
+      try {
+        const result = await authStore.account("getQuote",{accountId:session.id,id:requestedId});
+        currentRecord = sanitizeProformaRecord(result.record);
+        orderId = result.orderId;
+        if(currentRecord){
+          const ask=document.getElementById("askQuote");
+          ask.href="contacto.html?proforma="+encodeURIComponent(currentRecord.id);
+          ask.hidden=false;
+        }
+      } catch {
+        setAlert("warning","No se pudo cargar tu proforma. Vuelve a iniciar sesión y reintenta.");
+        releasePreload();
+        return;
+      }
+    }
+    if (!currentRecord) {
+      const history = getHistory(session);
+      currentRecord = requestedId ? history.find(record=>record.id===requestedId) : history[0];
+    }
     if (!currentRecord) {
       setAlert("warning", "No se encontro la proforma generada. Vuelve al creador e intenta nuevamente.");
       releasePreload();
@@ -378,7 +393,8 @@
     hideAlert();
     releasePreload();
     if (!isPrintMode) {
-      checkAutomaticDelivery();
+      if (orderId) showReceipt(orderId);
+      else checkAutomaticDelivery();
       if(session.preview && session.role==="customer" && !sendAutoBtn.disabled){
         sendAutoInfo.textContent="Estás en un perfil de demostración. Si pulsas Enviar, el pedido llegará realmente a Eureka Clean.";
       }

@@ -53,6 +53,15 @@ async function transaction(action){
         CREATE TABLE IF NOT EXISTS member_sessions(token TEXT PRIMARY KEY,customer TEXT,expires INTEGER);
         CREATE TABLE IF NOT EXISTS used_challenges(nonce TEXT PRIMARY KEY,expires INTEGER);
         CREATE TABLE IF NOT EXISTS customer_orders(id TEXT PRIMARY KEY,customer TEXT);
+        CREATE TABLE IF NOT EXISTS quotes(
+          seq INTEGER PRIMARY KEY AUTOINCREMENT,customer TEXT NOT NULL,id TEXT NOT NULL,
+          created INTEGER NOT NULL,record TEXT NOT NULL,UNIQUE(customer,id));
+        CREATE INDEX IF NOT EXISTS recent_quotes ON quotes(customer,seq);
+        CREATE TABLE IF NOT EXISTS inquiries(
+          id TEXT PRIMARY KEY,customer TEXT NOT NULL,request TEXT NOT NULL,created INTEGER NOT NULL,
+          client TEXT,subject TEXT,message TEXT,attachment TEXT,reply TEXT DEFAULT '',answered INTEGER,
+          revision INTEGER DEFAULT 1,UNIQUE(customer,request));
+        CREATE INDEX IF NOT EXISTS recent_inquiries ON inquiries(customer,created);
         CREATE INDEX IF NOT EXISTS by_customer ON customer_orders(customer);`);
       const {data,write}=action(db);
       db.close(); db=null;
@@ -91,18 +100,16 @@ function updateProduct(db,b){
   db.prepare("INSERT OR REPLACE INTO changes VALUES (?,?,?)").run(b.code,JSON.stringify(change),b.revision+1);
   return {data:{...change,revision:b.revision+1},write:true};
 }
-function submit(db,b,source,req){
+function quoteClient(b){
   const name=clean(b.customerName), phone=clean(b.customerPhone,18).replace(/\D/g,"");
   check(name && /^\d{7,15}$/.test(phone) && /^prf_\d{10,16}_\d{1,5}$/.test(clean(b.id,60)),400,"Revisa el nombre, teléfono y proforma.");
   const client={name,phone,email:clean(b.customerEmail),ruc:clean(b.customerRuc,11),
     department:clean(b.customerDepartment),district:clean(b.customerDistrict),address:clean(b.customerAddress)};
   check(!client.ruc||/^(10|20)\d{9}$/.test(client.ruc));
   check(Array.isArray(b.items)&&b.items.length>0&&b.items.length<=300);
-  const fingerprint=sign("order:"+phone+":"+b.id);
-  const prior=db.prepare("SELECT id,total FROM orders WHERE fingerprint=?").get(fingerprint);
-  if(prior)return {data:prior};
-  const now=Date.now();
-  check(db.prepare("SELECT COUNT(*) AS n FROM orders WHERE source=? AND created>?").get(source,now-600000).n<12,429,"Espera unos minutos antes de registrar más pedidos.");
+  return client;
+}
+function pricedItems(db,b){
   const changes=patches(db);
   const seen=new Set();
   let total=0;
@@ -117,11 +124,29 @@ function submit(db,b,source,req){
     return {code:row.code,name:product.name,qty:row.qty,cents};
   });
   check(Number.isSafeInteger(total)&&total===Math.round(b.totalAmount*100),409,"Revisa el total de la proforma.");
+  return {items,total,changes};
+}
+function orderFingerprint(phone,id,customer){
+  return sign("order:"+(customer?customer+":":"")+phone+":"+id);
+}
+function submit(db,b,source,req){
+  const owner=b.accountId?requireMember(db,req).id:null;
+  if(owner)check(owner===b.accountId,401,"Tu sesión cambió. Vuelve a ingresar antes de enviar.");
+  const client=quoteClient(b);
+  const fingerprint=orderFingerprint(client.phone,b.id,owner);
+  let prior=db.prepare("SELECT id,total FROM orders WHERE fingerprint=?").get(fingerprint);
+  if(owner && !prior){
+    // Mantener los reintentos de pedidos creados antes de separar las huellas por cuenta.
+    prior=db.prepare(`SELECT o.id,o.total FROM orders o JOIN customer_orders c ON c.id=o.id
+      WHERE o.fingerprint=? AND c.customer=?`).get(orderFingerprint(client.phone,b.id,null),owner);
+  }
+  if(prior)return {data:prior};
+  const now=Date.now();
+  check(db.prepare("SELECT COUNT(*) AS n FROM orders WHERE source=? AND created>?").get(source,now-600000).n<12,429,"Espera unos minutos antes de registrar más pedidos.");
+  const {items,total}=pricedItems(db,b);
   const id="EC-"+randomUUID().slice(0,8).toUpperCase();
   db.prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(id,fingerprint,now,JSON.stringify(client),JSON.stringify(items),total,"Nuevo","",1,JSON.stringify([["Nuevo",now]]),source);
-  const user=member(db,req);
-  if(b.accountId)check(user && b.accountId===user.id,401,"Tu sesión cambió. Vuelve a ingresar antes de enviar.");
-  if(user && b.accountId)db.prepare("INSERT INTO customer_orders VALUES(?,?)").run(id,user.id);
+  if(owner)db.prepare("INSERT INTO customer_orders VALUES(?,?)").run(id,owner);
   return {data:{id,total},write:true};
 }
 function changeOrder(db,b){
@@ -220,6 +245,113 @@ async function googleLogin(req,res,b){
   res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0)]);
   return data;
 }
+// Las proformas son copias de los precios al emitirlas. Enviar el pedido vuelve a validar el catálogo.
+function findQuote(db,customer,id){
+  const row=db.prepare("SELECT record FROM quotes WHERE customer=? AND id=?").get(customer,clean(id,60));
+  return row && JSON.parse(row.record);
+}
+function saveQuote(db,customer,b){
+  const client=quoteClient(b);
+  const prior=findQuote(db,customer,b.id);
+  if(prior)return {data:{record:prior}};
+  const now=Date.now();
+  check(db.prepare("SELECT COUNT(*) n FROM quotes WHERE customer=? AND created>?").get(customer,now-600000).n<30,
+    429,"Espera unos minutos antes de generar otra proforma.");
+  const {items,total,changes}=pricedItems(db,b);
+  const seq=db.prepare("INSERT INTO quotes(customer,id,created,record) VALUES(?,?,?,'')").run(customer,b.id,now).lastInsertRowid;
+  const record={
+    id:b.id,serial:"PF02-"+String(seq).padStart(6,"0"),issuedAt:new Date(now).toISOString(),
+    customerName:client.name,customerPhone:client.phone,customerEmail:client.email,customerRuc:client.ruc,
+    customerAddress:client.address,customerDepartment:client.department,customerDistrict:client.district,
+    totalAmount:total/100,totalItems:items.reduce((sum,item)=>sum+item.qty,0),
+    items:items.map(({code,name,qty,cents})=>{
+      const product=changes[code]||products.get(code);
+      return {code,name,qty,price:cents/100,originalPrice:Number(product.price),discountPct:product.discountPct,isPromotion:product.discountPct>0};
+    })
+  };
+  db.prepare("UPDATE quotes SET record=? WHERE seq=?").run(JSON.stringify(record),seq);
+  return {data:{record},write:true};
+}
+function messageText(value){
+  check(typeof value==="string" && value.trim() && value.length<=2000 && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value),
+    400,"Escribe un mensaje de hasta 2000 caracteres.");
+  return value.trim();
+}
+function createInquiry(db,customer,b){
+  const key=clean(b.request,60);
+  check(/^[a-f0-9-]{36}$/.test(key));
+  const previous=db.prepare("SELECT id FROM inquiries WHERE customer=? AND request=?").get(customer,key);
+  if(previous)return {data:previous};
+  const client={name:clean(b.name),phone:clean(b.phone,24).replace(/[\s()+-]/g,""),email:clean(b.email,254)};
+  const subject=clean(b.subject,140),message=messageText(b.message);
+  check(subject && client.name && /^\d{7,15}$/.test(client.phone),400,"Completa el asunto, el nombre y el teléfono.");
+  const now=Date.now(), id="CO-"+randomUUID().slice(0,12).replace("-","").toUpperCase();
+  check(db.prepare("SELECT COUNT(*) n FROM inquiries WHERE customer=? AND created>?").get(customer,now-600000).n<12,
+    429,"Espera unos minutos antes de enviar otra consulta.");
+  let attachment=null;
+  if(b.quoteId){
+    const quote=findQuote(db,customer,b.quoteId);
+    check(quote,404,"Esta proforma ya no está disponible.");
+    attachment=JSON.stringify({serial:quote.serial,total:quote.totalAmount,items:quote.items.map(({name,qty})=>({name,qty}))});
+  }
+  db.prepare(`INSERT INTO inquiries(id,customer,request,created,client,subject,message,attachment)
+    VALUES(?,?,?,?,?,?,?,?)`).run(id,customer,key,now,JSON.stringify(client),subject,message,attachment);
+  return {write:true,data:{id}};
+}
+function inbox(db){
+  const inquiries=db.prepare("SELECT id,created,client,subject,message,attachment,reply,answered,revision FROM inquiries ORDER BY created DESC")
+    .all().map(row=>({...row,client:JSON.parse(row.client),attachment:JSON.parse(row.attachment)}));
+  return {data:{inquiries}};
+}
+function replyInquiry(db,b){
+  check(Number.isInteger(b.revision));
+  const result=db.prepare("UPDATE inquiries SET reply=?,answered=?,revision=revision+1 WHERE id=? AND revision=?")
+    .run(messageText(b.reply),Date.now(),clean(b.id,30),b.revision);
+  check(result.changes,409,"La consulta cambió. Actualiza la bandeja.");
+  return {write:true,data:{ok:true}};
+}
+function memberHistory(db,customer,b){
+  const before=b.before??Number.MAX_SAFE_INTEGER;
+  check(Number.isSafeInteger(before)&&before>0);
+  let rows;
+  switch(b.kind){
+    case "quotes":
+      rows=db.prepare("SELECT seq AS cursor,record FROM quotes WHERE customer=? AND seq<? ORDER BY seq DESC LIMIT 11")
+        .all(customer,before).map(({cursor,record})=>({cursor,...JSON.parse(record)}));
+      break;
+    case "inquiries":
+      rows=db.prepare(`SELECT rowid AS cursor,id,created,subject,message,reply,answered,json_extract(attachment,'$.serial') AS serial
+        FROM inquiries WHERE customer=? AND rowid<? ORDER BY rowid DESC LIMIT 11`).all(customer,before);
+      break;
+    case "orders":
+      rows=db.prepare(`SELECT c.rowid AS cursor,o.id,o.status,o.total,o.created,o.items FROM orders o
+        JOIN customer_orders c ON o.id=c.id WHERE c.customer=? AND c.rowid<? ORDER BY c.rowid DESC LIMIT 11`)
+        .all(customer,before).map(o=>({...o,items:JSON.parse(o.items).map(({name,qty,cents})=>({name,qty,cents}))}));
+      break;
+    default:check(false);
+  }
+  return {data:{entries:rows.slice(0,10),next:rows.length>10?rows[9].cursor:null}};
+}
+function customerActivity(db,req,b){
+  const customer=requireMember(db,req).id;
+  check(customer===b.accountId,401,"Tu sesión cambió. Vuelve a ingresar para continuar.");
+  switch(b.action){
+    case "myHistory":return memberHistory(db,customer,b);
+    case "saveQuote":return saveQuote(db,customer,b);
+    case "getQuote":{
+      const record=findQuote(db,customer,b.id);
+      if(!record)return {data:{record:null}};
+      const fingerprint=orderFingerprint(record.customerPhone,record.id,customer);
+      const order=db.prepare("SELECT id FROM orders WHERE fingerprint=?").get(fingerprint);
+      return {data:{record,orderId:order?.id}};
+    }
+    case "removeQuote":{
+      const removed=db.prepare("DELETE FROM quotes WHERE customer=? AND id=?").run(customer,clean(b.id,60));
+      return {data:{ok:true},write:!!removed.changes};
+    }
+    case "createInquiry":return createInquiry(db,customer,b);
+  }
+}
 async function accountAction(req,res,b){
   switch(b.action){
     case "googleStart":{
@@ -241,6 +373,8 @@ async function accountAction(req,res,b){
       const user=member(db,req);
       return {data:{user:user?publicUser(user):null}};
     });
+    case "myHistory":case "saveQuote":case "getQuote":case "removeQuote":case "createInquiry":
+      return transaction(db=>customerActivity(db,req,b));
     case "myOrders":return transaction(db=>{
       const user=requireMember(db,req);
       const orders=db.prepare(`SELECT o.id,o.status,o.total,o.created,o.items FROM orders o
@@ -292,7 +426,7 @@ export default async function handler(req,res){
     check(signedIn(req),401,"Ingresa con la clave de gestión.");
     if(b.action==="googleSettings")return res.status(200).json(await transaction(db=>({data:{client:settings(db)}})));
     if(b.action==="googleConfigure")return res.status(200).json(await transaction(db=>setClient(db,b)));
-    const operation=new Map([["orders",listOrders],["update",changeOrder],["product",updateProduct],["catalog",db=>({data:patches(db)})]]).get(b.action);
+    const operation=new Map([["inquiries",inbox],["replyInquiry",replyInquiry],["orders",listOrders],["update",changeOrder],["product",updateProduct],["catalog",db=>({data:patches(db)})]]).get(b.action);
     check(operation,400);
     return res.status(200).json(await transaction(db=>operation(db,b)));
   } catch(error){

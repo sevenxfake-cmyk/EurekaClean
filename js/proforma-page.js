@@ -329,7 +329,14 @@
       localStorage.setItem(getMetaKey(session.id || session.email), JSON.stringify(meta || {}));
     }
 
+    let accountQuotes = [];
+    let pendingQuote;
     function getProformaHistory(session) {
+      if (session?.provider === "google") return mergeHistoryRecords(accountQuotes, getLocalHistory(session));
+      return getLocalHistory(session);
+    }
+
+    function getLocalHistory(session) {
       if (!isCustomerSession(session)) return [];
       try {
         const raw = JSON.parse(localStorage.getItem(getHistoryKey(session.id || session.email)));
@@ -565,7 +572,14 @@
       const safeId = String(record && record.id ? record.id : "").trim();
       if (!safeId) return { ok: false, error: "No se pudo identificar la proforma." };
 
-      const nextHistory = getProformaHistory(session).filter((item) => item.id !== safeId);
+      if (session.provider === "google" && accountQuotes.some(q=>q.id===safeId)) {
+        try {
+          await authStore.account("removeQuote",{accountId:session.id,id:safeId});
+          accountQuotes = accountQuotes.filter(q=>q.id!==safeId);
+          return {ok:true};
+        } catch (error) { return {ok:false,error:error.message}; }
+      }
+      const nextHistory = getLocalHistory(session).filter((item) => item.id !== safeId);
       if (isDesignPreview()) {
         saveProformaHistory(session, nextHistory);
         return { ok: true, localOnly: true };
@@ -1239,6 +1253,11 @@
     async function renderAccess() {
       await authStore.ready;
       const session = getSession();
+      if(authStore.unavailable){
+        setAccessAlert("warning","No se pudo cargar tu cuenta. Recarga la página para continuar.");
+        releaseProformaPreload();
+        return;
+      }
       resetPreview();
 
       if (!session || !session.email) {
@@ -1280,6 +1299,22 @@
       renderProformaItems();
       paintHistory(getProformaHistory(session));
       releaseProformaPreload();
+      if (session.provider === "google") {
+        document.getElementById("quoteNote").textContent = "El borrador queda en este navegador. Al generar la proforma, la guardaremos en Mi cuenta.";
+        document.getElementById("allQuotes").hidden = false;
+        proformaHistoryEmpty.textContent = "Cargando proformas…";
+        try {
+          const {entries,next} = await authStore.account("myHistory",{kind:"quotes",accountId:session.id});
+          accountQuotes = entries;
+          proformaHistoryEmpty.textContent = "Aquí verás tus proformas una vez que las generes.";
+          if (next) document.getElementById("allQuotes").textContent="Ver proformas anteriores en Mi cuenta →";
+          paintHistory(getProformaHistory(session));
+        } catch {
+          proformaHistoryEmpty.textContent = "No se pudo consultar el historial de tu cuenta.";
+          setAccessAlert("warning","No pudimos actualizar tus proformas. Recarga la página.");
+        }
+        return;
+      }
       if (isDesignPreview()) return;
       renderHistory()
         .then((historyState) => {
@@ -1520,6 +1555,14 @@
           return;
         }
 
+        if (session.provider === "google") {
+          // Si se perdió la respuesta, reintentar con los mismos datos no crea una segunda copia.
+          const signature = JSON.stringify({...savedRecord,id:null,issuedAt:null,serial:null});
+          if (pendingQuote?.signature !== signature) pendingQuote = {signature,id:savedRecord.id};
+          const {record} = await authStore.account("saveQuote",{...savedRecord,id:pendingQuote.id,accountId:session.id});
+          openGeneratedProformaPage(session,record);
+          return;
+        }
         saveProformaHistory(session, mergeHistoryRecords([savedRecord], getProformaHistory(session)));
         currentPreviewRecord = savedRecord;
         proformaPreview.classList.add("d-none");
@@ -1541,7 +1584,7 @@
         }
         openGeneratedProformaPage(session, savedRecord);
       } catch (error) {
-        setAccessAlert("danger", "No se pudo completar la generacion de la proforma. Intenta nuevamente.");
+        setAccessAlert("danger", error.name==="Error" ? error.message : "No pudimos confirmar el guardado. Reintenta sin cambiar los datos.");
       } finally {
         previewProformaBtn.disabled = false;
         previewProformaBtn.querySelector("span").textContent = originalLabel;

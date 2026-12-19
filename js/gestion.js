@@ -4,7 +4,7 @@
   const date=n=>new Date(n).toLocaleString("es-PE",{timeZone:"America/Lima",dateStyle:"medium",timeStyle:"short"});
   const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const status=["Nuevo","Confirmado","En preparación","En reparto","Entregado","Cancelado"];
-  let tab=location.hash==="#google"?"google":"orders",rows=[],page=0,selection=null,version=0;
+  let tab=location.hash==="#google"?"google":location.hash==="#consultas"?"inquiries":"orders",rows=[],page=0,selection=null,version=0;
   function node(tag,text,css){
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -32,7 +32,10 @@
     return data;
   }
   function stats(){
-    const metrics=tab==="orders"?[
+    const metrics=tab==="inquiries"?[
+      ["Consultas",rows.length],["Por responder",rows.filter(o=>!o.answered).length],
+      ["Respondidas",rows.filter(o=>o.answered).length],["Con proforma",rows.filter(o=>o.attachment).length]
+    ]:tab==="orders"?[
       ["Por atender",rows.filter(o=>o.status==="Nuevo").length],
       ["En curso",rows.filter(o=>status.slice(1,4).includes(o.status)).length],
       ["Entregados",rows.filter(o=>o.status==="Entregado").length],
@@ -49,6 +52,9 @@
     const orders=tab==="orders",filter=$("filter").value;
     const query=normalize($("query").value.trim());
     const result=rows.filter(o=>{
+      if(tab==="inquiries"){
+        return (!filter || filter===o.status) && normalize([o.id,o.subject,o.message,o.attachment?.serial,...Object.values(o.client)].join(" ")).includes(query);
+      }
       if(orders && filter && filter!==o.status)return false;
       if(!orders && filter && !({"Sin precio":+o.price===0,"Sin foto":!o.image,"Retirados":!o.active,"En oferta":o.discountPct>0})[filter])return false;
       const text=orders?[o.id,...Object.values(o.client),...o.items.map(i=>i.name)]:[o.name,o.code];
@@ -63,13 +69,20 @@
     const list=$("list");list.replaceChildren();
     if(!result.length) {
       const empty=node("div",null,"empty");
-      const initial=orders&&!rows.length;
-      empty.append(node("h2",initial?"Aún no hay pedidos":"Sin coincidencias"),node("p",initial?"Los pedidos enviados desde la proforma aparecerán aquí.":"Prueba otra búsqueda o cambia el filtro."));
+      const initial=(orders||tab==="inquiries")&&!rows.length;
+      empty.append(node("h2",initial?(orders?"Aún no hay pedidos":"Aún no hay consultas"):"Sin coincidencias"),node("p",initial?(orders?"Los pedidos enviados desde la proforma aparecerán aquí.":"Aquí aparecerán las consultas enviadas desde las cuentas de clientes."):"Prueba otra búsqueda o cambia el filtro."));
       list.append(empty);
     }
     for(const o of result.slice(start,start+size)){
       const btn=node("button",null,"row");
       const title=node("span");
+      if(tab==="inquiries"){
+        title.append(node("b",o.subject),node("span",o.client.name+" · "+date(o.created)));
+        btn.append(title,node("span",o.status,"pill "+(o.answered?"":"fresh")),node("b",o.id),node("span","›"));
+        btn.onclick=()=>detail(o);
+        list.append(btn);
+        continue;
+      }
       title.append(node("b",orders?o.client.name:o.name),node("span",orders?o.id+"  ·  "+date(o.created):o.code+"  ·  "+(o.image?"Con foto":"Foto pendiente")));
       const state=orders?o.status:!+o.price?"Sin precio":!o.active?"Retirado":o.discountPct?"−"+o.discountPct+"%":"Visible";
       btn.append(title,node("span",state,"pill "+(state==="Nuevo"?"fresh":"")),
@@ -109,13 +122,14 @@
     try{
       let data;
       if(next==="google")data=await api("googleSettings");
+      else if(next==="inquiries")data=(await api("inquiries")).inquiries.map(o=>({...o,status:o.answered?"Respondida":"Recibida"}));
       else if(next==="orders")data=(await api("orders")).orders;
       else{
         const [changes,base]=await Promise.all([api("catalog"),fetch("catalogo_exportado.json").then(r=>r.json())]);
         data=Object.values(base).flatMap(group=>group.items.map(o=>({...o,revision:0,...changes[o.code]})));
       }
       if(ticket!==version)return;
-      history.replaceState(null,"",next==="google"?"#google":location.pathname);
+      history.replaceState(null,"",next==="google"?"#google":next==="inquiries"?"#consultas":location.pathname);
       $("setup").hidden=next!=="google";
       $("work").hidden=next==="google";
       $("googleTab").setAttribute("aria-pressed",String(next==="google"));
@@ -124,13 +138,13 @@
         data=[];
       }else if(next!==tab || !$("filter").length){
         page=0;$("query").value="";
-        const orders=next==="orders";
-        $("filter").replaceChildren(new Option(orders?"Todos los estados":"Todos los productos",""),
-          ...(orders?status:["Sin precio","Sin foto","Retirados","En oferta"]).map(s=>new Option(s,s)));
-        $("query").placeholder=orders?"Buscar por pedido, cliente, teléfono o producto":"Buscar por producto o código";
+        const orders=next==="orders",inquiries=next==="inquiries";
+        $("filter").replaceChildren(new Option(orders||inquiries?"Todos los estados":"Todos los productos",""),
+          ...(inquiries?["Recibida","Respondida"]:orders?status:["Sin precio","Sin foto","Retirados","En oferta"]).map(s=>new Option(s,s)));
+        $("query").placeholder=inquiries?"Buscar por consulta, cliente o proforma":orders?"Buscar por pedido, cliente, teléfono o producto":"Buscar por producto o código";
       }
       rows=data;tab=next;
-      for(const id of ["orders","catalog"]) $(id).setAttribute("aria-pressed",String(id===tab));
+      for(const id of ["orders","inquiries","catalog"]) $(id).setAttribute("aria-pressed",String(id===tab));
       $("login").hidden=true;
       $("panel").hidden=$("logout").hidden=false;
       $("message").textContent="";
@@ -152,7 +166,19 @@
       control.id=id;wrap.append(control);box.append(wrap);
       return control;
     }
-    if(tab==="orders"){
+    $("save").textContent=tab==="inquiries"?(o.answered?"Actualizar respuesta":"Publicar respuesta"):"Guardar cambios";
+    if(tab==="inquiries"){
+      $("caption").textContent=o.id;
+      box.append(node("h3",o.subject),node("p",date(o.created)),node("b",o.client.name),
+        node("p",[o.client.phone,o.client.email].filter(Boolean).join(" · ")),node("p",o.message,"inquiryText"));
+      if(o.attachment){
+        box.append(node("h3",o.attachment.serial+" · "+money(Math.round(o.attachment.total*100))));
+        for(const i of o.attachment.items)box.append(node("p",i.qty+" × "+i.name));
+      }
+      const reply=field("Respuesta visible en la cuenta del cliente",node("textarea"),"reply");
+      Object.assign(reply,{maxLength:2000,required:true,value:o.reply});
+      if(o.answered)box.append(node("p","Última respuesta · "+date(o.answered)));
+    }else if(tab==="orders"){
       const c=o.client;
       $("caption").textContent=o.id;
       box.append(node("h3",c.name),node("p",[c.ruc&&"RUC "+c.ruc,c.email,c.department,c.district,c.address].filter(Boolean).join(" · ")));
@@ -202,7 +228,9 @@
     const o=selection;
     $("save").disabled=true;
     try{
-      if(tab==="orders"){
+      if(tab==="inquiries"){
+        await api("replyInquiry",{id:o.id,revision:o.revision,reply:$("reply").value});
+      }else if(tab==="orders"){
         const state=$("state").value;
         if(state!==o.status && ["Cancelado","Entregado"].includes(state) && !confirm("Marcar como "+state+". El estado quedará cerrado. ¿Continuar?"))return;
         await api("update",{id:o.id,revision:o.revision,status:state,notes:$("notes").value});
@@ -228,7 +256,7 @@
   $("query").oninput=$("filter").onchange=()=>{page=0;render()};
   $("prev").onclick=()=>{page--;render()};
   $("next").onclick=()=>{page++;render()};
-  for(const id of ["orders","catalog"])$(id).onclick=()=>refresh(id);
+  for(const id of ["orders","inquiries","catalog"])$(id).onclick=()=>refresh(id);
   $("reload").onclick=()=>refresh();
   window.addEventListener("pageshow",e=>{if(e.persisted){login();refresh()}});
   refresh();

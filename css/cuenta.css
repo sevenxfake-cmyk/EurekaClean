@@ -42,3 +42,26 @@ html body.page-login #profile input{padding:12px 14px;width:100%;border-radius:1
  #member header{align-items:flex-start;flex-direction:column}
  .accountMark{display:none}
 }
+#account .pastOrders{padding:clamp(18px,3vw,36px)}
+#historyTabs{display:flex;border-bottom:1px solid var(--line);gap:clamp(9px,1.5vw,22px)}
+#account #historyTabs button{padding:12px 0;border-bottom:3px solid transparent;font-size:clamp(12px,2.8vw,15px);color:var(--sub)}
+#account #historyTabs [aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#account #orderList details{padding:14px 0;margin:0;border:0;border-bottom:1px solid var(--line)}
+#account #orderList summary{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;color:var(--ink);list-style:none;font-size:16px}
+#orderList summary::-webkit-details-marker{display:none}
+#orderList summary::after{content:"+";font-size:20px;color:var(--green)}
+#orderList details[open] summary::after{content:"−"}
+#orderList time{display:block;font-size:12px;margin-top:5px;color:var(--sub);font-weight:450}
+#orderList summary strong{margin:0;font-size:13px;padding:6px 10px;font-variant-numeric:tabular-nums}
+#account #orderList a{display:inline-block;padding:14px 18px 2px 0}
+.historyMessage{white-space:pre-wrap}
+.historyReply{margin-top:12px;padding:15px;border-radius:14px;background:var(--soft)}
+#account .historyReply p{color:var(--ink)}
+@media(min-width:801px){#account .memberColumns{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}#account #profile{padding:clamp(24px,3vw,36px)}}
+@media(max-width:800px){.pastOrders{grid-row:1}}
+@media(max-width:480px){
+ #account #orderList summary{grid-template-columns:minmax(0,1fr) auto}
+ #orderList summary strong{grid-area:2/1}
+ #orderList summary::after{grid-area:1/2}
+ #account .pastOrders{padding:16px}
+}
