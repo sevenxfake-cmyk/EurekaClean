@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="css/style-auth-admin.css?v=20260605noflicker1">
   <link rel="stylesheet" href="css/style-mobile.css?v=20260605noflicker1">
   <script src="js/runtime-config.js?v=20261120orders2"></script>
-  <script src="js/app-config.js?v=ec1214"></script>
+  <script src="js/app-config.js?v=g19"></script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
   <link rel="stylesheet" href="css/shop.css?v=ec17">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=ec17" defer></script>
+  <link rel="stylesheet" href="css/cuenta.css?v=g19">
 </head>
 
 <body id="inicio" class="page-login ec-site">
@@ -45,6 +46,51 @@
     </div>
   </nav>
 
+  <main id="account" hidden>
+    <section id="welcomeAccount" hidden>
+      <div class="accessPicture">
+        <img src="img/home/cotizaciones.webp" alt="Equipo y productos de Eureka Clean">
+        <div><span>MI EUREKA CLEAN</span><h1>Todo para<br>tu próxima <em>compra.</em></h1></div>
+      </div>
+      <div class="accessCard">
+        <span class="accountMark"><svg class="ico"><use href="#i-user"/></svg></span>
+        <h2>Mi cuenta</h2>
+        <p id="intro">Compra como invitado y prepara tu proforma en minutos.</p>
+        <div id="identityButton" hidden></div>
+        <p id="identityStatus" role="status">Comprobando acceso…</p>
+        <a href="tienda.html" class="accountAction" id="shopping">Continuar como invitado <svg class="ico"><use href="#i-arrow"/></svg></a>
+        <p id="privacy" hidden>Al continuar con Google, Eureka Clean guardará tu nombre, correo e identificador de Google para crear tu perfil y asociar tus pedidos. <a href="contacto.html">Contacto y consultas sobre tus datos</a></p>
+        <details id="accessMore">
+          <summary>Acceso del equipo y demostración</summary>
+          <a href="gestion.html">Gestión comercial privada ↗</a>
+          <button type="button" id="tryClient">Probar como cliente demo</button>
+          <button type="button" id="tryEditor">Probar el editor demo</button>
+        </details>
+      </div>
+    </section>
+    <section id="member" hidden>
+      <header><div><span>MI CUENTA · GOOGLE</span><h1 id="salute"></h1><p id="email"></p></div><button type="button" id="exitAccount">Cerrar sesión</button></header>
+      <div class="memberColumns">
+        <form id="profile">
+          <h2>Datos para cotizar</h2>
+          <p>Son opcionales. Los usaremos para completar tus próximas proformas.</p>
+          <label>Nombre o razón social<input id="person" autocomplete="organization" maxlength="180"></label>
+          <label>Teléfono<input id="tel" type="tel" autocomplete="tel" maxlength="15" placeholder="Ej. 987 654 321"></label>
+          <label>RUC<input id="tax" inputmode="numeric" maxlength="11" placeholder="11 dígitos"></label>
+          <label>Dirección<input id="address" autocomplete="street-address" maxlength="180"></label>
+          <button class="accountAction" type="submit">Guardar datos</button>
+          <p role="status" id="saved"></p>
+        </form>
+        <div class="pastOrders">
+          <h2>Mis pedidos</h2>
+          <p>Pedidos enviados desde esta cuenta</p>
+          <div id="orderList" aria-live="polite"></div>
+          <a href="proforma.html" class="accountAction">Ver mi proforma <svg class="ico"><use href="#i-arrow"/></svg></a>
+          <a href="tienda.html">Volver al catálogo →</a>
+        </div>
+      </div>
+    </section>
+  </main>
   <section class="auth-section">
     <div class="container d-flex justify-content-center">
       <div class="auth-layout">
@@ -151,8 +197,10 @@
   </footer>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
   <script src="js/catalog-store.js?v=ec17"></script>
-  <script src="js/auth-ui.js?v=ec17"></script>
+  <script src="js/auth-ui.js?v=g19"></script>
+  <script src="js/cuenta.js?v=g19"></script>
   <script>
+  if (!window.EUREKA_AUTH.storeAccounts) {
     const authStore = window.EUREKA_AUTH || null;
     const previewStore = window.EUREKA_PREVIEW || null;
     const isDesignPreview = Boolean(window.EUREKA_CONFIG && window.EUREKA_CONFIG.designPreview);
@@ -860,6 +908,7 @@
       renderSessionState();
       await initGoogleQuickLogin();
     })();
+  }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 </body>

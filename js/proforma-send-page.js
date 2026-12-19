@@ -155,7 +155,7 @@
 
   function getHistory(session) {
     try {
-      const raw = JSON.parse(localStorage.getItem(getHistoryKey(session.email)));
+      const raw = JSON.parse(localStorage.getItem(getHistoryKey(session.id || session.email)));
       if (!Array.isArray(raw)) return [];
       return raw.map(sanitizeProformaRecord).filter(Boolean);
     } catch (error) {
@@ -167,7 +167,7 @@
     const fromUrl = new URLSearchParams(window.location.search || "").get("id");
     if (fromUrl) return String(fromUrl).trim();
     try {
-      return String(localStorage.getItem(getLastProformaKey(session.email)) || "").trim();
+      return String(localStorage.getItem(getLastProformaKey(session.id || session.email)) || "").trim();
     } catch (error) {
       return "";
     }
@@ -327,7 +327,7 @@
     sendAutoInfo.textContent="Verificando precios y disponibilidad…";
     try{
       const res=await fetch("/api/gestion",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...currentRecord,action:"submit"}),signal:AbortSignal.timeout(20000)});
+        body:JSON.stringify({...currentRecord,action:"submit",accountId:getSession()?.id}),signal:AbortSignal.timeout(20000)});
       const data=await res.json();
       if(!res.ok||!data.id){
         sendAutoInfo.textContent=data.error||"No se pudo registrar. Vuelve a intentarlo.";
@@ -394,5 +394,5 @@
   if (sendEmailBtn) sendEmailBtn.addEventListener("click", openEmailDraft);
   if (sendAutoBtn) sendAutoBtn.addEventListener("click", requestAutomaticDelivery);
 
-  init();
+  authStore.ready.then(init);
 })();

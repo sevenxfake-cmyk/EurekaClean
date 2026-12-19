@@ -43,3 +43,60 @@ await request(edit,409,true);
 assert.equal((await request())[item.code].price,"32.90");
 await request({...draft,id:"prf_1234567890124_8"},409);
 console.log("OK SQL, validación, concurrencia, permisos, precios, estados");
+
+// Proveedor simulado únicamente en memoria para comprobar sesiones y separación de cuentas.
+const testing=src.replace('await import("google-auth-library")',`({OAuth2Client: class {
+  async verifyIdToken({idToken,audience}){
+    const payload=JSON.parse(idToken);
+    if(payload.aud!==audience) throw Error("audience");
+    return {getPayload:()=>payload};
+  }
+}})`);
+const accounts=(await import("data:text/javascript;base64,"+Buffer.from(testing).toString("base64"))).default;
+const cookies={};
+async function call(action,data={},status=200){
+  const headers={host:"localhost",origin:"https://localhost","content-type":"application/json",
+    cookie:Object.entries(cookies).map(([k,v])=>k+"="+v).join("; ")};
+  const res={status(n){this.code=n;return this},setHeader(k,v){
+    if(k==="Set-Cookie")for(const line of [v].flat()){
+      const [key,value]=line.split(";")[0].split("=");
+      cookies[key]=value;
+    }
+  },json(data){this.data=data}};
+  await accounts({method:"POST",headers,body:{action,...data}},res);
+  assert.equal(res.code,status,JSON.stringify(res.data));return res.data;
+}
+assert.equal((await call("googleStart")).client,"");
+await call("googleConfigure",{},401);
+await call("login",{password:process.env.EUREKA_GESTION_CLAVE});
+await call("googleConfigure",{client:"invalid",previous:""},400);
+const client="1234567890-testonly123456.apps.googleusercontent.com";
+await call("googleConfigure",{client,previous:""});
+await call("logout");
+const user={sub:"101",email:"cliente@example.org",email_verified:true,name:"Cliente",aud:client};
+const challenge=await call("googleStart");
+const saved=cookies["__Host-ec-challenge"];
+const login=(fields,status=200)=>call("googleLogin",{credential:JSON.stringify({...user,nonce:challenge.nonce,...fields})},status);
+await login({nonce:"wrong"},401);
+await login({email_verified:false},401);
+await login({aud:"other"},401);
+const first=(await login({})).user;
+cookies["__Host-ec-challenge"]=saved;
+await login({},401);
+await call("orders",{},401);
+await call("saveProfile",{name:"Comercial",phone:"987654321"});
+await call("submit",{...draft,accountId:first.id});
+assert.equal((await call("myOrders")).orders.length,1);
+const token=cookies["__Host-ec-user"];
+await call("customerExit");
+cookies["__Host-ec-user"]=token;
+await call("myOrders",{},401);
+const other=(await login({nonce:(await call("googleStart")).nonce,sub:"102"})).user;
+assert.notEqual(other.id,first.id);
+assert.equal((await call("myOrders")).orders.length,0);
+await call("customerExit");
+const same=(await login({nonce:(await call("googleStart")).nonce,email:"nuevo@example.org"})).user;
+assert.equal(same.id,first.id);
+assert.equal(same.profile.customerPhone,"987654321");
+assert.equal((await call("myOrders")).orders.length,1);
+console.log("OK configuración, sesiones, acceso por identidad, aislamiento de pedidos y perfil");

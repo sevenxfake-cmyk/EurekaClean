@@ -9,7 +9,7 @@
   <title>Gestión comercial · Eureka Clean</title>
   <link rel="icon" href="img/logo.png">
   <link rel="stylesheet" href="css/shop.css?v=17">
-  <link rel="stylesheet" href="css/gestion.css">
+  <link rel="stylesheet" href="css/gestion.css?v=g19">
 </head>
 <body class="ec-site">
   <script src="js/shop-icons.js"></script>
@@ -22,7 +22,7 @@
     <form id="login" hidden method="post">
       <div class="badge"><svg class="ico"><use href="#i-box"/></svg></div>
       <small>ACCESO PRIVADO</small><h1>Gestión comercial</h1>
-      <p>Consulta los pedidos de tus clientes y actualiza los precios de la tienda.</p>
+      <p id="connectInfo" hidden>Usa tu clave privada de Eureka Clean para vincular el acceso de clientes con Google.</p><p id="generalInfo">Consulta los pedidos de tus clientes y actualiza los precios de la tienda.</p>
       <label>Clave de gestión<input id="key" autocomplete="current-password" type="password" required></label>
       <button class="primary">Ingresar <svg class="ico"><use href="#i-arrow"/></svg></button>
       <p id="loginError" role="alert"></p>
@@ -31,14 +31,43 @@
     <section id="panel" hidden>
       <small>ADMINISTRACIÓN · TIENDA EN LÍNEA</small>
       <div class="line"><h1>Gestión comercial</h1><button id="reload">Actualizar</button></div>
-      <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="catalog">Precios y fotos</button></nav>
+      <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="catalog">Precios y fotos</button><button id="googleTab" aria-pressed="false">Google</button></nav>
+      <section id="setup" hidden>
+        <div>
+          <small>CUENTAS DE CLIENTES</small>
+          <h2>Vincular Google</h2>
+          <p>Hazlo una sola vez para toda la tienda.</p>
+          <ol>
+            <li>Abre <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/overview">Google Auth Platform ↗</a>. Elige o crea un proyecto de Eureka Clean.</li>
+            <li>Si es nuevo, configura el nombre, el correo de contacto y el público <strong>Externo</strong>.</li>
+            <li>En <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">Crear cliente ↗</a> selecciona <strong>Aplicación web</strong>. Agrega este origen de JavaScript autorizado.</li>
+          </ol>
+          <div class="domain"><code id="origin">https://eurekaclean.vercel.app</code><button id="copyOrigin">Copiar</button></div>
+          <p>Deja las URI de redirección en blanco. Si Google limita el acceso a usuarios de prueba, revisa <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Público ↗</a> antes de abrirlo a tus clientes.</p>
+        </div>
+        <form id="googleForm">
+          <small id="googleState"></small>
+          <h2>Acceso de clientes</h2>
+          <label>ID del cliente web
+            <input id="client" type="text" maxlength="190" required autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
+          </label>
+          <p>Usa solo el ID público. Guarda el secreto del cliente fuera de esta página.</p>
+          <button class="primary" id="connectGoogle">Guardar y activar</button>
+          <div class="line" id="googleActions" hidden>
+            <a id="previewLink" href="login.html" target="_blank" rel="noopener">Probar acceso ↗</a>
+            <button type="button" id="disconnect">Desactivar</button>
+          </div>
+          <p id="googleMessage" role="status"></p>
+        </form>
+      </section>
+      <div id="work">
       <div id="stats"></div>
       <div class="tools">
         <input type="search" id="query" placeholder="Buscar por pedido, cliente, teléfono o producto" aria-label="Buscar">
         <select id="filter" aria-label="Filtrar resultados"></select>
       </div>
       <div class="line"><p id="count"></p><div><button id="prev" aria-label="Anterior">←</button> <button id="next" aria-label="Siguiente">→</button></div></div>
-      <div id="list"></div>
+      <div id="list"></div></div>
     </section>
     <dialog id="details" aria-labelledby="caption">
       <form id="edit">
@@ -49,6 +78,6 @@
       </form>
     </dialog>
   </main>
-  <script src="js/gestion.js"></script>
+  <script src="js/gestion.js?v=g19"></script>
 </body>
 </html>

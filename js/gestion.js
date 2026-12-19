@@ -4,7 +4,7 @@
   const date=n=>new Date(n).toLocaleString("es-PE",{timeZone:"America/Lima",dateStyle:"medium",timeStyle:"short"});
   const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const status=["Nuevo","Confirmado","En preparación","En reparto","Entregado","Cancelado"];
-  let tab="orders",rows=[],page=0,selection=null,version=0;
+  let tab=location.hash==="#google"?"google":"orders",rows=[],page=0,selection=null,version=0;
   function node(tag,text,css){
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -18,6 +18,9 @@
     for(const id of ["fields","stats","list","query","message","count","caption"]) $(id).replaceChildren();
     $("query").value="";page=0;$("filter").replaceChildren();
     $("panel").hidden=$("logout").hidden=true;
+    $("connectInfo").hidden=tab!=="google";
+    $("generalInfo").hidden=tab==="google";
+    $("client").value="";
     $("login").hidden=false;
     $("key").focus();
   }
@@ -75,18 +78,51 @@
       list.append(btn);
     }
   }
+  let previous="";
+  function showConfiguration(client){
+    previous=client;
+    $("client").value=client;
+    $("googleState").textContent=client?"ID CONFIGURADO":"PENDIENTE DE VINCULAR";
+    $("googleActions").hidden=!client;
+    $("googleMessage").textContent="";
+  }
+  async function configure(client){
+    if(previous && previous!==client && !confirm("El cambio cerrará las sesiones de los clientes. ¿Continuar?"))return;
+    $("connectGoogle").disabled=$("disconnect").disabled=true;
+    try{
+      const result=await api("googleConfigure",{client,previous});
+      showConfiguration(result.client);
+      $("googleMessage").textContent=client?"ID guardado. Prueba el acceso con tu cuenta de Google.":"Acceso con Google desactivado.";
+    }catch(error){$("googleMessage").textContent=error.message}
+    finally{$("connectGoogle").disabled=$("disconnect").disabled=false}
+  }
+  $("googleForm").onsubmit=e=>{e.preventDefault();configure($("client").value.trim())};
+  $("disconnect").onclick=()=>configure("");
+  $("copyOrigin").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("origin").textContent);$("copyOrigin").textContent="Copiado"}
+    catch{window.getSelection().selectAllChildren($("origin"))}
+  };
+  $("googleTab").onclick=()=>refresh("google");
   async function refresh(next=tab){
     const ticket=++version;
     $("message").textContent="Actualizando…";
     try{
       let data;
-      if(next==="orders")data=(await api("orders")).orders;
+      if(next==="google")data=await api("googleSettings");
+      else if(next==="orders")data=(await api("orders")).orders;
       else{
         const [changes,base]=await Promise.all([api("catalog"),fetch("catalogo_exportado.json").then(r=>r.json())]);
         data=Object.values(base).flatMap(group=>group.items.map(o=>({...o,revision:0,...changes[o.code]})));
       }
       if(ticket!==version)return;
-      if(next!==tab || !$("filter").length){
+      history.replaceState(null,"",next==="google"?"#google":location.pathname);
+      $("setup").hidden=next!=="google";
+      $("work").hidden=next==="google";
+      $("googleTab").setAttribute("aria-pressed",String(next==="google"));
+      if(next==="google"){
+        showConfiguration(data.client);
+        data=[];
+      }else if(next!==tab || !$("filter").length){
         page=0;$("query").value="";
         const orders=next==="orders";
         $("filter").replaceChildren(new Option(orders?"Todos los estados":"Todos los productos",""),
@@ -98,7 +134,7 @@
       $("login").hidden=true;
       $("panel").hidden=$("logout").hidden=false;
       $("message").textContent="";
-      stats();render();
+      if(next!=='google'){stats();render()}
     } catch(err) {
       if(ticket===version){
         $("message").textContent="No se pudo actualizar. "+err.message;

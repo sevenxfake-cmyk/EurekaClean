@@ -1116,7 +1116,7 @@
     if (!isCustomerSession(session)) return [];
 
     try {
-      const raw = JSON.parse(localStorage.getItem(getProformaKey(session.email)));
+      const raw = JSON.parse(localStorage.getItem(getProformaKey(session.id || session.email)));
       if (!Array.isArray(raw)) return [];
 
       return raw
@@ -1142,7 +1142,7 @@
 
   function saveProformaItems(session, items) {
     if (!isCustomerSession(session)) return;
-    localStorage.setItem(getProformaKey(session.email), JSON.stringify(Array.isArray(items) ? items : []));
+    localStorage.setItem(getProformaKey(session.id || session.email), JSON.stringify(Array.isArray(items) ? items : []));
     window.dispatchEvent(new CustomEvent("proforma:changed"));
   }
 
@@ -2135,6 +2135,7 @@
   updateProformaButton();
 
   async function initializeCatalog() {
+    await window.EUREKA_AUTH.ready;
     await catalogApi.refreshBackendCatalog(true).catch(() => false);
     refreshCatalogSnapshot();
     const selected = resolveSelectedProduct();

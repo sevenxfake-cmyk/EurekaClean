@@ -4,6 +4,16 @@ Plataforma web de productos y suministros de limpieza, con catálogo digital y h
 
 **🌐 [Visitar la tienda virtual en Vercel](https://eurekaclean.vercel.app/)**
 
+## Registro de clientes con Google
+
+Entra a [Gestión comercial · Google](https://eurekaclean.vercel.app/gestion.html#google) con la clave del equipo. Desde allí puedes configurar el ID público de un cliente web de Google Auth Platform con el origen de JavaScript `https://eurekaclean.vercel.app`. Usa la ventana emergente con callback de Google Identity Services. Deja en blanco las URI de redirección. No pegues el secreto de cliente ni credenciales de servicio.
+
+El acceso aparece en [Mi cuenta](https://eurekaclean.vercel.app/login.html) cuando guardas el ID. Prueba con una cuenta real antes de anunciarlo. Desactivar o sustituir el ID cierra las sesiones de clientes.
+
+La API valida la credencial de Google mediante `google-auth-library` y usa el identificador estable del proveedor. La cuenta muestra hasta 100 pedidos enviados con la sesión activa. Los pedidos de invitados se mantienen separados. El carrito y los borradores se conservan en el navegador. El perfil guardado y el historial de pedidos están en la base privada. La sesión del cliente dura siete días y está separada de la de administración.
+
+Puedes ejecutar las pruebas aisladas con `node --test tests/gestion.test.mjs`. Simulan Google y la persistencia del archivo de SQLite sin alterar la tienda.
+
 ## Gestión comercial en Vercel
 
 Desde la proforma puedes revisar el documento y descargarlo. **Enviar pedido a Eureka Clean** registra una solicitud y devuelve su número. WhatsApp y correo siguen siendo opciones manuales. El envío no realiza cobros ni reserva existencias.

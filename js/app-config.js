@@ -106,7 +106,46 @@
     }));
   }
 
+  let customer=null;
+  const connected=()=>document.cookie.split(/;\s*/).includes("__Host-ec-online=1");
+  const storeAccounts=Boolean(window.EUREKA_DEMO_ENABLED && !window.EUREKA_API_BASE && location.protocol==="https:");
+  async function account(action,values={}){
+    const res=await fetch("/api/gestion",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...values,action}),signal:AbortSignal.timeout(18000)});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||!data)throw Error(data?.error||"No se pudo conectar. Intenta nuevamente.");
+    return data;
+  }
+  // La cookie de sesión sólo es accesible en el servidor. El marcador no da permisos.
+  async function restoreCustomer(){
+    if(!storeAccounts||(!connected()&&!location.pathname.endsWith("/login.html")))return;
+    try{
+      const {user}=await account("customerMe");
+      if(user){
+        customer=Object.freeze({...user,role:"customer",provider:"google",token:""});
+        window.dispatchEvent(new CustomEvent("auth:session-changed"));
+      }else if(connected())document.cookie="__Host-ec-online=; Path=/; Secure; Max-Age=0";
+    }catch{
+      if(connected()){
+        window.EUREKA_AUTH.unavailable=true;
+      }
+    }
+  }
+  async function exitCustomer(){
+    await account("customerExit");
+    customer=null;
+    safeSetStorage(localStorage,"ec.accountChange",String(Date.now()));
+    location.replace("login.html");
+  }
+  window.addEventListener("storage",event=>{
+    if(event.key==="ec.accountChange")location.reload();
+  });
+  window.addEventListener("pageshow",event=>{
+    if(event.persisted && storeAccounts && (customer||connected()))location.reload();
+  });
+
   function getSession() {
+    if(storeAccounts)return customer;
     const session = readStoredSession(sessionStorage);
     if (session) return session;
 
@@ -413,6 +452,7 @@
 
   window.EUREKA_AUTH = window.EUREKA_AUTH || {
     clearSession,
+    account,storeAccounts,exitCustomer,
     getSession,
     getToken() {
       const session = getSession();
@@ -421,4 +461,5 @@
     setSession,
     syncSessionWithBackend
   };
+  window.EUREKA_AUTH.ready=restoreCustomer();
 })();

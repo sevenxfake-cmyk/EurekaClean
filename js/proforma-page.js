@@ -273,7 +273,7 @@
         return;
       }
       try {
-        localStorage.setItem(getLastProformaKey(session.email), safeId);
+        localStorage.setItem(getLastProformaKey(session.id || session.email), safeId);
       } catch (error) {
         // no-op
       }
@@ -284,7 +284,7 @@
       if (!isCustomerSession(session)) return [];
 
       try {
-        const raw = JSON.parse(localStorage.getItem(getProformaKey(session.email)));
+        const raw = JSON.parse(localStorage.getItem(getProformaKey(session.id || session.email)));
         if (!Array.isArray(raw)) return [];
 
         const safeItems = raw.map((item) => ({ image: String(item.image || ""), id : String(item.id || item.code || item.name || "").trim(),  code : sanitizeLabel(item.code),  name : sanitizeLabel(item.name),  price : Number(item.price || 0),  qty : Math.max(1, Number(item.qty || 1)),  originalPrice : Number(item.originalPrice || 0),  discountPct : Math.max(0, Number(item.discountPct || 0)),  isPromotion : Boolean(item.isPromotion) || Number(item.discountPct || 0) > 0 || Number(item.originalPrice || 0) > Number(item.price || 0)
@@ -311,14 +311,14 @@
 
     function saveProformaItems(session, items) {
       if (!isCustomerSession(session)) return;
-      localStorage.setItem(getProformaKey(session.email), JSON.stringify(items));
+      localStorage.setItem(getProformaKey(session.id || session.email), JSON.stringify(items));
       window.dispatchEvent(new CustomEvent("proforma:changed"));
     }
 
     function getProformaMeta(session) {
       if (!isCustomerSession(session)) return {};
       try {
-        return JSON.parse(localStorage.getItem(getMetaKey(session.email))) || {};
+        return JSON.parse(localStorage.getItem(getMetaKey(session.id || session.email))) || {};
       } catch (error) {
         return {};
       }
@@ -326,13 +326,13 @@
 
     function saveProformaMeta(session, meta) {
       if (!isCustomerSession(session)) return;
-      localStorage.setItem(getMetaKey(session.email), JSON.stringify(meta || {}));
+      localStorage.setItem(getMetaKey(session.id || session.email), JSON.stringify(meta || {}));
     }
 
     function getProformaHistory(session) {
       if (!isCustomerSession(session)) return [];
       try {
-        const raw = JSON.parse(localStorage.getItem(getHistoryKey(session.email)));
+        const raw = JSON.parse(localStorage.getItem(getHistoryKey(session.id || session.email)));
         if (!Array.isArray(raw)) return [];
         const safeHistory = raw.map(sanitizeProformaRecord).filter(Boolean);
 
@@ -348,7 +348,7 @@
 
     function saveProformaHistory(session, history) {
       if (!isCustomerSession(session)) return;  const safeHistory = Array.isArray(history) ? sortHistoryRecords(history) : [];
-      localStorage.setItem(getHistoryKey(session.email), JSON.stringify(safeHistory));
+      localStorage.setItem(getHistoryKey(session.id || session.email), JSON.stringify(safeHistory));
     }
 
     function getPreviewSeedItems() {
@@ -1237,6 +1237,7 @@
 
 
     async function renderAccess() {
+      await authStore.ready;
       const session = getSession();
       resetPreview();
 
@@ -1265,7 +1266,7 @@
           "Tu borrador se guarda en este navegador. En el siguiente paso podrás enviar el pedido a Eureka Clean.";
       }
 
-      const meta = getProformaMeta(session);
+      const meta = {...session.profile,...getProformaMeta(session)};
       rucInput.value = String(meta.ruc || "");
       customerNameInput.value = String(meta.customerName || "");
       if (customerDepartmentInput) customerDepartmentInput.value = String(meta.customerDepartment || "");

@@ -47,7 +47,13 @@ async function transaction(action){
         id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE, created INTEGER, client TEXT, items TEXT,
         total INTEGER, status TEXT, notes TEXT, revision INTEGER, log TEXT, source TEXT);
         CREATE TABLE IF NOT EXISTS changes(code TEXT PRIMARY KEY, data TEXT, revision INTEGER);
-        CREATE INDEX IF NOT EXISTS by_date ON orders(created);`);
+        CREATE INDEX IF NOT EXISTS by_date ON orders(created);
+        CREATE TABLE IF NOT EXISTS google_settings(id INTEGER PRIMARY KEY,client TEXT);
+        CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,subject TEXT UNIQUE,email TEXT,name TEXT,profile TEXT);
+        CREATE TABLE IF NOT EXISTS member_sessions(token TEXT PRIMARY KEY,customer TEXT,expires INTEGER);
+        CREATE TABLE IF NOT EXISTS used_challenges(nonce TEXT PRIMARY KEY,expires INTEGER);
+        CREATE TABLE IF NOT EXISTS customer_orders(id TEXT PRIMARY KEY,customer TEXT);
+        CREATE INDEX IF NOT EXISTS by_customer ON customer_orders(customer);`);
       const {data,write}=action(db);
       db.close(); db=null;
       if(write || (!current && data?.orders)){
@@ -85,7 +91,7 @@ function updateProduct(db,b){
   db.prepare("INSERT OR REPLACE INTO changes VALUES (?,?,?)").run(b.code,JSON.stringify(change),b.revision+1);
   return {data:{...change,revision:b.revision+1},write:true};
 }
-function submit(db,b,source){
+function submit(db,b,source,req){
   const name=clean(b.customerName), phone=clean(b.customerPhone,18).replace(/\D/g,"");
   check(name && /^\d{7,15}$/.test(phone) && /^prf_\d{10,16}_\d{1,5}$/.test(clean(b.id,60)),400,"Revisa el nombre, teléfono y proforma.");
   const client={name,phone,email:clean(b.customerEmail),ruc:clean(b.customerRuc,11),
@@ -113,6 +119,9 @@ function submit(db,b,source){
   check(Number.isSafeInteger(total)&&total===Math.round(b.totalAmount*100),409,"Revisa el total de la proforma.");
   const id="EC-"+randomUUID().slice(0,8).toUpperCase();
   db.prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(id,fingerprint,now,JSON.stringify(client),JSON.stringify(items),total,"Nuevo","",1,JSON.stringify([["Nuevo",now]]),source);
+  const user=member(db,req);
+  if(b.accountId)check(user && b.accountId===user.id,401,"Tu sesión cambió. Vuelve a ingresar antes de enviar.");
+  if(user && b.accountId)db.prepare("INSERT INTO customer_orders VALUES(?,?)").run(id,user.id);
   return {data:{id,total},write:true};
 }
 function changeOrder(db,b){
@@ -136,6 +145,121 @@ function listOrders(db){
   }
   return {data:{orders}};
 }
+// Las identidades de compra y las de gestión usan cookies y permisos independientes.
+const userTTL=7*24*3600;
+const webClient=/^\d{5,32}-[a-zA-Z0-9_-]{8,128}\.apps\.googleusercontent\.com$/;
+let verifier;
+const sessionCookie=(name,value,seconds,httpOnly=true)=>
+  `__Host-ec-${name}=${value}; Path=/; Max-Age=${seconds}; Secure; SameSite=Lax${httpOnly?"; HttpOnly":""}`;
+function readCookie(req,name){
+  const prefix="__Host-ec-"+name+"=";
+  return (req.headers.cookie||"").split(/;\s*/).find(c=>c.startsWith(prefix))?.slice(prefix.length)||"";
+}
+function settings(db){
+  return db.prepare("SELECT client FROM google_settings WHERE id=1").get()?.client||"";
+}
+function member(db,req){
+  const token=readCookie(req,"user");
+  if(!token)return null;
+  return db.prepare(`SELECT c.id,c.name,c.email,c.profile FROM member_sessions s
+    JOIN customers c ON c.id=s.customer WHERE s.token=? AND s.expires>?`)
+    .get(sign("member:"+token),Date.now());
+}
+function publicUser(row){
+  return {id:row.id,name:row.name,email:row.email,profile:JSON.parse(row.profile),role:"customer",provider:"google"};
+}
+function requireMember(db,req){
+  const user=member(db,req);
+  check(user,401,"Tu sesión terminó. Vuelve a ingresar con Google.");
+  return user;
+}
+function setClient(db,b){
+  const client=clean(b.client,190);
+  check(!client || webClient.test(client),400,"Pega el ID completo de un cliente web de Google.");
+  check(settings(db)===b.previous,409,"La configuración cambió. Vuelve a cargarla.");
+  if(client===b.previous)return {data:{client}};
+  db.prepare("INSERT OR REPLACE INTO google_settings VALUES(1,?)").run(client);
+  db.exec("DELETE FROM member_sessions");
+  return {write:true,data:{client}};
+}
+async function googleLogin(req,res,b){
+  const id=await transaction(db=>({data:settings(db)}));
+  check(id && webClient.test(id),409,"El acceso con Google aún no está habilitado.");
+  const [nonce,expires,mac]=readCookie(req,"challenge").split(".");
+  const retry="Vuelve a cargar la página para iniciar sesión con Google.";
+  check(nonce && Number(expires)>Date.now() && mac && equal(mac,sign("challenge:"+nonce+":"+expires)),401,retry);
+  check(typeof b.credential==="string" && b.credential.length<12000,400);
+  let payload;
+  try{
+    const {OAuth2Client}=await import("google-auth-library");
+    verifier ||= new OAuth2Client();
+    const ticket=await verifier.verifyIdToken({idToken:b.credential,audience:id});
+    payload=ticket.getPayload();
+  }catch{
+    check(false,401,"Google no pudo verificar esta cuenta. Vuelve a intentarlo.");
+  }
+  check(payload?.nonce===nonce && payload.email_verified===true && payload.email && payload.sub &&
+    (!payload.azp||payload.azp===id),401,retry);
+  const email=clean(payload.email,254).toLowerCase();
+  const name=clean(payload.name||email.split("@")[0],180);
+  const token=randomUUID()+randomUUID();
+  const data=await transaction(db=>{
+    check(settings(db)===id,409,retry);
+    const now=Date.now();
+    db.prepare("DELETE FROM member_sessions WHERE expires<=?").run(now);
+    db.prepare("DELETE FROM used_challenges WHERE expires<=?").run(now);
+    check(db.prepare("INSERT OR IGNORE INTO used_challenges VALUES(?,?)").run(nonce,+expires).changes,401,retry);
+    // El identificador de Google es estable. Un correo coincidente no acredita pedidos previos.
+    db.prepare(`INSERT INTO customers(id,subject,email,name,profile) VALUES(?,?,?,?,'{}')
+      ON CONFLICT(subject) DO UPDATE SET email=excluded.email,name=excluded.name`)
+      .run(randomUUID(),payload.sub,email,name);
+    const user=db.prepare("SELECT id,name,email,profile FROM customers WHERE subject=?").get(payload.sub);
+    db.prepare("INSERT INTO member_sessions VALUES(?,?,?)").run(sign("member:"+token),user.id,now+userTTL*1000);
+    return {write:true,data:{user:publicUser(user)}};
+  });
+  res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0)]);
+  return data;
+}
+async function accountAction(req,res,b){
+  switch(b.action){
+    case "googleStart":{
+      const client=await transaction(db=>({data:settings(db)}));
+      if(!client)return {client:""};
+      const nonce=randomUUID(), expires=Date.now()+600000;
+      const mac=sign("challenge:"+nonce+":"+expires);
+      res.setHeader("Set-Cookie",sessionCookie("challenge",nonce+"."+expires+"."+mac,600));
+      return {client,nonce};
+    }
+    case "googleLogin":return googleLogin(req,res,b);
+    case "customerExit":{
+      const token=readCookie(req,"user");
+      if(token)await transaction(db=>({write:db.prepare("DELETE FROM member_sessions WHERE token=?").run(sign("member:"+token)).changes>0}));
+      res.setHeader("Set-Cookie",[sessionCookie("user","",0),sessionCookie("online","",0,false)]);
+      return {ok:true};
+    }
+    case "customerMe":return transaction(db=>{
+      const user=member(db,req);
+      return {data:{user:user?publicUser(user):null}};
+    });
+    case "myOrders":return transaction(db=>{
+      const user=requireMember(db,req);
+      const orders=db.prepare(`SELECT o.id,o.status,o.total,o.created,o.items FROM orders o
+        JOIN customer_orders c ON o.id=c.id WHERE c.customer=? ORDER BY o.created DESC LIMIT 100`)
+        .all(user.id).map(o=>({...o,items:JSON.parse(o.items).map(({name,qty,cents})=>({name,qty,cents}))}));
+      return {data:{orders}};
+    });
+    case "saveProfile":return transaction(db=>{
+      const user=requireMember(db,req);
+      const profile={customerName:clean(b.name),customerPhone:clean(b.phone,15),ruc:clean(b.ruc,11),customerAddress:clean(b.address)};
+      check(!profile.ruc||/^(10|20)\d{9}$/.test(profile.ruc),400,"Verifica el RUC de 11 dígitos.");
+      check(!profile.customerPhone||/^\+?\d{7,14}$/.test(profile.customerPhone),400,"Verifica el teléfono.");
+      db.prepare("UPDATE customers SET profile=? WHERE id=?").run(JSON.stringify(profile),user.id);
+      return {write:true,data:{profile}};
+    });
+    default:return null;
+  }
+}
+
 export default async function handler(req,res){
   res.setHeader("Cache-Control","private, no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
@@ -149,6 +273,8 @@ export default async function handler(req,res){
     check(req.headers.origin==="https://"+req.headers.host && /^application\/json\b/i.test(req.headers["content-type"]||""),403,"Origen no autorizado.");
     const b=req.body;
     check(b && typeof b.action==="string" && JSON.stringify(b).length<120000);
+    const customer=await accountAction(req,res,b);
+    if(customer)return res.status(200).json(customer);
     if(b.action==="login"){
       check(typeof b.password==="string" && equal(secret,b.password),401,"La clave de gestión no es válida.");
       const until=Date.now()+8*3600000;
@@ -161,9 +287,11 @@ export default async function handler(req,res){
     }
     if(b.action==="submit"){
       const source=sign("ip:"+(req.headers["x-real-ip"]||req.socket?.remoteAddress||""));
-      return res.status(200).json(await transaction(db=>submit(db,b,source)));
+      return res.status(200).json(await transaction(db=>submit(db,b,source,req)));
     }
     check(signedIn(req),401,"Ingresa con la clave de gestión.");
+    if(b.action==="googleSettings")return res.status(200).json(await transaction(db=>({data:{client:settings(db)}})));
+    if(b.action==="googleConfigure")return res.status(200).json(await transaction(db=>setClient(db,b)));
     const operation=new Map([["orders",listOrders],["update",changeOrder],["product",updateProduct],["catalog",db=>({data:patches(db)})]]).get(b.action);
     check(operation,400);
     return res.status(200).json(await transaction(db=>operation(db,b)));

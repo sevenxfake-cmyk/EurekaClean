@@ -350,7 +350,7 @@
       : (!session && window.EUREKA_DEMO_ENABLED ? window.EUREKA_DEMO_GUEST_SESSION : null);
     if (isCustomerSession(cartSession)) {
       try {
-        const raw = JSON.parse(localStorage.getItem(`${PROFORMA_KEY_PREFIX}${normalizeEmail(cartSession.email)}`) || "[]");
+        const raw = JSON.parse(localStorage.getItem(`${PROFORMA_KEY_PREFIX}${normalizeEmail(cartSession.id || cartSession.email)}`) || "[]");
         count = Array.isArray(raw)
           ? raw.reduce((total, item) => total + Math.max(1, Number(item && item.qty ? item.qty : 1) || 1), 0)
           : 0;
@@ -365,7 +365,7 @@
 
   function applyRoleVisibility(session) {
     const isAdmin = isAdminSession(session);
-    const hasSession = Boolean(session && session.email && session.token);
+    const hasSession = Boolean(session && session.email && (session.token || session.provider==="google"));
     document.querySelectorAll('.nav-search:not(.live-search) input[name="q"]').forEach(input => {
       input.placeholder = isAdmin ? "Buscar productos, marcas o código" : "Buscar productos o marcas";
     });
@@ -378,8 +378,13 @@
     });
   }
 
-  function logoutSession() {
+  async function logoutSession() {
     const session = getSession();
+    if(session?.provider==="google"){
+      try{await authStore.exitCustomer()}
+      catch{window.alert("No se pudo cerrar la sesión. Comprueba la conexión e inténtalo otra vez.")}
+      return;
+    }
     if (authStore && typeof authStore.clearSession === "function") {
       authStore.clearSession("logout");
     }
@@ -520,7 +525,7 @@
     const sessionName = session && session.name ? String(session.name).trim() : "";
     const isAdmin = isAdminSession(session);
     const authSignature = JSON.stringify([email, sessionName, isAdmin]);
-    if (slot.dataset.authSignature === authSignature) return;
+    if (slot.dataset.authSignature === authSignature) {updateNavbarCartCount(session);return;}
 
     syncProformaNavbar(slot, session);
     syncAdminEditorNavbar(slot, session);
@@ -567,6 +572,7 @@
     `;
     slot.dataset.authSignature = authSignature;
     bindLogout(slot);
+    updateNavbarCartCount(session);
   }
 
   function markInitialAuthRenderComplete() {
