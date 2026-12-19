@@ -9,7 +9,7 @@
   <title>Gestión comercial · Eureka Clean</title>
   <link rel="icon" href="img/logo.png">
   <link rel="stylesheet" href="css/shop.css?v=17">
-  <link rel="stylesheet" href="css/gestion.css?v=h19">
+  <link rel="stylesheet" href="css/gestion.css?v=p19">
 </head>
 <body class="ec-site">
   <script src="js/shop-icons.js"></script>
@@ -21,17 +21,35 @@
   <main>
     <form id="login" hidden method="post">
       <div class="badge"><svg class="ico"><use href="#i-box"/></svg></div>
-      <small>ACCESO PRIVADO</small><h1>Gestión comercial</h1>
-      <p id="connectInfo" hidden>Usa tu clave privada de Eureka Clean para vincular el acceso de clientes con Google.</p><p id="generalInfo">Consulta los pedidos de tus clientes y actualiza los precios de la tienda.</p>
-      <label>Clave de gestión<input id="key" autocomplete="current-password" type="password" required></label>
-      <button class="primary">Ingresar <svg class="ico"><use href="#i-arrow"/></svg></button>
+      <small>EQUIPO EUREKA CLEAN</small><h1>Pedidos y consultas</h1>
+      <p id="connectInfo" hidden>Ingresa como administrador para configurar el acceso con Google.</p>
+      <p id="generalInfo">Si ya formas parte del equipo autorizado, entra con tu cuenta de Google para atender pedidos.</p>
+      <a class="primary" id="staffLogin" href="login.html?equipo=1">Entrar con Google <svg class="ico"><use href="#i-arrow"/></svg></a>
+      <details id="privateEntry">
+        <summary>Acceso del administrador</summary>
+        <p>Para autorizar a un vendedor, entra y abre Equipo. Los datos de los clientes son privados.</p>
+        <label>Clave de gestión<input id="key" autocomplete="current-password" type="password" required></label>
+        <button class="primary">Ingresar como administrador</button>
+      </details>
       <p id="loginError" role="alert"></p>
     </form>
     <div id="message" role="status">Conectando con la tienda…</div>
     <section id="panel" hidden>
-      <small>ADMINISTRACIÓN · TIENDA EN LÍNEA</small>
+      <small id="sessionLabel">ADMINISTRACIÓN · TIENDA EN LÍNEA</small>
       <div class="line"><h1>Gestión comercial</h1><button id="reload">Actualizar</button></div>
-      <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="inquiries">Consultas</button><button id="catalog">Precios y fotos</button><button id="googleTab" aria-pressed="false">Google</button></nav>
+      <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="inquiries">Consultas</button><button id="team" aria-pressed="false">Equipo</button><button id="catalog">Precios y fotos</button><button id="googleTab" aria-pressed="false">Google</button></nav>
+      <section id="members" hidden>
+        <form id="teamForm">
+          <small>ACCESO A PEDIDOS Y CONSULTAS</small>
+          <h2>Autorizar a una persona</h2>
+          <p>Primero debe entrar con Google en <a href="login.html" target="_blank" rel="noopener">Mi cuenta</a>. Después podrá abrir Gestión comercial sin la clave.</p>
+          <label>Nombre del responsable<input id="agentName" required minlength="2" maxlength="70" placeholder="Nombre y apellido" autocomplete="off"></label>
+          <label>Correo de su cuenta de Google<input id="agentEmail" type="email" required maxlength="254" autocomplete="off" placeholder="nombre@gmail.com"></label>
+          <button class="primary">Autorizar acceso</button>
+          <p role="status" id="teamFeedback"></p>
+        </form>
+        <div><h2>Equipo autorizado</h2><p>Estas personas pueden ver los datos de los pedidos, descargar proformas, registrar envíos y responder consultas.</p><div id="roster"></div></div>
+      </section>
       <section id="setup" hidden>
         <div>
           <small>CUENTAS DE CLIENTES</small>
@@ -78,6 +96,7 @@
       </form>
     </dialog>
   </main>
-  <script src="js/gestion.js?v=h19"></script>
+  <script src="js/pedido-pdf.js?v=p19"></script>
+  <script src="js/gestion.js?v=p19"></script>
 </body>
 </html>

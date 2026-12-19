@@ -4,6 +4,7 @@
   const $=id=>document.getElementById(id);
   document.querySelector(".auth-section").remove();
   $("account").hidden=false;
+  const teamLogin=new URLSearchParams(location.search).get("equipo")==="1";
   const status=msg=>$("identityStatus").textContent=msg;
   const preview=window.EUREKA_PREVIEW;
   const change=(mode,path)=>{preview.setMode(mode);location.assign(path)};
@@ -36,13 +37,15 @@
       carryCart(user.id);
       preview.setMode("guest");
       try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
-      location.reload();
+      if(teamLogin && user.staff)location.replace("gestion.html");
+      else location.reload();
     }catch(err){status(err.message)}
   }
   async function googleButton(){
     const {client,nonce}=await auth.account("googleStart");
     if(!client){status("");return}
     $("intro").textContent="Regístrate o ingresa con Google para ver tus proformas, consultas y pedidos en cualquier dispositivo.";
+    if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
     $("privacy").hidden=false;
     const script=document.createElement("script");
     script.src="https://accounts.google.com/gsi/client";
@@ -137,6 +140,12 @@
     load(Object.keys(types).find(k=>location.hash==="#"+types[k][0])||"quotes");
   }
   async function showAccount(user){
+    if(teamLogin && user.staff){location.replace("gestion.html");return}
+    $("staffDesk").hidden=!user.staff;
+    if(teamLogin && !user.staff){
+      const info=node("p","Tu cuenta ya está registrada. Para ver pedidos del equipo, solicita al administrador que autorice este correo en Gestión comercial → Equipo.");
+      $("member").querySelector("header").after(info);
+    }
     document.title="Mi cuenta | Eureka Clean";
     $("member").hidden=false;
     $("salute").textContent="Hola, "+user.name;

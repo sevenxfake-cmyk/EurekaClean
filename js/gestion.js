@@ -3,8 +3,10 @@
   const money=n=>"S/ "+(n/100).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
   const date=n=>new Date(n).toLocaleString("es-PE",{timeZone:"America/Lima",dateStyle:"medium",timeStyle:"short"});
   const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  const status=["Nuevo","Confirmado","En preparación","En reparto","Entregado","Cancelado"];
-  let tab=location.hash==="#google"?"google":location.hash==="#consultas"?"inquiries":"orders",rows=[],page=0,selection=null,version=0;
+  const status=["Nuevo","Atendido","En preparación","Enviado","Entregado","Cancelado","Confirmado","En reparto"];
+  let access={admin:false,name:""};
+  const latest=o=>o.log.filter(entry=>entry[2]).at(-1)?.[2]||"";
+  let tab=location.hash==="#equipo"?"team":location.hash==="#google"?"google":location.hash==="#consultas"?"inquiries":"orders",rows=[],page=0,selection=null,version=0;
   function node(tag,text,css){
     const el=document.createElement(tag);
     if(text!=null)el.textContent=text;
@@ -22,7 +24,14 @@
     $("generalInfo").hidden=tab==="google";
     $("client").value="";
     $("login").hidden=false;
-    $("key").focus();
+    $("loginError").textContent="";
+    $("privateEntry").open=["google","team","catalog"].includes(tab);
+    $("roster").replaceChildren();
+    $("teamForm").reset();
+    $("teamFeedback").textContent="";
+    $("key").value="";
+    $("sessionLabel").textContent="";
+    access={admin:false,name:""};
   }
   async function api(action,fields={}){
     const res=await fetch("/api/gestion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})});
@@ -37,9 +46,9 @@
       ["Respondidas",rows.filter(o=>o.answered).length],["Con proforma",rows.filter(o=>o.attachment).length]
     ]:tab==="orders"?[
       ["Por atender",rows.filter(o=>o.status==="Nuevo").length],
-      ["En curso",rows.filter(o=>status.slice(1,4).includes(o.status)).length],
-      ["Entregados",rows.filter(o=>o.status==="Entregado").length],
-      ["Importe entregado",money(rows.reduce((sum,o)=>sum+(o.status==="Entregado"?o.total:0),0))]
+      ["Atendidos",rows.filter(o=>["Atendido","Confirmado","En preparación"].includes(o.status)).length],
+      ["Enviados",rows.filter(o=>["Enviado","En reparto"].includes(o.status)).length],
+      ["Entregados",rows.filter(o=>o.status==="Entregado").length]
     ]:[
       ["Productos",rows.length],["Visibles",rows.filter(o=>o.active&&+o.price>0).length],
       ["Sin precio",rows.filter(o=>+o.price===0).length],["Sin foto",rows.filter(o=>!o.image).length]
@@ -57,7 +66,7 @@
       }
       if(orders && filter && filter!==o.status)return false;
       if(!orders && filter && !({"Sin precio":+o.price===0,"Sin foto":!o.image,"Retirados":!o.active,"En oferta":o.discountPct>0})[filter])return false;
-      const text=orders?[o.id,...Object.values(o.client),...o.items.map(i=>i.name)]:[o.name,o.code];
+      const text=orders?[o.id,o.serial,...Object.values(o.client),...o.log.map(i=>i[2]),...o.items.map(i=>i.name+" "+i.code)]:[o.name,o.code];
       return normalize(text.join(" ")).includes(query);
     });
     const size=16;
@@ -83,14 +92,51 @@
         list.append(btn);
         continue;
       }
-      title.append(node("b",orders?o.client.name:o.name),node("span",orders?o.id+"  ·  "+date(o.created):o.code+"  ·  "+(o.image?"Con foto":"Foto pendiente")));
-      const state=orders?o.status:!+o.price?"Sin precio":!o.active?"Retirado":o.discountPct?"−"+o.discountPct+"%":"Visible";
-      btn.append(title,node("span",state,"pill "+(state==="Nuevo"?"fresh":"")),
-        node("b",money(orders?o.total:Math.round(Math.round(o.price*100)*(100-o.discountPct)/100))),node("span","›"));
+      if(orders){
+        btn.classList.add("orderRow");
+        title.append(node("b",o.client.name),node("span",o.id+" · "+date(o.created)));
+        const summary=node("span",null,"summary"),state=node("span");
+        const style=o.status==="Nuevo"?"fresh":o.status==="Cancelado"?"canceled":["Enviado","En reparto"].includes(o.status)?"shipped":"";
+        const units=o.items.reduce((n,i)=>n+i.qty,0);
+        summary.append(node("b",o.items[0].name),node("span",(o.items.length>1?"y "+(o.items.length-1)+" más · ":"")+units+" unid. · "+o.serial));
+        state.append(node("span",o.status,"pill "+style),node("span",latest(o)||(o.status==="Nuevo"?"Sin atender":"")));
+        btn.append(title,summary,state,node("b",money(o.total)),node("span","›"));
+      }else{
+        title.append(node("b",o.name),node("span",o.code+"  ·  "+(o.image?"Con foto":"Foto pendiente")));
+        const state=!+o.price?"Sin precio":!o.active?"Retirado":o.discountPct?"−"+o.discountPct+"%":"Visible";
+        btn.append(title,node("span",state,"pill"),node("b",money(Math.round(Math.round(o.price*100)*(100-o.discountPct)/100))),node("span","›"));
+      }
       btn.onclick=()=>detail(o);
       list.append(btn);
     }
   }
+  function roster(team){
+    const list=$("roster");
+    list.replaceChildren();
+    if(!team.length)list.append(node("p","Aún no has autorizado a nadie."));
+    for(const person of team){
+      const row=node("div",null,"item"),info=node("div"),remove=node("button","Retirar acceso");
+      info.append(node("b",person.name),node("p",person.email));
+      remove.onclick=async()=>{
+        if(!confirm("¿Retirar el acceso a "+person.email+"?"))return;
+        try{
+          roster((await api("removeAccess",{customer:person.customer})).team);
+          $("teamFeedback").textContent="Acceso retirado.";
+        }catch(err){$("teamFeedback").textContent=err.message}
+      };
+      row.append(info,remove);list.append(row);
+    }
+  }
+  $("teamForm").onsubmit=async e=>{
+    e.preventDefault();
+    const email=$("agentEmail").value.trim(),name=$("agentName").value.trim();
+    if(!confirm("¿Autorizar a "+name+" ("+email+") a ver y gestionar pedidos y consultas?"))return;
+    try{
+      roster((await api("grantAccess",{name,email})).team);
+      $("teamFeedback").textContent="Acceso autorizado. Ya puede ingresar con Google.";
+      $("teamForm").reset();
+    }catch(err){$("teamFeedback").textContent=err.message}
+  };
   let previous="";
   function showConfiguration(client){
     previous=client;
@@ -120,20 +166,30 @@
     const ticket=++version;
     $("message").textContent="Actualizando…";
     try{
-      let data;
+      let data,rights={admin:true,name:access.name};
       if(next==="google")data=await api("googleSettings");
-      else if(next==="inquiries")data=(await api("inquiries")).inquiries.map(o=>({...o,status:o.answered?"Respondida":"Recibida"}));
-      else if(next==="orders")data=(await api("orders")).orders;
-      else{
+      else if(next==="team")data=(await api("team")).team;
+      else if(next==="inquiries"||next==="orders"){
+        const result=await api(next);
+        rights=result.access;
+        data=next==="orders"?result.orders:result.inquiries.map(o=>({...o,status:o.answered?"Respondida":"Recibida"}));
+      }else{
         const [changes,base]=await Promise.all([api("catalog"),fetch("catalogo_exportado.json").then(r=>r.json())]);
         data=Object.values(base).flatMap(group=>group.items.map(o=>({...o,revision:0,...changes[o.code]})));
       }
       if(ticket!==version)return;
-      history.replaceState(null,"",next==="google"?"#google":next==="inquiries"?"#consultas":location.pathname);
+      access=rights;
+      $("sessionLabel").textContent=(access.admin?"ADMINISTRACIÓN":"EQUIPO COMERCIAL")+(access.name?" · "+access.name:"");
+      for(const id of ["googleTab","catalog","team"])$(id).hidden=!access.admin;
+      history.replaceState(null,"",next==="team"?"#equipo":next==="google"?"#google":next==="inquiries"?"#consultas":location.pathname);
       $("setup").hidden=next!=="google";
-      $("work").hidden=next==="google";
+      $("members").hidden=next!=="team";
+      $("work").hidden=next==="google"||next==="team";
       $("googleTab").setAttribute("aria-pressed",String(next==="google"));
-      if(next==="google"){
+      if(next==="team"){
+        roster(data);
+        data=[];
+      }else if(next==="google"){
         showConfiguration(data.client);
         data=[];
       }else if(next!==tab || !$("filter").length){
@@ -141,14 +197,14 @@
         const orders=next==="orders",inquiries=next==="inquiries";
         $("filter").replaceChildren(new Option(orders||inquiries?"Todos los estados":"Todos los productos",""),
           ...(inquiries?["Recibida","Respondida"]:orders?status:["Sin precio","Sin foto","Retirados","En oferta"]).map(s=>new Option(s,s)));
-        $("query").placeholder=inquiries?"Buscar por consulta, cliente o proforma":orders?"Buscar por pedido, cliente, teléfono o producto":"Buscar por producto o código";
+        $("query").placeholder=inquiries?"Buscar por consulta, cliente o proforma":orders?"Buscar pedido, proforma, cliente, producto o responsable":"Buscar por producto o código";
       }
       rows=data;tab=next;
-      for(const id of ["orders","inquiries","catalog"]) $(id).setAttribute("aria-pressed",String(id===tab));
+      for(const id of ["orders","inquiries","catalog","team"]) $(id).setAttribute("aria-pressed",String(id===tab));
       $("login").hidden=true;
       $("panel").hidden=$("logout").hidden=false;
       $("message").textContent="";
-      if(next!=='google'){stats();render()}
+      if(!$('work').hidden){stats();render()}
     } catch(err) {
       if(ticket===version){
         $("message").textContent="No se pudo actualizar. "+err.message;
@@ -158,6 +214,7 @@
   }
   function detail(o){
     selection=o;
+    $("details").classList.toggle("orderDetail",tab==="orders");
     const box=$("fields");
     box.replaceChildren();
     $("feedback").textContent="";
@@ -181,22 +238,66 @@
     }else if(tab==="orders"){
       const c=o.client;
       $("caption").textContent=o.id;
-      box.append(node("h3",c.name),node("p",[c.ruc&&"RUC "+c.ruc,c.email,c.department,c.district,c.address].filter(Boolean).join(" · ")));
+      const head=node("section",null,"orderHead"),top=node("div",null,"line");
+      const pdf=node("button","Descargar proforma PDF");
+      pdf.type="button";
+      pdf.onclick=()=>{
+        try{window.downloadOrderPdf(o)}
+        catch{$("feedback").textContent="No se pudo generar el PDF. Vuelve a intentarlo."}
+      };
+      top.append(node("h3",c.name),pdf);
+      head.append(top,node("p","Proforma "+o.serial+" · "+date(o.issued)),
+        node("p",[c.ruc&&"RUC "+c.ruc,c.email,c.department,c.district,c.address].filter(Boolean).join(" · ")));
       const tel=node("a",c.phone);tel.href="tel:"+c.phone;
       const wa=node("a","Coordinar por WhatsApp ↗");
       wa.href="https://wa.me/"+(c.phone.length===9?"51":"")+c.phone+"?text="+encodeURIComponent("Hola, te escribimos de Eureka Clean por el pedido "+o.id+".");
       wa.target="_blank";wa.rel="noopener noreferrer";
-      box.append(tel,wa);
+      head.append(tel,wa);
+      const sheet=node("section",null,"orderSheet");
+      sheet.append(node("h3","Productos seleccionados"));
       for(const item of o.items){
-        const line=node("div",null,"item");
-        line.append(node("span",item.qty+" × "+item.name),node("b",money(item.cents*item.qty)));box.append(line);
+        const line=node("div",null,"item"),product=node("span");
+        product.append(node("strong",item.name),node("p",item.code+" · "+item.qty+" × "+money(item.cents)));
+        line.append(product,node("b",money(item.cents*item.qty)));sheet.append(line);
       }
-      box.append(node("h3","Total "+money(o.total)));
-      for(const [label,time] of o.log) box.append(node("p",date(time)+" · "+label));
+      const sum=node("div",null,"line");
+      sum.append(node("strong","Total del pedido"),node("b",money(o.total)));sheet.append(sum);
+      const handling=node("section",null,"handling");
+      handling.append(node("h3","Seguimiento"));
+      for(const [label,time,who,account] of o.log){
+        const event=node("div",null,"event");
+        event.append(node("b",label+(who?" · "+who:"")),node("p",date(time)+(who?(account?" · Equipo":" · Registro manual"):"")));
+        handling.append(event);
+      }
+      box.append(head,sheet,handling);
       const select=field("Estado del pedido",node("select"),"state");
+      handling.append(select.parentElement);
       for(const s of [o.status,...o.next])select.add(new Option(s,s));
       select.disabled=!o.next.length;
+      const who=field("Responsable del cambio",node("input"),"operator");
+      Object.assign(who,{value:access.name,maxLength:70,minLength:2,readOnly:!!access.name,placeholder:"Nombre y apellido"});
+      handling.append(who.parentElement);
+      const quick=node("div",null,"line");
+      for(const target of ["Atendido","Enviado","Entregado"].filter(s=>o.next.includes(s))){
+        const choice=node("button","Marcar como "+target.toLowerCase());
+        choice.type="button";
+        choice.onclick=()=>{
+          select.value=target;select.onchange();
+          if(!who.value)who.focus();
+          else $("save").focus();
+        };
+        quick.append(choice);
+      }
+      if(quick.childElementCount)handling.insertBefore(quick,select.parentElement);
+      select.onchange=()=>{
+        for(const choice of quick.children)choice.setAttribute("aria-pressed",String(choice.textContent==="Marcar como "+select.value.toLowerCase()));
+        who.parentElement.hidden=select.value===o.status;
+        who.required=!who.parentElement.hidden;
+        $("save").textContent=select.value===o.status?"Guardar notas":"Guardar estado · "+select.value;
+      };
+      select.onchange();
       const notes=field("Notas internas",node("textarea"),"notes");notes.maxLength=800;notes.value=o.notes;
+      handling.append(notes.parentElement);
     }else{
       $("caption").textContent=o.code;
       box.append(node("h3",o.name),node("p","Estos cambios se publican en la tienda. El catálogo puede tardar unos segundos en actualizarse."));
@@ -222,6 +323,7 @@
       select.value=o.active?"1":"0";
     }
     $("details").showModal();
+    $("details").scrollTop=0;
   }
   $("edit").onsubmit=async e=>{
     e.preventDefault();
@@ -233,7 +335,7 @@
       }else if(tab==="orders"){
         const state=$("state").value;
         if(state!==o.status && ["Cancelado","Entregado"].includes(state) && !confirm("Marcar como "+state+". El estado quedará cerrado. ¿Continuar?"))return;
-        await api("update",{id:o.id,revision:o.revision,status:state,notes:$("notes").value});
+        await api("update",{id:o.id,revision:o.revision,status:state,operator:$("operator").value.trim(),notes:$("notes").value});
       }else{
         await api("product",{code:o.code,revision:o.revision,price:+$("price").value,discountPct:+$("discount").value,image:$("photo").value,active:$("visible").value==="1"});
       }
@@ -246,17 +348,23 @@
     e.preventDefault();
     $("loginError").textContent="";
     try{await api("login",{password:$("key").value});await refresh()}
-    catch(err){$("loginError").textContent=err.message}
+    catch(err){$("privateEntry").open=true;$("loginError").textContent=err.message}
     finally{$("key").value=""}
   };
   $("logout").onclick=async()=>{
-    try{await api("logout");login()}
+    try{
+      if(access.name){
+        await api("customerExit");
+        try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
+      }
+      await api("logout");login();
+    }
     catch{$("message").textContent="No se pudo cerrar sesión. Vuelve a intentarlo."}
   };
   $("query").oninput=$("filter").onchange=()=>{page=0;render()};
   $("prev").onclick=()=>{page--;render()};
   $("next").onclick=()=>{page++;render()};
-  for(const id of ["orders","inquiries","catalog"])$(id).onclick=()=>refresh(id);
+  for(const id of ["orders","inquiries","catalog","team"])$(id).onclick=()=>refresh(id);
   $("reload").onclick=()=>refresh();
   window.addEventListener("pageshow",e=>{if(e.persisted){login();refresh()}});
   refresh();

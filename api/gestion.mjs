@@ -8,8 +8,9 @@ const secret = process.env.EUREKA_GESTION_CLAVE;
 const catalog = JSON.parse(readFileSync(process.cwd()+"/catalogo_exportado.json","utf8"));
 const products = new Map(Object.values(catalog).flatMap(g=>g.items.map(row=>[row.code,{...row,name:row.name.replace(/\s+/g," ").trim().slice(0,120)}])));
 const transitions = {
-  Nuevo:["Confirmado","Cancelado"], Confirmado:["En preparación","Cancelado"],
-  "En preparación":["En reparto","Entregado","Cancelado"], "En reparto":["Entregado","Cancelado"],
+  Nuevo:["Atendido","Confirmado","Cancelado"], Atendido:["En preparación","Enviado","Cancelado"],
+  Confirmado:["Atendido","En preparación","Enviado","Cancelado"], Enviado:["Entregado","Cancelado"],
+  "En preparación":["Enviado","En reparto","Entregado","Cancelado"], "En reparto":["Entregado","Cancelado"],
   Entregado:[], Cancelado:[]
 };
 function check(ok,status=400,message="Revisa los datos enviados."){
@@ -46,6 +47,8 @@ async function transaction(action){
       db.exec(`CREATE TABLE IF NOT EXISTS orders(
         id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE, created INTEGER, client TEXT, items TEXT,
         total INTEGER, status TEXT, notes TEXT, revision INTEGER, log TEXT, source TEXT);
+        CREATE TABLE IF NOT EXISTS staff(customer TEXT PRIMARY KEY,email TEXT UNIQUE,name TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS order_documents(id TEXT PRIMARY KEY,serial TEXT,issued INTEGER);
         CREATE TABLE IF NOT EXISTS changes(code TEXT PRIMARY KEY, data TEXT, revision INTEGER);
         CREATE INDEX IF NOT EXISTS by_date ON orders(created);
         CREATE TABLE IF NOT EXISTS google_settings(id INTEGER PRIMARY KEY,client TEXT);
@@ -132,6 +135,9 @@ function orderFingerprint(phone,id,customer){
 function submit(db,b,source,req){
   const owner=b.accountId?requireMember(db,req).id:null;
   if(owner)check(owner===b.accountId,401,"Tu sesión cambió. Vuelve a ingresar antes de enviar.");
+  const quote=owner && findQuote(db,owner,b.id);
+  // Al enviar una proforma de cuenta usamos su copia emitida, no precios o datos del navegador.
+  if(quote)b=quote;
   const client=quoteClient(b);
   const fingerprint=orderFingerprint(client.phone,b.id,owner);
   let prior=db.prepare("SELECT id,total FROM orders WHERE fingerprint=?").get(fingerprint);
@@ -146,16 +152,40 @@ function submit(db,b,source,req){
   const {items,total}=pricedItems(db,b);
   const id="EC-"+randomUUID().slice(0,8).toUpperCase();
   db.prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(id,fingerprint,now,JSON.stringify(client),JSON.stringify(items),total,"Nuevo","",1,JSON.stringify([["Nuevo",now]]),source);
+  const serial=quote?.serial || (typeof b.serial==="string" && /^PF01-\d{6,9}$/.test(b.serial)?b.serial:id);
+  const issued=Date.parse(b.issuedAt);
+  db.prepare("INSERT INTO order_documents VALUES(?,?,?)").run(id,serial,issued>0 && issued<=now?issued:now);
   if(owner)db.prepare("INSERT INTO customer_orders VALUES(?,?)").run(id,owner);
   return {data:{id,total},write:true};
 }
-function changeOrder(db,b){
+function staffMember(db,user){
+  return user && db.prepare("SELECT customer,name FROM staff WHERE customer=? AND email=?").get(user.id,user.email);
+}
+function team(db){
+  return {data:{team:db.prepare("SELECT customer,email,name FROM staff ORDER BY name").all()}};
+}
+function grantAccess(db,b){
+  const email=clean(b.email,254).toLowerCase(), name=clean(b.name,70);
+  check(email.includes("@") && name.length>=2,400,"Indica el correo y el nombre de quien atenderá.");
+  const matches=db.prepare("SELECT id FROM customers WHERE email=?").all(email);
+  check(matches.length===1,409,"Necesitas una cuenta única ya registrada. Pide a la persona que entre primero con Google en Mi cuenta.");
+  check(db.prepare("INSERT OR IGNORE INTO staff(customer,email,name) VALUES(?,?,?)").run(matches[0].id,email,name).changes,
+    409,"La cuenta ya tiene acceso. Para cambiarla, retírala y vuelve a autorizarla.");
+  return {write:true,...team(db)};
+}
+function removeAccess(db,b){
+  db.prepare("DELETE FROM staff WHERE customer=?").run(clean(b.customer,60));
+  return {write:true,...team(db)};
+}
+function changeOrder(db,b,actor){
   const order=db.prepare("SELECT * FROM orders WHERE id=?").get(clean(b.id,20));
   check(order && order.revision===b.revision,409,"El pedido cambió. Actualiza la lista.");
   const log=JSON.parse(order.log);
   if(b.status!==order.status){
     check(transitions[order.status].includes(b.status),400,"Cambio de estado inválido.");
-    log.push([b.status,Date.now()]);
+    const name=actor?.name || clean(b.operator,70);
+    check(name.length>=2,400,"Indica quién realizó esta gestión.");
+    log.push([b.status,Date.now(),name,actor?.customer||null]);
   }
   const notes=typeof b.notes==="string"?b.notes.trim():"";
   check(notes.length<=800);
@@ -163,7 +193,9 @@ function changeOrder(db,b){
   return {data:{ok:true},write:true};
 }
 function listOrders(db){
-  const orders=db.prepare("SELECT id,created,client,items,total,status,notes,revision,log FROM orders ORDER BY created DESC").all();
+  const orders=db.prepare(`SELECT o.id,o.created,o.client,o.items,o.total,o.status,o.notes,o.revision,o.log,
+    coalesce(d.serial,o.id) AS serial,coalesce(d.issued,o.created) AS issued FROM orders o
+    LEFT JOIN order_documents d ON d.id=o.id ORDER BY o.created DESC`).all();
   for(const row of orders){
     for(const key of ["client","items","log"]) row[key]=JSON.parse(row[key]);
     row.next=transitions[row.status];
@@ -240,7 +272,7 @@ async function googleLogin(req,res,b){
       .run(randomUUID(),payload.sub,email,name);
     const user=db.prepare("SELECT id,name,email,profile FROM customers WHERE subject=?").get(payload.sub);
     db.prepare("INSERT INTO member_sessions VALUES(?,?,?)").run(sign("member:"+token),user.id,now+userTTL*1000);
-    return {write:true,data:{user:publicUser(user)}};
+    return {write:true,data:{user:{...publicUser(user),staff:Boolean(staffMember(db,user))}}};
   });
   res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0)]);
   return data;
@@ -371,7 +403,7 @@ async function accountAction(req,res,b){
     }
     case "customerMe":return transaction(db=>{
       const user=member(db,req);
-      return {data:{user:user?publicUser(user):null}};
+      return {data:{user:user?{...publicUser(user),staff:Boolean(staffMember(db,user))}:null}};
     });
     case "myHistory":case "saveQuote":case "getQuote":case "removeQuote":case "createInquiry":
       return transaction(db=>customerActivity(db,req,b));
@@ -423,10 +455,21 @@ export default async function handler(req,res){
       const source=sign("ip:"+(req.headers["x-real-ip"]||req.socket?.remoteAddress||""));
       return res.status(200).json(await transaction(db=>submit(db,b,source,req)));
     }
+    if(["orders","update","inquiries","replyInquiry"].includes(b.action)){
+      return res.status(200).json(await transaction(db=>{
+        const admin=Boolean(signedIn(req));
+        const actor=staffMember(db,member(db,req));
+        check(admin||actor,401,"Ingresa con una cuenta del equipo o con la clave de administración.");
+        const operation={orders:listOrders,update:changeOrder,inquiries:inbox,replyInquiry}[b.action];
+        const result=operation(db,b,actor);
+        result.data.access={admin,name:actor?.name||""};
+        return result;
+      }));
+    }
     check(signedIn(req),401,"Ingresa con la clave de gestión.");
     if(b.action==="googleSettings")return res.status(200).json(await transaction(db=>({data:{client:settings(db)}})));
     if(b.action==="googleConfigure")return res.status(200).json(await transaction(db=>setClient(db,b)));
-    const operation=new Map([["inquiries",inbox],["replyInquiry",replyInquiry],["orders",listOrders],["update",changeOrder],["product",updateProduct],["catalog",db=>({data:patches(db)})]]).get(b.action);
+    const operation=new Map([["team",team],["grantAccess",grantAccess],["removeAccess",removeAccess],["product",updateProduct],["catalog",db=>({data:patches(db)})]]).get(b.action);
     check(operation,400);
     return res.status(200).json(await transaction(db=>operation(db,b)));
   } catch(error){

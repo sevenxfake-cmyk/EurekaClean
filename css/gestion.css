@@ -67,3 +67,60 @@ html body.ec-site .shopbar .bar-inner{padding:14px 0;display:flex;flex-wrap:nowr
 @media(max-width:800px){#setup{grid-template-columns:minmax(0,1fr)}}
 #fields{overflow-wrap:anywhere}
 #fields .inquiryText{white-space:pre-wrap;border-left:3px solid var(--green);padding:12px;color:var(--ink)}
+#staffLogin{border-radius:13px;min-height:48px;text-decoration:none;font-weight:700;padding:12px}
+#privateEntry{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+#privateEntry summary{font-weight:650;cursor:pointer;color:var(--green)}
+#privateEntry p{margin:14px 0}
+#members{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
+#members>*,.orderHead,.handling,.orderSheet{background:var(--surface);border-radius:18px;border:1px solid var(--line);padding:clamp(15px,2.4vw,32px);min-width:0}
+#members a{color:var(--green)}
+#members h2{letter-spacing:-.03em}
+#roster .item{flex-wrap:wrap;margin-top:18px;overflow-wrap:anywhere}
+#roster button{font-size:13px;min-height:36px}
+#orderLabel{font-size:12px}
+#sessionLabel{overflow-wrap:anywhere}
+#list .orderRow{padding:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) minmax(0,1fr) minmax(112px,auto) 16px;gap:20px;transition:box-shadow .2s,border-color .2s}
+#list .orderRow:hover{box-shadow:var(--lift)}
+.orderRow span span{font-size:13px;display:block;line-height:1.45;margin-top:5px}
+.orderRow .pill{display:inline-block;margin-top:0;font-weight:700;color:var(--green)}
+.orderRow .fresh{color:#245038}
+.orderRow .shipped{background:#def0ff;color:#185277}
+.orderRow .canceled{background:#ffebe9;color:#9d302b}
+.orderRow .summary{font-size:13px}
+.orderRow>span:first-child>b{font-size:17px}
+.orderRow>b{font-size:18px}
+.orderRow .summary b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+dialog.orderDetail{width:min(820px,95vw);background:var(--paper);padding:clamp(13px,2vw,24px)}
+.orderDetail #fields{display:grid;gap:14px;margin-top:14px}
+.orderHead,.handling,.orderSheet{padding:clamp(14px,2vw,22px)}
+.orderHead{background:#063e35;color:#fff}
+.orderHead h3{font-size:23px;letter-spacing:-.035em}
+.orderHead p,.orderHead a{color:#e2f9ed}
+.orderHead .line{flex-wrap:wrap;align-items:start}
+.orderHead a{margin:8px 14px 0 0;font-size:14px}
+.orderHead button{background:var(--lime);color:#083e30;display:flex;align-items:center;gap:8px;border-color:transparent}
+.orderSheet .item span{min-width:0}
+.orderSheet .line{margin-top:8px}
+.orderSheet .line b{font-size:21px;color:var(--green)}
+.handling label{margin-top:10px}
+.handling .event{border-left:3px solid var(--green);padding-left:12px;margin:14px 0}
+.handling .event p{margin:1px 0}
+.handling .line{justify-content:start;flex-wrap:wrap;margin:12px 0}
+#feedback:empty{display:none}
+#details button:disabled{opacity:.6}
+@media(max-width:800px){
+ #members{grid-template-columns:minmax(0,1fr)}
+ #list .orderRow{grid-template-columns:1fr auto;gap:14px;padding:15px}
+ .orderRow>span:first-child,.orderRow .summary{grid-column:1/-1}
+ .orderRow>span:last-child{display:none}
+}
+@media(max-width:490px){
+ #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #stats strong,#stats span{overflow-wrap:anywhere}
+ .orderHead button{width:100%;justify-content:center}
+ .orderSheet .item{flex-wrap:wrap;gap:3px}
+ .orderDetail .line{flex-wrap:wrap}
+ #panel>.line h1{font-size:23px}
+ #panel>.line{flex-wrap:wrap}
+}
+@view-transition{navigation:none}
