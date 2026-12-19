@@ -16,8 +16,13 @@
 .accessCard{min-width:0;align-self:center}
 .accountMark{display:grid;place-items:center;color:var(--green);background:var(--soft);border-radius:20px;width:60px;height:60px;margin-bottom:24px}
 .accountMark svg{width:28px;height:28px}
-#identityButton{margin-top:24px;display:flex;justify-content:center}
-#account #identityStatus:not(:empty),#account #saved:not(:empty){margin-top:14px;color:var(--green);font-size:14px}
+html:not(.store-login) #account{display:none}
+html.restoring-account .accessCard>:is(#intro,#shopping,#privacy,#accessMore){display:none}
+.identitySlot{margin-top:24px;min-height:44px;display:grid;align-items:center}
+#identityButton{display:flex;justify-content:center;min-width:0}
+#account #identityStatus:empty{display:none}
+#account #identityStatus:not(:empty),#account #saved:not(:empty){color:var(--green);font-size:14px}
+#account #saved:not(:empty){margin-top:14px}
 #account .accountAction{display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;font-size:15px;font-weight:700;color:white;background:var(--action);padding:14px 12px;border-radius:14px;width:100%;margin:20px 0}
 #account .accountAction:hover{filter:brightness(1.08)}
 #account #privacy{font-size:13px}

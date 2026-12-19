@@ -12,12 +12,20 @@
   <link rel="stylesheet" href="css/style-mobile.css?v=20260605noflicker1">
   <script src="js/runtime-config.js?v=20261120orders2"></script>
   <script src="js/app-config.js?v=g19"></script>
+  <script>
+    if (window.EUREKA_AUTH?.storeAccounts) {
+      document.documentElement.classList.add("store-login");
+      if (document.cookie.split(/;\s*/).includes("__Host-ec-online=1")) {
+        document.documentElement.classList.add("restoring-account");
+      }
+    }
+  </script>
   <script src="js/auth-admin-flag.js?v=20260605noflicker1"></script>
   <link rel="stylesheet" href="css/supply-design.css?v=3">
   <link rel="stylesheet" href="css/shop.css?v=ec17">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=ec17" defer></script>
-  <link rel="stylesheet" href="css/cuenta.css?v=p19">
+  <link rel="stylesheet" href="css/cuenta.css?v=acceso19">
 </head>
 
 <body id="inicio" class="page-login ec-site">
@@ -46,8 +54,9 @@
     </div>
   </nav>
 
-  <main id="account" hidden>
-    <section id="welcomeAccount" hidden>
+  <noscript>Activa JavaScript para iniciar sesión o <a href="tienda.html">visita el catálogo</a>.</noscript>
+  <main id="account">
+    <section id="welcomeAccount">
       <div class="accessPicture">
         <img src="img/home/cotizaciones.webp" alt="Equipo y productos de Eureka Clean">
         <div><span>MI EUREKA CLEAN</span><h1>Todo para<br>tu próxima <em>compra.</em></h1></div>
@@ -55,11 +64,13 @@
       <div class="accessCard">
         <span class="accountMark"><svg class="ico"><use href="#i-user"/></svg></span>
         <h2>Mi cuenta</h2>
-        <p id="intro">Compra como invitado y prepara tu proforma en minutos.</p>
-        <div id="identityButton" hidden></div>
-        <p id="identityStatus" role="status">Comprobando acceso…</p>
+        <p id="intro">Regístrate o ingresa con Google para ver tus proformas, consultas y pedidos en cualquier dispositivo.</p>
+        <div class="identitySlot">
+          <div id="identityButton" hidden></div>
+          <p id="identityStatus" role="status">Comprobando acceso…</p>
+        </div>
         <a href="tienda.html" class="accountAction" id="shopping">Continuar como invitado <svg class="ico"><use href="#i-arrow"/></svg></a>
-        <p id="privacy" hidden>Al continuar con Google, Eureka Clean guardará tu nombre, correo e identificador de Google para crear tu perfil y asociar tus proformas, consultas y pedidos. <a href="contacto.html">Contacto y consultas sobre tus datos</a></p>
+        <p id="privacy">Al continuar con Google, Eureka Clean guardará tu nombre, correo e identificador de Google para crear tu perfil y asociar tus proformas, consultas y pedidos. <a href="contacto.html">Contacto y consultas sobre tus datos</a></p>
         <details id="accessMore">
           <summary>Acceso del equipo y demostración</summary>
           <a href="gestion.html">Gestión comercial privada ↗</a>
@@ -97,6 +108,8 @@
       </div>
     </section>
   </main>
+  <!-- El formulario de correo solo se monta con el servidor local o externo. -->
+  <template id="legacyLogin">
   <section class="auth-section">
     <div class="container d-flex justify-content-center">
       <div class="auth-layout">
@@ -198,13 +211,17 @@
     </div>
   </section>
 
-  <footer class="store-foot">
-    <div class="foot-end"><a href="index.html">Eureka Clean</a><a href="tienda.html">Catálogo</a><a href="contacto.html">Contacto</a></div>
-  </footer>
+  </template>
+  <script>
+    const legacyLogin = document.getElementById("legacyLogin");
+    if (window.EUREKA_AUTH?.storeAccounts) legacyLogin.remove();
+    else legacyLogin.replaceWith(legacyLogin.content);
+  </script>
+  <footer class="store-foot"></footer>
+  <script src="js/cuenta.js?v=acceso19"></script>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
   <script src="js/catalog-store.js?v=ec17"></script>
   <script src="js/auth-ui.js?v=g19"></script>
-  <script src="js/cuenta.js?v=p19"></script>
   <script>
   if (!window.EUREKA_AUTH.storeAccounts) {
     const authStore = window.EUREKA_AUTH || null;

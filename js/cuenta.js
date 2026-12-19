@@ -2,9 +2,8 @@
   const auth=window.EUREKA_AUTH;
   if(!auth.storeAccounts)return;
   const $=id=>document.getElementById(id);
-  document.querySelector(".auth-section").remove();
-  $("account").hidden=false;
   const teamLogin=new URLSearchParams(location.search).get("equipo")==="1";
+  if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
   const status=msg=>$("identityStatus").textContent=msg;
   const preview=window.EUREKA_PREVIEW;
   const change=(mode,path)=>{preview.setMode(mode);location.assign(path)};
@@ -43,10 +42,12 @@
   }
   async function googleButton(){
     const {client,nonce}=await auth.account("googleStart");
-    if(!client){status("");return}
-    $("intro").textContent="Regístrate o ingresa con Google para ver tus proformas, consultas y pedidos en cualquier dispositivo.";
-    if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
-    $("privacy").hidden=false;
+    if(!client){
+      $("privacy").hidden=true;
+      $("intro").textContent="Compra como invitado y prepara tu proforma en minutos.";
+      status("El acceso con Google aún no está disponible.");
+      return;
+    }
     const script=document.createElement("script");
     script.src="https://accounts.google.com/gsi/client";
     script.async=true;
@@ -173,8 +174,9 @@
   }
   await auth.ready;
   const user=auth.getSession();
+  $("welcomeAccount").hidden=Boolean(user);
+  document.documentElement.classList.remove("restoring-account");
   if(user)return showAccount(user);
-  $("welcomeAccount").hidden=false;
   if(preview.getMode()!=="guest")$("accessMore").open=true;
   if(auth.unavailable){status("No se pudo recuperar tu sesión. Recarga la página.");return}
   try{await googleButton()}
