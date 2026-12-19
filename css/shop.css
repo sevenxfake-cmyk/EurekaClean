@@ -5,9 +5,9 @@ html body.ec-site[class] { margin:0; padding-top:0!important; background:var(--p
 html .ec-site [hidden] {display:none!important}
 .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;pointer-events:none}
 .shopbar{position:sticky;top:0;z-index:1030;background:var(--surface);border-bottom:1px solid var(--line);color:var(--ink);transition:box-shadow .25s}
-.bar-inner{position:relative;display:flex;align-items:center;gap:clamp(12px,1.7vw,34px);margin-inline:var(--gutter);padding:17px 0;transition:padding .22s}
+/* Cambiar la altura al hacer scroll reactiva el umbral por el anclaje del navegador. */
+.bar-inner{position:relative;display:flex;align-items:center;gap:clamp(12px,1.7vw,34px);margin-inline:var(--gutter);padding:10px 0}
 .shopbar.is-scrolled{box-shadow:0 3px 24px #082d2312}
-.is-scrolled .bar-inner{padding-block:10px}
 .shopbar a,.shopbar button,.shop-primary,.tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;color:inherit;border:none;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;padding:0;transition:color .18s,background .18s,transform .18s}
 .shopbar a:hover,.shopbar button:hover{color:var(--green)}
 .shopbar .shop-logo,.shopbar .shop-logo:hover{font-size:clamp(22px,2vw,32px);letter-spacing:-.065em;font-weight:800;line-height:1;color:var(--ink);gap:6px}
@@ -133,7 +133,7 @@ html body.ec-site .atlas-footer{background:#072f29!important;padding:42px var(--
 }
 @media(max-width:760px){
  :root{--gutter:14px}
- .bar-inner{gap:6px;flex-wrap:wrap;padding:10px 0}
+ .bar-inner{gap:6px;flex-wrap:wrap}
  .shopbar .shop-logo{margin-right:auto;font-size:clamp(18px,5.8vw,22px)}
  .shopbar .shop-search{flex:0 0 100%;order:10;height:42px}
  .shopbar #menu{top:55px}
