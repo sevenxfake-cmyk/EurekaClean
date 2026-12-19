@@ -18,8 +18,19 @@
 .accountMark svg{width:28px;height:28px}
 html:not(.store-login) #account{display:none}
 html.restoring-account .accessCard>:is(#intro,#shopping,#privacy,#accessMore){display:none}
-.identitySlot{margin-top:24px;min-height:44px;display:grid;align-items:center}
-#identityButton{display:flex;justify-content:center;min-width:0}
+/* La vista previa y el iframe de Google pueden coexistir durante un fotograma. */
+.identitySlot{margin-top:24px;min-height:44px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+#identityButton{display:flex;justify-content:center;min-width:0;height:44px;align-items:center}
+#identityButton iframe{max-width:none}
+#identityButton,#identityStatus{grid-area:1/1}
+#identityButton[aria-busy=true]{visibility:hidden}
+.store-login .shopbar .auth-slot-wrap{margin:0}
+
+.store-login .shopbar #navAuthSlot{width:40px;min-height:40px}
+@media(min-width:768px){
+ .store-login.restoring-account .shopbar #navAuthSlot,.store-login .shopbar #navAuthSlot:has(.auth-slot-wrap){width:86px}
+}
+.store-login.restoring-account #navAuthSlot .nav-account-link{visibility:hidden}
 #account #identityStatus:empty{display:none}
 #account #identityStatus:not(:empty),#account #saved:not(:empty){color:var(--green);font-size:14px}
 #account #saved:not(:empty){margin-top:14px}
@@ -70,4 +81,7 @@ html body.page-login #profile input{padding:12px 14px;width:100%;border-radius:1
  #orderList summary::after{grid-area:1/2}
  #account .pastOrders{padding:16px}
 }
-@view-transition{navigation:none}
+/* Evita el fundido de la página completa al llegar desde la tienda. */
+::view-transition-group(root),::view-transition-new(root),::view-transition-old(root){animation:none}
+::view-transition-old(root){display:none}
+::view-transition-new(root){mix-blend-mode:normal}

@@ -4,7 +4,10 @@
   const $=id=>document.getElementById(id);
   const teamLogin=new URLSearchParams(location.search).get("equipo")==="1";
   if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
-  const status=msg=>$("identityStatus").textContent=msg;
+  const status=msg=>{
+    $("identityStatus").textContent=msg;
+    $("identityButton").setAttribute("aria-busy",String(Boolean(msg)));
+  };
   const preview=window.EUREKA_PREVIEW;
   const change=(mode,path)=>{preview.setMode(mode);location.assign(path)};
   $("tryClient").onclick=()=>change("customer","tienda.html");
@@ -29,6 +32,7 @@
   }
   async function signIn({credential}){
     if(!credential)return;
+    $("identityError").textContent="";
     status("Verificando tu cuenta…");
     try{
       const {user}=await auth.account("googleLogin",{credential});
@@ -38,7 +42,10 @@
       try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
       if(teamLogin && user.staff)location.replace("gestion.html");
       else location.reload();
-    }catch(err){status(err.message)}
+    }catch(err){
+      status("");
+      $("identityError").textContent=err.message;
+    }
   }
   async function googleButton(){
     const {client,nonce}=await auth.account("googleStart");
@@ -56,9 +63,20 @@
     });
     google.accounts.id.initialize({client_id:client,nonce,callback:signIn,auto_select:false,ux_mode:"popup"});
     const target=$("identityButton");
+    target.setAttribute("aria-busy","true");
     target.hidden=false;
     google.accounts.id.renderButton(target,{theme:"outline",text:"continue_with",shape:"pill",size:"large",
       locale:"es",width:Math.min(400,target.clientWidth)});
+    // Espera al botón definitivo sin exponer el contenido provisional del proveedor.
+    const deadline=performance.now()+3000;
+    while(performance.now()<deadline){
+      await new Promise(requestAnimationFrame);
+      const frame=target.querySelector("iframe");
+      if(!frame && target.querySelector("button"))break;
+      if(!frame)continue;
+      const rect=frame.getBoundingClientRect(),slot=target.getBoundingClientRect();
+      if(rect.height>0 && Math.abs(rect.top-slot.top)<3 && rect.bottom<=slot.bottom+3)break;
+    }
     status("");
   }
   const money=n=>"S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
