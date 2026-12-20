@@ -24,12 +24,21 @@
     label(expand, document.fullscreenElement === frame ? "Salir de pantalla completa" : "Pantalla completa");
     expand.querySelector("use").setAttribute("href", document.fullscreenElement === frame ? "#i-collapse" : "#i-expand");
   }
+  function formatTime(seconds) {
+    return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+  }
+  function updateDuration() {
+    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+    seek.max = video.duration;
+    document.getElementById("filmDuration").textContent = formatTime(video.duration);
+    progress();
+  }
   function progress() {
     const seconds = video.currentTime;
-    clock.textContent = "0:" + String(Math.floor(seconds)).padStart(2, "0");
+    clock.textContent = formatTime(seconds);
     seek.value = seconds;
     seek.style.setProperty("--played", (seconds / Number(seek.max) * 100) + "%");
-    seek.setAttribute("aria-valuetext", Math.floor(seconds) + " de 15 segundos");
+    seek.setAttribute("aria-valuetext", Math.floor(seconds) + " de " + Math.floor(Number(seek.max)) + " segundos");
   }
   function start() {
     video.play().catch(() => {
@@ -82,6 +91,7 @@
   video.addEventListener("play", controls);
   video.addEventListener("pause", controls);
   video.addEventListener("volumechange", controls);
+  video.addEventListener("durationchange", updateDuration);
   video.addEventListener("timeupdate", progress);
   document.addEventListener("fullscreenchange", controls);
   document.addEventListener("visibilitychange", sync);
@@ -92,6 +102,7 @@
     }
   });
   controls();
+  updateDuration();
   progress();
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([entry]) => {
