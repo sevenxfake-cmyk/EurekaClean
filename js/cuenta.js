@@ -3,6 +3,7 @@
   if(!auth.storeAccounts)return;
   const $=id=>document.getElementById(id);
   const teamLogin=new URLSearchParams(location.search).get("equipo")==="1";
+  $("emailAccess").hidden=teamLogin;
   if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
   const status=msg=>{
     $("identityStatus").textContent=msg;
@@ -33,7 +34,7 @@
   const alternate=$("identityAlternate"),retry=$("identityRetry");
   const canChoose="IdentityCredential" in window;
   const integrated=canChoose && new URLSearchParams(location.search).get("google")==="integrado";
-  if(integrated && !teamLogin)$("intro").textContent="Pulsa «Continuar con Google» y elige tu cuenta en el navegador para ver tus proformas, consultas y pedidos.";
+
   const otherMode=new URL(location.href);
   if(integrated)otherMode.searchParams.delete("google");
   else otherMode.searchParams.set("google","integrado");
@@ -58,6 +59,61 @@
     status("Google no está disponible en este momento. Comprueba tu conexión y vuelve a intentarlo.");
     retry.hidden=false;
   }
+  function finishLogin(user){
+    if(!document.cookie.split(/;\s*/).includes("__Host-ec-online=1"))throw Error("Activa las cookies de la tienda para continuar.");
+    carryCart(user.id);
+    preview.setMode("guest");
+    try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
+    if(teamLogin && user.staff)location.replace("gestion.html");
+    else {history.scrollRestoration="manual";location.reload()}
+  }
+  let registering=true;
+  const password=$("accountPassword");
+  function showPassword(visible){
+    password.type=visible?"text":"password";
+    $("passwordToggle").textContent=visible?"Ocultar":"Mostrar";
+  }
+  $("passwordToggle").onclick=()=>showPassword(password.type==="password");
+  function switchMode(create){
+    if(checking || registering===create)return;
+    registering=create;
+    $("newAccount").setAttribute("aria-pressed",String(create));
+    $("existingAccount").setAttribute("aria-pressed",String(!create));
+    $("signupFields").hidden=!create;
+    $("formError").textContent="";
+    $("accessSubmit").textContent=create?"Crear cuenta":"Iniciar sesión";
+    password.value="";
+    showPassword(false);
+    password.autocomplete=create?"new-password":"current-password";
+    password.minLength=create?15:1;
+    password.placeholder=create?"Mínimo 15 caracteres":"Tu contraseña";
+  }
+  $("newAccount").onclick=()=>switchMode(true);
+  $("existingAccount").onclick=()=>switchMode(false);
+  $("accessForm").onsubmit=async e=>{
+    e.preventDefault();
+    if(checking||teamLogin||auth.unavailable)return;
+    checking=true;
+    clearTimeout(hintTimer);
+    $("formError").textContent="";
+    $("identityError").textContent="";
+    const button=$("accessSubmit");
+    button.disabled=true;
+    button.textContent=registering?"Creando cuenta…":"Ingresando…";
+    try{
+      const values={email:$("accountEmail").value.trim(),password:password.value};
+      if(registering && $("signupFields").open)Object.assign(values,{name:$("signupName").value,phone:$("signupPhone").value,ruc:$("signupRuc").value});
+      const {user}=await auth.account(registering?"emailRegister":"emailLogin",values);
+      password.value="";
+      finishLogin(user);
+    }catch(err){
+      checking=false;
+      button.disabled=false;
+      button.textContent=registering?"Crear cuenta":"Iniciar sesión";
+      $("formError").textContent=err instanceof TypeError || err.name==="TimeoutError"
+        ?"No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.":err.message;
+    }
+  };
   async function signIn({credential}={}){
     if(checking)return;
     clearTimeout(hintTimer);
@@ -68,12 +124,7 @@
     status("Verificando tu cuenta…");
     try{
       const {user}=await auth.account("googleLogin",{credential});
-      if(!document.cookie.split(/;\s*/).includes("__Host-ec-online=1"))throw Error("Activa las cookies de la tienda para continuar.");
-      carryCart(user.id);
-      preview.setMode("guest");
-      try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
-      if(teamLogin && user.staff)location.replace("gestion.html");
-      else location.reload();
+      finishLogin(user);
     }catch(err){
       checking=false;
       status("");
@@ -86,8 +137,6 @@
   async function googleButton(){
     const {client,nonce}=await auth.account("googleStart");
     if(!client){
-      $("privacy").hidden=true;
-      $("intro").textContent="Compra como invitado y prepara tu proforma en minutos.";
       status("El acceso con Google aún no está disponible.");
       return;
     }
@@ -205,37 +254,54 @@
     if(teamLogin && user.staff){location.replace("gestion.html");return}
     $("staffDesk").hidden=!user.staff;
     if(teamLogin && !user.staff){
-      const info=node("p","Tu cuenta ya está registrada. Para ver pedidos del equipo, solicita al administrador que autorice este correo en Gestión comercial → Equipo.");
+      const info=node("p",user.provider==="email"?"Para gestionar pedidos, cierra esta sesión y entra con tu cuenta de Google autorizada.":"Tu cuenta ya está registrada. Para ver pedidos del equipo, solicita al administrador que autorice este correo en Gestión comercial → Equipo.");
       $("member").querySelector("header").after(info);
     }
     document.title="Mi cuenta | Eureka Clean";
     $("member").hidden=false;
-    $("salute").textContent="Hola, "+user.name;
+    $("memberType").textContent=user.provider==="email"?"MI CUENTA · CORREO":"MI CUENTA · GOOGLE";
+    function greet(name){$("salute").textContent=name?"Hola, "+name:"Mi perfil"}
+    greet(user.profile.customerName??user.name);
     $("email").textContent=user.email;
-    $("person").value=user.profile.customerName||user.name;
+    $("person").value=user.profile.customerName??user.name;
     $("tel").value=user.profile.customerPhone||"";
     $("tax").value=user.profile.ruc||"";
     $("address").value=user.profile.customerAddress||"";
     $("profile").onsubmit=async e=>{
       e.preventDefault();
+      const button=$("profile").querySelector("button");
+      if(button.disabled)return;
+      button.disabled=true;
       $("saved").textContent="Guardando…";
       try{
-        const {profile}=await auth.account("saveProfile",{name:$("person").value,phone:$("tel").value.replace(/\s/g,""),ruc:$("tax").value,address:$("address").value});
+        const {profile}=await auth.account("saveProfile",{accountId:user.id,name:$("person").value,phone:$("tel").value.replace(/\s/g,""),ruc:$("tax").value,address:$("address").value});
         try{
           const key="eurekaclean_proforma_meta_"+user.id;
           localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)||"{}"),...profile}));
         }catch{}
+        Object.assign(user.profile,profile);
+        window.dispatchEvent(new CustomEvent("auth:session-changed"));
+        greet(profile.customerName);
         $("saved").textContent="Datos guardados en tu cuenta.";
-      }catch(error){$("saved").textContent=error.message}
+      }catch(error){$("saved").textContent=error.message}finally{button.disabled=false}
     };
     $("exitAccount").onclick=async()=>{
-      try{await auth.exitCustomer()}catch{$("saved").textContent="No se pudo cerrar sesión. Inténtalo otra vez."}
+      const exit=$("exitAccount");
+      exit.disabled=true;
+      exit.textContent="Cerrando sesión…";
+      try{await auth.exitCustomer()}catch{
+        exit.disabled=false;
+        exit.textContent="Reintentar cierre de sesión";
+        $("saved").textContent="No se pudo cerrar sesión. Inténtalo otra vez.";
+      }
     };
     setupHistory(user);
   }
   await auth.ready;
   const user=auth.getSession();
+  $("checkingAccount").hidden=true;
   $("welcomeAccount").hidden=Boolean(user);
+  if(auth.unavailable)$("emailAccess").hidden=true;
   document.documentElement.classList.remove("restoring-account");
   if(user)return showAccount(user);
   if(preview.getMode()!=="guest")$("accessMore").open=true;

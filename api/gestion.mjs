@@ -1,5 +1,6 @@
 import {DatabaseSync} from "node:sqlite";
-import {randomUUID,createHmac,timingSafeEqual} from "node:crypto";
+import {promisify} from "node:util";
+import {randomUUID,randomBytes,scrypt,createHmac,timingSafeEqual} from "node:crypto";
 import {readFileSync,writeFileSync,rmSync} from "node:fs";
 import {get,put} from "@vercel/blob";
 
@@ -53,6 +54,9 @@ async function transaction(action){
         CREATE INDEX IF NOT EXISTS by_date ON orders(created);
         CREATE TABLE IF NOT EXISTS google_settings(id INTEGER PRIMARY KEY,client TEXT);
         CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,subject TEXT UNIQUE,email TEXT,name TEXT,profile TEXT);
+        CREATE TABLE IF NOT EXISTS password_accounts(
+          email TEXT PRIMARY KEY,customer TEXT NOT NULL UNIQUE REFERENCES customers(id),salt TEXT NOT NULL,digest TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS access_limits(key TEXT PRIMARY KEY,expires INTEGER,attempts INTEGER);
         CREATE TABLE IF NOT EXISTS member_sessions(token TEXT PRIMARY KEY,customer TEXT,expires INTEGER);
         CREATE TABLE IF NOT EXISTS used_challenges(nonce TEXT PRIMARY KEY,expires INTEGER);
         CREATE TABLE IF NOT EXISTS customer_orders(id TEXT PRIMARY KEY,customer TEXT);
@@ -159,7 +163,7 @@ function submit(db,b,source,req){
   return {data:{id,total},write:true};
 }
 function staffMember(db,user){
-  return user && db.prepare("SELECT customer,name FROM staff WHERE customer=? AND email=?").get(user.id,user.email);
+  return user && !user.subject.startsWith("local:") && db.prepare("SELECT customer,name FROM staff WHERE customer=? AND email=?").get(user.id,user.email);
 }
 function team(db){
   return {data:{team:db.prepare("SELECT customer,email,name FROM staff ORDER BY name").all()}};
@@ -167,7 +171,7 @@ function team(db){
 function grantAccess(db,b){
   const email=clean(b.email,254).toLowerCase(), name=clean(b.name,70);
   check(email.includes("@") && name.length>=2,400,"Indica el correo y el nombre de quien atenderá.");
-  const matches=db.prepare("SELECT id FROM customers WHERE email=?").all(email);
+  const matches=db.prepare("SELECT id FROM customers WHERE email=? AND subject NOT LIKE 'local:%'").all(email);
   check(matches.length===1,409,"Necesitas una cuenta única ya registrada. Pide a la persona que entre primero con Google en Mi cuenta.");
   check(db.prepare("INSERT OR IGNORE INTO staff(customer,email,name) VALUES(?,?,?)").run(matches[0].id,email,name).changes,
     409,"La cuenta ya tiene acceso. Para cambiarla, retírala y vuelve a autorizarla.");
@@ -218,16 +222,16 @@ function settings(db){
 function member(db,req){
   const token=readCookie(req,"user");
   if(!token)return null;
-  return db.prepare(`SELECT c.id,c.name,c.email,c.profile FROM member_sessions s
+  return db.prepare(`SELECT c.id,c.name,c.email,c.profile,c.subject FROM member_sessions s
     JOIN customers c ON c.id=s.customer WHERE s.token=? AND s.expires>?`)
     .get(sign("member:"+token),Date.now());
 }
 function publicUser(row){
-  return {id:row.id,name:row.name,email:row.email,profile:JSON.parse(row.profile),role:"customer",provider:"google"};
+  return {id:row.id,name:row.name,email:row.email,profile:JSON.parse(row.profile),role:"customer",provider:row.subject.startsWith("local:")?"email":"google"};
 }
 function requireMember(db,req){
   const user=member(db,req);
-  check(user,401,"Tu sesión terminó. Vuelve a ingresar con Google.");
+  check(user,401,"Tu sesión terminó. Vuelve a iniciar sesión.");
   return user;
 }
 function setClient(db,b){
@@ -236,7 +240,7 @@ function setClient(db,b){
   check(settings(db)===b.previous,409,"La configuración cambió. Vuelve a cargarla.");
   if(client===b.previous)return {data:{client}};
   db.prepare("INSERT OR REPLACE INTO google_settings VALUES(1,?)").run(client);
-  db.exec("DELETE FROM member_sessions");
+  db.exec("DELETE FROM member_sessions WHERE customer NOT IN (SELECT customer FROM password_accounts)");
   return {write:true,data:{client}};
 }
 async function googleLogin(req,res,b){
@@ -255,7 +259,7 @@ async function googleLogin(req,res,b){
   }catch{
     check(false,401,"Google no pudo verificar esta cuenta. Vuelve a intentarlo.");
   }
-  check(payload?.nonce===nonce && payload.email_verified===true && payload.email && payload.sub &&
+  check(payload?.nonce===nonce && payload.email_verified===true && payload.email && typeof payload.sub==="string" && payload.sub && !payload.sub.startsWith("local:") &&
     (!payload.azp||payload.azp===id),401,retry);
   const email=clean(payload.email,254).toLowerCase();
   const name=clean(payload.name||email.split("@")[0],180);
@@ -263,18 +267,78 @@ async function googleLogin(req,res,b){
   const data=await transaction(db=>{
     check(settings(db)===id,409,retry);
     const now=Date.now();
-    db.prepare("DELETE FROM member_sessions WHERE expires<=?").run(now);
     db.prepare("DELETE FROM used_challenges WHERE expires<=?").run(now);
     check(db.prepare("INSERT OR IGNORE INTO used_challenges VALUES(?,?)").run(nonce,+expires).changes,401,retry);
     // El identificador de Google es estable. Un correo coincidente no acredita pedidos previos.
     db.prepare(`INSERT INTO customers(id,subject,email,name,profile) VALUES(?,?,?,?,'{}')
       ON CONFLICT(subject) DO UPDATE SET email=excluded.email,name=excluded.name`)
       .run(randomUUID(),payload.sub,email,name);
-    const user=db.prepare("SELECT id,name,email,profile FROM customers WHERE subject=?").get(payload.sub);
-    db.prepare("INSERT INTO member_sessions VALUES(?,?,?)").run(sign("member:"+token),user.id,now+userTTL*1000);
-    return {write:true,data:{user:{...publicUser(user),staff:Boolean(staffMember(db,user))}}};
+    const user=db.prepare("SELECT id,name,email,profile,subject FROM customers WHERE subject=?").get(payload.sub);
+    return startSession(db,req,user,token);
   });
+  setMemberCookies(res,token);
+  return data;
+}
+function startSession(db,req,user,token){
+  const now=Date.now();
+  db.prepare("DELETE FROM member_sessions WHERE expires<=? OR token=?").run(now,sign("member:"+readCookie(req,"user")));
+  db.prepare("INSERT INTO member_sessions VALUES(?,?,?)").run(sign("member:"+token),user.id,now+userTTL*1000);
+  return {write:true,data:{user:{...publicUser(user),staff:Boolean(staffMember(db,user))}}};
+}
+function setMemberCookies(res,token){
   res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0)]);
+}
+function contactProfile(b){
+  const profile={customerName:clean(b.name),customerPhone:clean(b.phone,22).replace(/\s/g,""),ruc:clean(b.ruc,11),customerAddress:clean(b.address)};
+  check(!profile.ruc||/^(10|20)\d{9}$/.test(profile.ruc),400,"Verifica el RUC de 11 dígitos.");
+  check(!profile.customerPhone||/^\+?\d{7,14}$/.test(profile.customerPhone),400,"Verifica el teléfono.");
+  return profile;
+}
+const derivePassword=promisify(scrypt);
+function countAttempt(db,key,max,now){
+  const count=db.prepare("SELECT attempts FROM access_limits WHERE key=?").get(key);
+  check(!count||count.attempts<max,429,"Demasiados intentos. Espera unos minutos y vuelve a intentarlo.");
+  db.prepare(`INSERT INTO access_limits VALUES(?,?,1)
+    ON CONFLICT(key) DO UPDATE SET attempts=attempts+1`).run(key,now+600000);
+}
+async function emailAccess(req,res,b){
+  const register=b.action==="emailRegister";
+  const email=clean(b.email,254).toLowerCase();
+  check(/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(email) && !email.endsWith(".local"),400,"Escribe un correo válido.");
+  check(typeof b.password==="string" && b.password.length>0 && b.password.length<=128,400,"Revisa la contraseña.");
+  const password=b.password.normalize("NFC");
+  check(!register||[...password].length>=15,400,"Usa al menos 15 caracteres para la contraseña.");
+  const profile=register?contactProfile(b):null;
+  const source=sign("access:"+b.action+":"+(req.headers["x-real-ip"]||req.socket?.remoteAddress||""));
+  const key=sign("email:"+email);
+  // Reservar el intento antes del trabajo costoso, incluso con solicitudes simultáneas.
+  const stored=await transaction(db=>{
+    db.prepare("DELETE FROM access_limits WHERE expires<=?").run(Date.now());
+    countAttempt(db,source,register?6:30,Date.now());
+    if(!register)countAttempt(db,key,10,Date.now());
+    return {write:true,data:register?null:db.prepare("SELECT customer,salt,digest FROM password_accounts WHERE email=?").get(email)};
+  });
+  const salt=stored?.salt||randomBytes(16).toString("hex");
+  const digest=await derivePassword(password,Buffer.from(salt,"hex"),64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+  const invalid="Correo o contraseña incorrectos. Si creaste tu cuenta con Google, continúa con Google.";
+  check(register || (stored && timingSafeEqual(digest,Buffer.from(stored.digest,"hex"))),401,invalid);
+  const token=randomUUID()+randomUUID();
+  const data=await transaction(db=>{
+    if(register){
+      check(!db.prepare("SELECT 1 FROM customers WHERE email=?").get(email),409,
+        "No se pudo registrar este correo. Prueba iniciar sesión con tu contraseña o con Google.");
+      const id=randomUUID();
+      db.prepare("INSERT INTO customers VALUES(?,?,?,?,?)").run(id,"local:"+id,email,"",JSON.stringify(profile));
+      db.prepare("INSERT INTO password_accounts VALUES(?,?,?,?)").run(email,id,salt,digest.toString("hex"));
+    }
+    // Nunca vincular cuentas, historial ni permisos por coincidencia de correo.
+    const user=db.prepare(`SELECT c.id,c.name,c.email,c.profile,c.subject FROM password_accounts p
+      JOIN customers c ON c.id=p.customer WHERE p.email=? AND p.digest=? AND p.salt=?`).get(email,digest.toString("hex"),salt);
+    check(user && (register || user.id===stored.customer),401,invalid);
+    db.prepare("DELETE FROM access_limits WHERE key=?").run(key);
+    return startSession(db,req,user,token);
+  });
+  setMemberCookies(res,token);
   return data;
 }
 // Las proformas son copias de los precios al emitirlas. Enviar el pedido vuelve a validar el catálogo.
@@ -394,6 +458,7 @@ async function accountAction(req,res,b){
       res.setHeader("Set-Cookie",sessionCookie("challenge",nonce+"."+expires+"."+mac,600));
       return {client,nonce};
     }
+    case "emailRegister":case "emailLogin":return emailAccess(req,res,b);
     case "googleLogin":return googleLogin(req,res,b);
     case "customerExit":{
       const token=readCookie(req,"user");
@@ -416,9 +481,8 @@ async function accountAction(req,res,b){
     });
     case "saveProfile":return transaction(db=>{
       const user=requireMember(db,req);
-      const profile={customerName:clean(b.name),customerPhone:clean(b.phone,15),ruc:clean(b.ruc,11),customerAddress:clean(b.address)};
-      check(!profile.ruc||/^(10|20)\d{9}$/.test(profile.ruc),400,"Verifica el RUC de 11 dígitos.");
-      check(!profile.customerPhone||/^\+?\d{7,14}$/.test(profile.customerPhone),400,"Verifica el teléfono.");
+      check(!b.accountId||user.id===b.accountId,401,"Tu sesión cambió. Recarga la página.");
+      const profile=contactProfile(b);
       db.prepare("UPDATE customers SET profile=? WHERE id=?").run(JSON.stringify(profile),user.id);
       return {write:true,data:{profile}};
     });

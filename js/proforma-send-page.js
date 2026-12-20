@@ -349,7 +349,7 @@
 
     const requestedId = getRequestedRecordId(session);
     let orderId;
-    if (session.provider === "google" && requestedId) {
+    if (session.storeCustomer && requestedId) {
       try {
         const result = await authStore.account("getQuote",{accountId:session.id,id:requestedId});
         currentRecord = sanitizeProformaRecord(result.record);

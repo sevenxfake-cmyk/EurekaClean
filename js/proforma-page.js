@@ -332,7 +332,7 @@
     let accountQuotes = [];
     let pendingQuote;
     function getProformaHistory(session) {
-      if (session?.provider === "google") return mergeHistoryRecords(accountQuotes, getLocalHistory(session));
+      if (session?.storeCustomer) return mergeHistoryRecords(accountQuotes, getLocalHistory(session));
       return getLocalHistory(session);
     }
 
@@ -572,7 +572,7 @@
       const safeId = String(record && record.id ? record.id : "").trim();
       if (!safeId) return { ok: false, error: "No se pudo identificar la proforma." };
 
-      if (session.provider === "google" && accountQuotes.some(q=>q.id===safeId)) {
+      if (session.storeCustomer && accountQuotes.some(q=>q.id===safeId)) {
         try {
           await authStore.account("removeQuote",{accountId:session.id,id:safeId});
           accountQuotes = accountQuotes.filter(q=>q.id!==safeId);
@@ -1293,13 +1293,13 @@
       if (customerAddressInput) customerAddressInput.value = String(meta.customerAddress || "");
       if (customerPhoneInput) customerPhoneInput.value = String(meta.customerPhone || "");
       if (customerEmailInput) customerEmailInput.value = String(meta.customerEmail || (String(session.email || "").endsWith(".local") ? "" : session.email));
-      if (window.EUREKA_DEMO_ENABLED && customerNameInput && !customerNameInput.value && session.role !== "guest") {
+      if (window.EUREKA_DEMO_ENABLED && customerNameInput && meta.customerName == null && session.role !== "guest") {
         customerNameInput.value = String(session.name || "");
       }
       renderProformaItems();
       paintHistory(getProformaHistory(session));
       releaseProformaPreload();
-      if (session.provider === "google") {
+      if (session.storeCustomer) {
         document.getElementById("quoteNote").textContent = "El borrador queda en este navegador. Al generar la proforma, la guardaremos en Mi cuenta.";
         document.getElementById("allQuotes").hidden = false;
         proformaHistoryEmpty.textContent = "Cargando proformas…";
@@ -1555,7 +1555,7 @@
           return;
         }
 
-        if (session.provider === "google") {
+        if (session.storeCustomer) {
           // Si se perdió la respuesta, reintentar con los mismos datos no crea una segunda copia.
           const signature = JSON.stringify({...savedRecord,id:null,issuedAt:null,serial:null});
           if (pendingQuote?.signature !== signature) pendingQuote = {signature,id:savedRecord.id};

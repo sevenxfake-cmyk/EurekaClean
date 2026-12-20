@@ -122,7 +122,7 @@
     try{
       const {user}=await account("customerMe");
       if(user){
-        customer=Object.freeze({...user,role:"customer",provider:"google",token:""});
+        customer=Object.freeze({...user,role:"customer",storeCustomer:true,token:""});
         window.dispatchEvent(new CustomEvent("auth:session-changed"));
       }else if(connected())document.cookie="__Host-ec-online=; Path=/; Secure; Max-Age=0";
     }catch{
@@ -379,6 +379,8 @@
     window.EUREKA_ADMIN_EMAIL = fromMeta;
   }
 
+  // Las cuentas de la tienda reciben acceso al equipo solo desde el servidor.
+  if(storeAccounts)window.EUREKA_ADMIN_EMAIL="";
   window.EUREKA_CONFIG = window.EUREKA_CONFIG || {};
   window.EUREKA_CONFIG.apiBase = String(window.EUREKA_API_BASE || "").trim();
   window.EUREKA_CONFIG.adminEmail = String(window.EUREKA_ADMIN_EMAIL || "").trim();

@@ -365,7 +365,7 @@
 
   function applyRoleVisibility(session) {
     const isAdmin = isAdminSession(session);
-    const hasSession = Boolean(session && session.email && (session.token || session.provider==="google"));
+    const hasSession = Boolean(session && session.email && (session.token || session.storeCustomer));
     document.querySelectorAll('.nav-search:not(.live-search) input[name="q"]').forEach(input => {
       input.placeholder = isAdmin ? "Buscar productos, marcas o código" : "Buscar productos o marcas";
     });
@@ -380,7 +380,7 @@
 
   async function logoutSession() {
     const session = getSession();
-    if(session?.provider==="google"){
+    if(session?.storeCustomer){
       try{await authStore.exitCustomer()}
       catch{window.alert("No se pudo cerrar la sesión. Comprueba la conexión e inténtalo otra vez.")}
       return;
@@ -522,7 +522,7 @@
     if (!slot) return;
 
     const email = session && session.email ? String(session.email).trim().toLowerCase() : "";
-    const sessionName = session && session.name ? String(session.name).trim() : "";
+    const sessionName = String(session?.profile?.customerName ?? session?.name ?? "").trim();
     const isAdmin = isAdminSession(session);
     const authSignature = JSON.stringify([email, sessionName, isAdmin]);
     if (slot.dataset.authSignature === authSignature) {updateNavbarCartCount(session);return;}
