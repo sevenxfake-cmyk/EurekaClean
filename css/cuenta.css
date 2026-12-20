@@ -23,7 +23,13 @@ html.restoring-account .accessCard>:is(#intro,#shopping,#privacy,#accessMore){di
 #identityButton{display:flex;justify-content:center;min-width:0;height:44px;align-items:center}
 #identityButton iframe{max-width:none}
 #identityButton,#identityStatus{grid-area:1/1}
-#identityButton[aria-busy=true]{visibility:hidden}
+#identityButton[aria-busy=true]{visibility:hidden;pointer-events:none}
+#identityStatus:empty{pointer-events:none}
+#account #identityError:not(:empty){margin-top:10px;font-size:14px;color:var(--ink)}
+#identityRecovery{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;min-height:32px;font-size:14px}
+#account #identityRecovery :is(a,button){padding:6px 0;text-underline-offset:3px}
+#identityRecovery :is(a,button):hover{text-decoration:underline}
+#account #identityRecovery + #shopping{margin-top:10px}
 .store-login .shopbar .auth-slot-wrap{margin:0}
 
 .store-login .shopbar #navAuthSlot{width:40px;min-height:40px}
