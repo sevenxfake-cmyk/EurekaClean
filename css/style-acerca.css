@@ -111,6 +111,35 @@
 .about-shipping figcaption a, .about-shipping figcaption .ico { font-weight: 680; color: var(--green) !important; }
 .about-shipping a:hover { text-decoration: underline; }
 
+/* Envíos a provincias */
+.about-shipping .national-link {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 22px;
+  font-weight: 680; color: var(--green) !important;
+}
+.about-national { border-top: 1px solid var(--line); padding-top: calc(var(--space) * .8); }
+.about-national > div { min-width: 0; }
+.about-national .shipping-quote { margin-top: 26px; }
+.shipping-quote label { font-weight: 680; margin-bottom: 9px; }
+.shipping-quote > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.shipping-quote select {
+  flex: 1 1 225px; min-width: 0; min-height: 50px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 14px;
+  color: var(--ink); background-color: var(--surface); font-size: 16px;
+}
+.shipping-quote .about-button {
+  flex: 1 1 auto; background: var(--action); color: white !important;
+  border: 0; padding: 15px 18px; font-size: 16px; gap: 8px;
+}
+.shipping-quote .about-button:hover { background: #006047; }
+@media (min-width: 941px) {
+  .about-national { grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); }
+  .about-national figure { grid-row: 1; grid-column: 1; }
+}
+@media (max-width: 570px) {
+  .about .about-location { padding: 9px 12px; font-size: 13px; gap: 5px; }
+  .shipping-quote select { flex-basis: 100%; }
+}
+
 /* Contacto y acceso a categorías */
 .about-reorder {
   display: grid; grid-template-columns: 1.2fr 1fr; gap: 6%; align-items: center;
