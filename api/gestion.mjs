@@ -243,12 +243,31 @@ function setClient(db,b){
   db.exec("DELETE FROM member_sessions WHERE customer NOT IN (SELECT customer FROM password_accounts)");
   return {write:true,data:{client}};
 }
-async function googleLogin(req,res,b){
+// Mantener los últimos desafíos de este navegador para que abrir otra pestaña
+// no invalide un acceso en curso. Cada nonce se consume una sola vez en SQLite.
+function activeChallenges(req,mode){
+  return readCookie(req,mode).split("~").filter(value=>{
+    const [nonce,expires,mac]=value.split(".");
+    return nonce && Number(expires)>Date.now() && mac && equal(mac,sign(mode+":"+nonce+":"+expires));
+  }).slice(-4);
+}
+function googleChallenge(req,res,redirect){
+  const mode=redirect?"return":"challenge";
+  const nonce=randomUUID(), expires=Date.now()+600000;
+  const mac=sign(mode+":"+nonce+":"+expires);
+  const values=activeChallenges(req,mode).slice(-3);
+  values.push(nonce+"."+expires+"."+mac);
+  const challenge=sessionCookie(mode,values.join("~"),600);
+  // Solo el desafío de retorno debe viajar en el POST de Google.
+  res.setHeader("Set-Cookie",redirect?challenge.replace("SameSite=Lax","SameSite=None"):challenge);
+  return nonce;
+}
+async function googleLogin(req,res,b,mode="challenge"){
   const id=await transaction(db=>({data:settings(db)}));
   check(id && webClient.test(id),409,"El acceso con Google aún no está habilitado.");
-  const [nonce,expires,mac]=readCookie(req,"challenge").split(".");
-  const retry="Vuelve a cargar la página para iniciar sesión con Google.";
-  check(nonce && Number(expires)>Date.now() && mac && equal(mac,sign("challenge:"+nonce+":"+expires)),401,retry);
+  const pending=activeChallenges(req,mode);
+  const retry="El acceso de Google caducó. Pulsa «Reintentar con Google» para renovarlo.";
+  check(pending.length,401,retry);
   check(typeof b.credential==="string" && b.credential.length<12000,400);
   let payload;
   try{
@@ -259,12 +278,16 @@ async function googleLogin(req,res,b){
   }catch{
     check(false,401,"Google no pudo verificar esta cuenta. Vuelve a intentarlo.");
   }
-  check(payload?.nonce===nonce && payload.email_verified===true && payload.email && typeof payload.sub==="string" && payload.sub && !payload.sub.startsWith("local:") &&
+  const challenge=pending.find(value=>value.split(".")[0]===payload?.nonce);
+  check(challenge,401,retry);
+  const [nonce,expires]=challenge.split(".");
+  check(payload.email_verified===true && payload.email && typeof payload.sub==="string" && payload.sub && !payload.sub.startsWith("local:") &&
     (!payload.azp||payload.azp===id),401,retry);
   const email=clean(payload.email,254).toLowerCase();
   const name=clean(payload.name||email.split("@")[0],180);
   const token=randomUUID()+randomUUID();
   const data=await transaction(db=>{
+    check(Number(expires)>Date.now(),401,retry);
     check(settings(db)===id,409,retry);
     const now=Date.now();
     db.prepare("DELETE FROM used_challenges WHERE expires<=?").run(now);
@@ -286,7 +309,7 @@ function startSession(db,req,user,token){
   return {write:true,data:{user:{...publicUser(user),staff:Boolean(staffMember(db,user))}}};
 }
 function setMemberCookies(res,token){
-  res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0)]);
+  res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0),sessionCookie("return","",0)]);
 }
 function contactProfile(b){
   const profile={customerName:clean(b.name),customerPhone:clean(b.phone,22).replace(/\s/g,""),ruc:clean(b.ruc,11),customerAddress:clean(b.address)};
@@ -453,10 +476,7 @@ async function accountAction(req,res,b){
     case "googleStart":{
       const client=await transaction(db=>({data:settings(db)}));
       if(!client)return {client:""};
-      const nonce=randomUUID(), expires=Date.now()+600000;
-      const mac=sign("challenge:"+nonce+":"+expires);
-      res.setHeader("Set-Cookie",sessionCookie("challenge",nonce+"."+expires+"."+mac,600));
-      return {client,nonce};
+      return {client,nonce:googleChallenge(req,res,b.redirect===true)};
     }
     case "emailRegister":case "emailLogin":return emailAccess(req,res,b);
     case "googleLogin":return googleLogin(req,res,b);
@@ -490,6 +510,24 @@ async function accountAction(req,res,b){
   }
 }
 
+// Esta ruta de formulario solo procesa el retorno de Google. No despacha
+// acciones de la API JSON ni acepta un destino de redirección del cliente.
+async function googleReturn(req,res){
+  let result="error";
+  try{
+    const form=typeof req.body==="string"?Object.fromEntries(new URLSearchParams(req.body)):req.body;
+    const csrf=(req.headers.cookie||"").split(/;\s*/).find(c=>c.startsWith("g_csrf_token="))?.slice("g_csrf_token=".length);
+    check(csrf && typeof form?.g_csrf_token==="string" && form.g_csrf_token.length<1024 &&
+      equal(csrf,form.g_csrf_token),403);
+    await googleLogin(req,res,{credential:form.credential},"return");
+    result="listo";
+  }catch(error){
+    if(error.publicStatus===401||error.publicStatus===403)result="caducado";
+    console.warn("googleReturn",error.publicStatus||503);
+  }
+  res.setHeader("Location","/login.html?google="+result);
+  return res.status(303).end();
+}
 export default async function handler(req,res){
   res.setHeader("Cache-Control","private, no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
@@ -500,6 +538,9 @@ export default async function handler(req,res){
       return res.status(200).json(await transaction(db=>({data:patches(db)})));
     }
     check(req.method==="POST",405);
+    if(/^application\/x-www-form-urlencoded\b/i.test(req.headers["content-type"]||"")){
+      return await googleReturn(req,res);
+    }
     check(req.headers.origin==="https://"+req.headers.host && /^application\/json\b/i.test(req.headers["content-type"]||""),403,"Origen no autorizado.");
     const b=req.body;
     check(b && typeof b.action==="string" && JSON.stringify(b).length<120000);
@@ -537,6 +578,7 @@ export default async function handler(req,res){
     check(operation,400);
     return res.status(200).json(await transaction(db=>operation(db,b)));
   } catch(error){
+    if(req.body?.action==="googleLogin")console.warn("googleLogin",error.publicStatus||503);
     if(!error.publicStatus) console.error("gestion",error.name,error.code);
     return res.status(error.publicStatus||503).json({error:error.publicStatus?error.message:"No se pudo conectar con la base de datos. Vuelve a intentarlo."});
   }

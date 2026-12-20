@@ -61,7 +61,7 @@
             <li>En <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">Crear cliente ↗</a> selecciona <strong>Aplicación web</strong>. Agrega este origen de JavaScript autorizado.</li>
           </ol>
           <div class="domain"><code id="origin">https://eurekaclean.vercel.app</code><button id="copyOrigin">Copiar</button></div>
-          <p>Deja las URI de redirección en blanco. Si Google limita el acceso a usuarios de prueba, revisa <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Público ↗</a> antes de abrirlo a tus clientes.</p>
+          <p>Para permitir el acceso en la misma pestaña, agrega <code>https://eurekaclean.vercel.app/api/gestion</code> en las URI de redirección autorizadas de tu cliente web. <a href="login.html?google=directo" target="_blank" rel="noopener">Probar el retorno ↗</a>. Si Google limita el acceso a usuarios de prueba, revisa <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Público ↗</a> antes de abrirlo a tus clientes.</p>
         </div>
         <form id="googleForm">
           <small id="googleState"></small>

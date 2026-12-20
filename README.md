@@ -6,9 +6,9 @@ Plataforma web de productos y suministros de limpieza, con catálogo digital y h
 
 ## Registro de clientes con Google
 
-Entra a [Gestión comercial · Google](https://eurekaclean.vercel.app/gestion.html#google) con la clave del equipo. Desde allí puedes configurar el ID público de un cliente web de Google Auth Platform con el origen de JavaScript `https://eurekaclean.vercel.app`. Usa la ventana emergente con callback de Google Identity Services. Deja en blanco las URI de redirección. No pegues el secreto de cliente ni credenciales de servicio.
+Entra a [Gestión comercial · Google](https://eurekaclean.vercel.app/gestion.html#google) con la clave del equipo. Desde allí puedes configurar el ID público de un cliente web de Google Auth Platform con el origen de JavaScript `https://eurekaclean.vercel.app`. La tienda ofrece el selector del navegador y la ventana de Google Identity Services. Para [entrar en la misma pestaña](https://eurekaclean.vercel.app/login.html?google=directo), agrega la URI de redirección autorizada `https://eurekaclean.vercel.app/api/gestion` en el mismo cliente web. El retorno acepta el formulario de Google, comprueba el token CSRF y la credencial, y redirige al perfil. No pegues el secreto de cliente ni credenciales de servicio.
 
-El acceso aparece en [Mi cuenta](https://eurekaclean.vercel.app/login.html) cuando guardas el ID. Prueba con una cuenta real antes de anunciarlo. Desactivar o sustituir el ID cierra las sesiones de clientes.
+El acceso aparece en [Mi cuenta](https://eurekaclean.vercel.app/login.html) cuando guardas el ID. Prueba con una cuenta real antes de anunciarlo. Desactivar o sustituir el ID cierra las sesiones iniciadas con Google.
 
 La API valida la credencial de Google mediante `google-auth-library` y usa el identificador estable del proveedor. [Mi historial](https://eurekaclean.vercel.app/login.html#proformas) separa proformas, consultas y pedidos por cuenta, en páginas de diez registros. Los pedidos de invitados se mantienen separados. El carrito y los borradores se conservan en el navegador. El perfil y el historial se guardan en la base privada. Las proformas antiguas guardadas solo en el navegador siguen disponibles allí desde el creador. La sesión del cliente dura siete días y está separada de la de administración.
 

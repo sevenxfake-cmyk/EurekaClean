@@ -232,3 +232,36 @@ await call("customerExit");
 for(let i=0;i<10;i++)await call("emailLogin",{...credentials,password:"incorrecta"},401);
 await call("emailLogin",credentials,429);
 console.log("OK registro, perfil opcional, historial, cierre, separación de Google y límites de acceso");
+
+const tabA=await call("googleStart");
+await call("googleStart");
+const fromFirstTab=(await login({nonce:tabA.nonce,email:same.email})).user;
+assert.equal(fromFirstTab.id,same.id);
+await call("customerExit");
+const direct=await call("googleStart",{redirect:true});
+const proof=cookies["__Host-ec-return"];
+async function callback(csrf,nonce,result,raw=false){
+  const headers={host:"localhost",origin:"https://accounts.google.com","content-type":"application/x-www-form-urlencoded;charset=UTF-8",
+    cookie:"g_csrf_token=test; __Host-ec-return="+proof};
+  const body={credential:JSON.stringify({...user,nonce,email:same.email}),g_csrf_token:csrf,action:"login"};
+  const res={status(n){this.code=n;return this},setHeader(k,v){
+    if(k==="Location")this.location=v;
+    if(k==="Set-Cookie")for(const line of v){
+      const [key,value]=line.split(";")[0].split("=");
+      cookies[key]=value;
+    }
+  },end(){this.done=true}};
+  await accounts({method:"POST",headers,body:raw?new URLSearchParams(body).toString():body},res);
+  assert.equal(res.code,303);
+  assert.equal(res.location,"/login.html?google="+result);
+  assert.equal(res.done,true);
+}
+await callback("distinto",direct.nonce,"caducado");
+await callback("test","otro","caducado");
+assert.equal((await call("customerMe")).user,null);
+await callback("test",direct.nonce,"listo",true);
+assert.equal((await call("customerMe")).user.id,same.id);
+await call("customerExit");
+await callback("test",direct.nonce,"caducado");
+assert.equal((await call("customerMe")).user,null);
+console.log("OK Google en dos pestañas, retorno, CSRF, sesión y rechazo de la reutilización");
