@@ -9,6 +9,7 @@ document.body.insertAdjacentHTML("afterbegin", '<svg width="0" height="0" aria-h
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>\
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>\
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></symbol>\
+<symbol id="i-catalog" viewBox="0 0 24 24"><path d="M12 5.8Q7.8 3.1 2 4.3v14.3q5.6-1.1 10 1.6 4.4-2.7 10-1.6V4.3Q16.2 3.1 12 5.8Zm0 0v14.4"/><path d="M12 5.8Q7.8 3.1 2 4.3v14.3q5.6-1.1 10 1.6Z" stroke="none" fill="currentColor" fill-opacity=".2"/><path d="M15.5 9q1.3-.6 3-.6M15.5 13q1.3-.6 3-.6" stroke-width="1.5"/></symbol>\
 <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>\
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></symbol>\
 <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>\
