@@ -14,7 +14,7 @@
 .consult a{color:white;text-decoration:none;overflow-wrap:anywhere;max-width:100%}
 .consult a:hover,.visit a:hover{text-decoration:underline}
 .consult a.direct{font-size:clamp(24px,2.2vw,34px);font-weight:720;letter-spacing:-.04em;margin:6px 0}
-.consult-image{margin:32px calc(-1 * clamp(26px,3.7vw,68px)) calc(-1 * clamp(26px,3.7vw,68px));flex:1;align-self:stretch;position:relative;min-height:218px;background:var(--lime);clip-path:ellipse(96% 99% at 63% 99%)}
+.consult-image{margin:32px calc(-1 * clamp(26px,3.7vw,68px)) calc(-1 * clamp(26px,3.7vw,68px));flex:1;align-self:stretch;position:relative;min-height:clamp(218px,23.5vw,386px);background:var(--lime);clip-path:ellipse(96% 99% at 63% 99%)}
 .consult-image img{position:absolute;inset:4px 0 0;width:100%;height:100%;object-fit:cover;object-position:center 0%;clip-path:inherit}
 .form-wrap{align-self:center;min-width:0}
 .topics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
@@ -32,7 +32,7 @@ html body.page-contacto .ec-connect #contactForm .form-control{background:var(--
 .visit .ec-button{display:inline-block;width:auto}
 @media(max-width:880px){
  .consult,.visit{grid-template-columns:minmax(0,1fr);border-radius:20px}
- .consult-image{min-height:clamp(150px,41vw,310px);margin-top:23px}
+ .consult-image{min-height:max(154px,49vw);margin-top:23px}
  .consult header,.form-wrap,.visit>div{padding:24px}
  .consult header{padding-bottom:26px}
  .ec-connect h1{font-size:clamp(40px,10vw,64px)}

@@ -239,7 +239,7 @@ html:has(#brandDirectory[open]){overflow:hidden}
 .quote-links .quote-chat:hover{background:#fff}
 .quote-links a:hover{transform:translateY(-2px)}
 .quote-image{position:absolute;inset:0 0 0 52%;background:#c6fa74;clip-path:ellipse(99% 130% at 99% 34%)}
-.quote-image img{width:100%;height:100%;object-fit:cover;object-position:60% 4%;clip-path:ellipse(99% 130% at 101% 40%)}
+.quote-image img{width:100%;height:100%;object-fit:cover;object-position:58% 50%;clip-path:ellipse(99% 130% at 101% 40%)}
 
 /* Guía */
 .guide{padding-block:var(--section-space);scroll-margin-top:100px}
@@ -282,7 +282,7 @@ html:has(#brandDirectory[open]){overflow:hidden}
 @media(max-width:930px){
  .quote-banner{grid-template-columns:55% 1fr}
  .quote-image{left:56%}
- .quote-image img{object-position:74% 25%}
+ .quote-image img{object-position:60% 50%}
  .quote-links{align-items:stretch;flex-direction:column;max-width:260px}
  .quote-links a{min-height:44px;font-size:14px}
  .guide-grid summary{column-gap:7px}
@@ -298,7 +298,7 @@ html:has(#brandDirectory[open]){overflow:hidden}
  .quote-links{flex-direction:row;max-width:none}
  .quote-links a{flex:1;font-size:14px;white-space:nowrap}
  .quote-image{position:relative;inset:auto;aspect-ratio:1.62;clip-path:ellipse(130% 100% at 54% 100%)}
- .quote-image img{position:absolute;inset:0;object-position:50% 0%;clip-path:ellipse(130% 100% at 47% 102%)}
+ .quote-image img{position:absolute;inset:0;object-position:50% 50%;clip-path:ellipse(130% 100% at 47% 102%)}
  .guide-grid{grid-template-columns:1fr;gap:14px;--pad:16px}
  .guide-grid summary{grid-template-columns:clamp(100px,29vw,180px) 1fr auto;grid-template-rows:auto auto;column-gap:14px;padding:0 14px 0 0;min-height:125px}
  .guide-photo{grid-row:1/3;grid-column:1;margin:0;aspect-ratio:auto;align-self:stretch;position:relative}

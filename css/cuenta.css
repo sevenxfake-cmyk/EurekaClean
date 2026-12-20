@@ -52,8 +52,8 @@ html body.page-login #profile input{padding:12px 14px;width:100%;border-radius:1
 @media(max-width:800px){
  #welcomeAccount,.memberColumns{grid-template-columns:minmax(0,1fr)}
  .accessPicture{min-height:168px}
- .accessPicture img{left:auto;right:0;height:100%;width:64%;object-position:76% 30%}
- .accessPicture::before{background:linear-gradient(90deg,#063d33 36%,#063d33a1 62%,transparent)}
+ .accessPicture img{left:auto;right:0;height:100%;width:min(64%,254px);object-position:55% 50%}
+ .accessPicture::before{background:linear-gradient(90deg,#063d33 max(36%,100% - 254px),#063d3380 max(56%,100% - 200px),transparent max(73%,100% - 150px))}
  #account .accessPicture h1{font-size:clamp(26px,5.5vw,36px);max-width:62%;margin-bottom:0}
  #member header{align-items:flex-start;flex-direction:column}
  .accountMark{display:none}
