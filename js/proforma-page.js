@@ -1,7 +1,5 @@
 ﻿
-    const ADMIN_EMAIL = String(window.EUREKA_ADMIN_EMAIL || "").trim().toLowerCase();
     const authStore = window.EUREKA_AUTH || null;
-    const previewStore = window.EUREKA_PREVIEW || null;
     const PROFORMA_KEY_PREFIX = "eurekaclean_proforma_";
     const PROFORMA_META_PREFIX = "eurekaclean_proforma_meta_";
     const PROFORMA_HISTORY_PREFIX = "eurekaclean_proforma_history_";
@@ -10,16 +8,12 @@
     };
     const WHATSAPP_NUMBER = "51981292376";
     const LOGO_PATH = "img/logo_proforma.png";
-    const API_BASE_RAW = String(window.EUREKA_API_BASE || "").trim();
-    const API_BASE_EXPLICIT = normalizeApiBase(API_BASE_RAW);
-    const API_BASE_CANDIDATES = buildApiCandidates();
 
     const accessAlert = document.getElementById("accessAlert");
     const customerPanel = document.getElementById("customerPanel");
     const proformaItemsEl = document.getElementById("proformaItems");
     const proformaEmptyEl = document.getElementById("proformaEmpty");
     const rucInput = document.getElementById("rucInput");
-    const lookupRucBtn = document.getElementById("lookupRucBtn");
     const customerNameInput = document.getElementById("customerNameInput");
     const customerDepartmentInput = document.getElementById("customerDepartmentInput");
     const customerDistrictInput = document.getElementById("customerDistrictInput");
@@ -59,120 +53,6 @@
 
     function normalizeEmail(email) {
       return String(email || "").trim().toLowerCase();
-    }
-
-    function normalizeApiBase(value) {
-      const raw = String(value || "").trim();
-      if (!raw) return "";
-      return raw.replace(/\/+$/, "");
-    }
-
-    function isDesignPreview() {
-      return !!(previewStore && previewStore.enabled);
-    }
-
-    function buildApiCandidates() {
-      if (API_BASE_EXPLICIT) return [API_BASE_EXPLICIT];
-
-      const candidates = [];
-      const protocol = String(window.location.protocol || "").toLowerCase();
-      const hostname = String(window.location.hostname || "").toLowerCase();
-      const origin = normalizeApiBase(window.location.origin || "");
-      const isFileProtocol = protocol === "file:";
-      const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
-
-      if (!isFileProtocol && origin && origin !== "null") {
-        candidates.push(origin);
-      }
-      if (isFileProtocol || isLocalHost) {
-        candidates.push("http://127.0.0.1:8000");
-      }
-
-      return Array.from(new Set(candidates));
-    }
-
-    function buildApiUrl(base, path) {
-      const cleanPath = String(path || "").startsWith("/") ? String(path || "") : `/${String(path || "")}`;
-      return `${String(base || "").replace(/\/+$/, "")}${cleanPath}`;
-    }
-
-    function apiErrorMessage(status, payload, context = "") {
-      if (payload && payload.error) {
-        const message = String(payload.error);
-        if (status === 404 && message.toLowerCase().includes("ruta no encontrada")) {
-          if (context === "sunat") {
-            return "Tu backend no tiene /api/sunat/ruc activo. Reinicia run_backend.bat con el codigo actualizado.";
-          }
-          return "Tu backend no tiene este endpoint activo. Reinicia run_backend.bat con el codigo actualizado.";
-        }
-        return message;
-      }
-      if (context === "sunat") {
-        if (status === 429) return "SUNAT bloqueo temporalmente la consulta por limite. Intenta nuevamente.";
-        if (status === 401 || status === 403) return "SUNAT rechazo la consulta en este momento.";
-        if (status === 404) return "No se encontro informacion en SUNAT para ese RUC.";
-        if (status === 503) return "SUNAT no disponible temporalmente. Intenta nuevamente.";
-        return `Error ${status || "de conexion"} al consultar SUNAT.`;
-      }
-      if (status === 401 || status === 403) return "Tu sesion vencio. Inicia sesion nuevamente.";
-      if (status === 404) return "El endpoint solicitado no existe en el backend actual.";
-      if (status === 503) return "Servicio no disponible temporalmente.";
-      return `Error ${status || "de conexion"} al conectar con el backend.`;
-    }
-
-    async function requestJson(method, path, body = null, extraHeaders = {}, context = "") {
-      const headers = { ...extraHeaders };
-      if (body !== null && body !== undefined) {
-        headers["Content-Type"] = "application/json";
-      }
-      let lastError = { ok: false, error: "No se pudo conectar con el backend.", status: 0 };
-
-      for (let i = 0; i < API_BASE_CANDIDATES.length; i += 1) {
-        const base = API_BASE_CANDIDATES[i];
-        const hasNext = i < API_BASE_CANDIDATES.length - 1;
-        const url = buildApiUrl(base, path);
-
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), 9000) : null;
-
-        try {
-          const response = await fetch(url, {
-            method,
-            headers,
-            signal: controller ? controller.signal : undefined,
-            body: body === null || body === undefined ? undefined : JSON.stringify(body)
-          });
-          if (timer) clearTimeout(timer);
-          let payload = null;
-          try {
-            payload = await response.json();
-          } catch (error) {
-            payload = null;
-          }
-
-          if (response.ok && payload && payload.ok !== false) {
-            return { ok: true, payload, status: response.status };
-          }
-
-          if (!API_BASE_EXPLICIT && hasNext && (response.status === 404 || response.status === 405 || response.status === 0)) {
-            lastError = { ok: false, error: apiErrorMessage(response.status, payload, context), status: response.status };
-            continue;
-          }
-
-          return { ok: false, error: apiErrorMessage(response.status, payload, context), status: response.status };
-        } catch (error) {
-          if (timer) clearTimeout(timer);
-          if (hasNext) continue;
-          const aborted = String(error && error.name ? error.name : "").toLowerCase() === "aborterror";
-          lastError = {
-            ok: false,
-            error: aborted ? "El backend esta demorando demasiado en responder. Verifica que este encendido." : "No se pudo conectar con el backend.",
-            status: 0
-          };
-        }
-      }
-
-      return lastError;
     }
 
     function escapeHtml(text) {
@@ -218,36 +98,12 @@
     }
 
     function getSession() {
-      const session = authStore && typeof authStore.getSession === "function"
-        ? authStore.getSession()
-        : null;
-      if (session) return session;
-      if (isDesignPreview() && previewStore && typeof previewStore.getSession === "function") {
-        const demoSession = previewStore.getSession();
-        if (demoSession) return demoSession;
-      }
-      return window.EUREKA_DEMO_ENABLED ? window.EUREKA_DEMO_GUEST_SESSION : null;
+      return authStore.cartSession();
     }
 
-    function getSessionToken(session) {
-      return String(session && session.token ? session.token : "").trim();
-    }
-
-    function isAdminSession(session) {
-      const isPreviewAdmin = Boolean(
-        previewStore
-        && typeof previewStore.isPreviewSession === "function"
-        && previewStore.isPreviewSession(session)
-        && String(session && session.role ? session.role : "").trim().toLowerCase() === "admin"
-      );
-      if (isPreviewAdmin) return true;
-      const email = normalizeEmail(session && session.email ? session.email : "");
-      const role = String(session && session.role ? session.role : "").trim().toLowerCase();
-      return role === "admin" || (!!ADMIN_EMAIL && email === ADMIN_EMAIL);
-    }
 
     function isCustomerSession(session) {
-      return !!(session && session.email) && !isAdminSession(session);
+      return !!(session && session.id);
     }
 
     function getProformaKey(email) {
@@ -358,61 +214,6 @@
       localStorage.setItem(getHistoryKey(session.id || session.email), JSON.stringify(safeHistory));
     }
 
-    function getPreviewSeedItems() {
-      return [];
-    }
-
-    function buildPreviewSeedRecord(session, items) {
-      const issuedAt = new Date(Date.now() - 86400000).toISOString();
-      const safeItems = Array.isArray(items) ? items : [];
-      const totalItems = safeItems.reduce((acc, item) => acc + Math.max(1, Number(item.qty || 0)), 0);
-      const totalAmount = safeItems.reduce((acc, item) => acc + (Math.max(1, Number(item.qty || 0)) * Number(item.price || 0)), 0);
-      return {
-        id: "preview-proforma-001",
-        serial: "PR-2026-0001",
-        issuedAt,
-        customerName: "Clinica Demo S.A.C.",
-        customerEmail: normalizeEmail(session && session.email),
-        customerRuc: "20123456789",
-        customerDepartment: "Lima",
-        customerDistrict: "Miraflores",
-        customerAddress: "Av. Demo 123, oficina 201",
-        customerPhone: "999999999",
-        totalItems,
-        totalAmount: Number(totalAmount.toFixed(2)),
-        items: safeItems,
-        createdAt: issuedAt
-      };
-    }
-
-    function ensurePreviewProformaSeed(session) {
-      if (window.EUREKA_DEMO_ENABLED || !isDesignPreview() || !isCustomerSession(session)) return;
-
-      const currentItems = getProformaItems(session);
-      if (!currentItems.length) {
-        saveProformaItems(session, getPreviewSeedItems());
-      }
-
-      const currentMeta = getProformaMeta(session);
-      if (!String(currentMeta.ruc || "").trim() || !String(currentMeta.customerName || "").trim()) {
-        saveProformaMeta(session, {
-          ...currentMeta,
-          ruc: "20123456789",
-          customerName: "Clinica Demo S.A.C.",
-          customerDepartment: "Lima",
-          customerDistrict: "Miraflores",
-          customerAddress: "Av. Demo 123, oficina 201",
-          customerPhone: "999999999"
-        });
-      }
-
-      const currentHistory = getProformaHistory(session);
-      if (!currentHistory.length) {
-        const previewItems = getProformaItems(session);
-        saveProformaHistory(session, [buildPreviewSeedRecord(session, previewItems)]);
-      }
-    }
-
     function sanitizeProformaRecord(record) {
       if (!record || typeof record !== "object") return null;
 
@@ -491,83 +292,6 @@
       return sortHistoryRecords(Array.from(merged.values()));
     }
 
-    function getAuthHeaders(session) {
-      const token = getSessionToken(session);
-      if (!token) return {};
-      return { Authorization: `Bearer ${token}` };
-    }
-
-    async function syncProformaHistory(session) {
-      const localHistory = getProformaHistory(session);
-      if (isDesignPreview()) {
-        return { ok: true, history: localHistory };
-      }
-      if (!isCustomerSession(session)) {
-        return { ok: true, history: [] };
-      }
-
-      const authHeaders = getAuthHeaders(session);
-      if (!authHeaders.Authorization) {
-        return { ok: false, history: localHistory, error: "Tu sesion no tiene token activo para sincronizar proformas." };
-      }
-
-      const result = await requestJson("GET", "/api/proformas", null, authHeaders, "proformas");
-      if (!result.ok || !result.payload) {
-        return {
-          ok: false,
-          history: localHistory,
-          error: result.error || "No se pudo cargar el historial desde el backend."
-        };
-      }
-
-      const remoteHistory = Array.isArray(result.payload.items)
-        ? result.payload.items.map(sanitizeProformaRecord).filter(Boolean)
-        : [];
-      const mergedHistory = mergeHistoryRecords(remoteHistory, localHistory);
-      saveProformaHistory(session, mergedHistory);
-      return { ok: true, history: mergedHistory };
-    }
-
-    async function persistProformaRecord(session, record) {
-      const safeRecord = sanitizeProformaRecord(record);
-      const localHistory = mergeHistoryRecords(safeRecord ? [safeRecord] : [], getProformaHistory(session));
-
-      if (!safeRecord) {
-        return { ok: false, fallback: false, error: "La proforma generada es invalida y no se pudo guardar." };
-      }
-
-      saveProformaHistory(session, localHistory);
-
-      if (isDesignPreview()) {
-        return { ok: true, localOnly: true, record: safeRecord, history: localHistory };
-      }
-
-      const authHeaders = getAuthHeaders(session);
-      if (!authHeaders.Authorization) {
-        return {
-          ok: false,
-          fallback: true,
-          record: safeRecord,
-          error: "Tu sesion no tiene token activo. La proforma se guardo solo en este navegador."
-        };
-      }
-
-      const result = await requestJson("POST", "/api/proformas", safeRecord, authHeaders, "proformas");
-      if (!result.ok || !result.payload) {
-        return {
-          ok: false,
-          fallback: true,
-          record: safeRecord,
-          error: (result && result.error) || "No se pudo guardar la proforma en el backend."
-        };
-      }
-
-      const backendRecord = sanitizeProformaRecord(result.payload.record) || safeRecord;
-      const mergedHistory = mergeHistoryRecords([backendRecord], getProformaHistory(session));
-      saveProformaHistory(session, mergedHistory);
-      return { ok: true, record: backendRecord, history: mergedHistory };
-    }
-
     async function deleteProformaRecord(session, record) {
       const safeId = String(record && record.id ? record.id : "").trim();
       if (!safeId) return { ok: false, error: "No se pudo identificar la proforma." };
@@ -580,35 +304,8 @@
         } catch (error) { return {ok:false,error:error.message}; }
       }
       const nextHistory = getLocalHistory(session).filter((item) => item.id !== safeId);
-      if (isDesignPreview()) {
-        saveProformaHistory(session, nextHistory);
-        return { ok: true, localOnly: true };
-      }
-
-      const authHeaders = getAuthHeaders(session);
-      if (!authHeaders.Authorization) {
-        saveProformaHistory(session, nextHistory);
-        return {
-          ok: true,
-          localOnly: true,
-          warning: "La proforma se elimino solo de este navegador porque la sesion no tiene token activo."
-        };
-      }
-
-      const result = await requestJson(
-        "DELETE",
-        `/api/proformas/${encodeURIComponent(safeId)}`,
-        null,
-        authHeaders,
-        "proformas"
-      );
-
-      if (!result.ok && Number(result.status || 0) !== 404) {
-        return { ok: false, error: result.error || "No se pudo eliminar la proforma." };
-      }
-
       saveProformaHistory(session, nextHistory);
-      return { ok: true, staleRemote: Number(result.status || 0) === 404 };
+      return {ok:true,localOnly:true};
     }
 
     function setAccessAlert(type, message) {
@@ -787,10 +484,6 @@
     function validateCustomerDeliveryData(data) {
       if (!/^\+?\d{7,15}$/.test(data.customerPhone)) return { field: customerPhoneInput, message: "Ingresa un número de teléfono válido para coordinar." };
       if (data.customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.customerEmail)) return { field: customerEmailInput, message: "Ingresa un correo válido o deja ese campo vacío." };
-      if (window.EUREKA_DEMO_ENABLED) return "";
-      if (!data.customerDepartment) return { field: customerDepartmentInput, message: "Selecciona el departamento." };
-      if (!data.customerDistrict) return { field: customerDistrictInput, message: "Selecciona el distrito." };
-      if (!data.customerAddress || data.customerAddress.length < 6) return { field: customerAddressInput, message: "Ingresa una dirección de entrega válida." };
       return "";
     }
 
@@ -821,22 +514,9 @@
       const totals = calculateTotals(items);
       const safeName = sanitizeLabel(customerName) || String(session.name || "").trim() || usernameFromEmail(session.email);
 
-      return {  id : `prf_${now.getTime()}_${Math.floor(Math.random() * 1000)}`,  serial : buildProformaSerial(history.length),  issuedAt : now.toISOString(),  customerName : safeName,  customerEmail : normalizeEmail(deliveryData.customerEmail || (String(session.email || "").endsWith(".local") ? "" : session.email)),  customerRuc : String(ruc || "").trim(), customerDepartment : sanitizeLabel(deliveryData.customerDepartment), customerDistrict : sanitizeLabel(deliveryData.customerDistrict), customerAddress : sanitizeLabel(deliveryData.customerAddress), customerPhone : sanitizePhone(deliveryData.customerPhone), totalItems : totals.items,  totalAmount : totals.total,  items : items.map((item) => ({  name : sanitizeLabel(item.name),  code : sanitizeLabel(item.code),  qty : Math.max(1, Number(item.qty || 1)),  price : Number(item.price || 0),  originalPrice : Number(item.originalPrice || 0),  discountPct : Math.max(0, Number(item.discountPct || 0)),  isPromotion : Boolean(item.isPromotion) || Number(item.discountPct || 0) > 0 || Number(item.originalPrice || 0) > Number(item.price || 0)
+      return {  id : `prf_${now.getTime()}_${Math.floor(Math.random() * 1000)}`,  serial : buildProformaSerial(history.length),  issuedAt : now.toISOString(),  customerName : safeName,  customerEmail : normalizeEmail(deliveryData.customerEmail || (session.email || "")),  customerRuc : String(ruc || "").trim(), customerDepartment : sanitizeLabel(deliveryData.customerDepartment), customerDistrict : sanitizeLabel(deliveryData.customerDistrict), customerAddress : sanitizeLabel(deliveryData.customerAddress), customerPhone : sanitizePhone(deliveryData.customerPhone), totalItems : totals.items,  totalAmount : totals.total,  items : items.map((item) => ({  name : sanitizeLabel(item.name),  code : sanitizeLabel(item.code),  qty : Math.max(1, Number(item.qty || 1)),  price : Number(item.price || 0),  originalPrice : Number(item.originalPrice || 0),  discountPct : Math.max(0, Number(item.discountPct || 0)),  isPromotion : Boolean(item.isPromotion) || Number(item.discountPct || 0) > 0 || Number(item.originalPrice || 0) > Number(item.price || 0)
         }))
       };
-    }
-
-    async function fetchSunatCustomerName(ruc) {
-      const safeRuc = String(ruc || "").trim();
-      const result = await requestJson("GET", `/api/sunat/ruc?numero=${encodeURIComponent(safeRuc)}`);
-      if (!result.ok || !result.payload) {
-        return { ok: false, error: result.error || "No se pudo consultar SUNAT." };
-      }
-      const name = sanitizeLabel(result.payload.name);
-      if (!name) {
-        return { ok: false, error: "SUNAT no devolvio nombre o razon social." };
-      }
-      return { ok: true, name };
     }
 
     function buildProformaDocumentMarkup(record, idSuffix = "view") {
@@ -956,24 +636,6 @@
       `).join("");
     }
 
-    async function renderHistory() {
-      const session = getSession();
-      if (!isCustomerSession(session)) {
-        paintHistory([]);
-        return { ok: true, history: [] };
-      }
-
-      const localHistory = getProformaHistory(session);
-      paintHistory(localHistory);
-
-      const syncState = await syncProformaHistory(session);
-      const history = Array.isArray(syncState.history) ? syncState.history : [];
-      if (JSON.stringify(history) !== JSON.stringify(localHistory)) {
-        paintHistory(history);
-      }
-
-      return syncState;
-    }
 
     function getPrintableHtml(record) {
       const breakdown = calculateTaxBreakdown(record.totalAmount);
@@ -1250,6 +912,15 @@
     }
 
 
+    function suggestDistricts(){
+      const list={Lima:"limaDistricts",Callao:"callaoDistricts"}[customerDepartmentInput.value];
+      if(list)customerDistrictInput.setAttribute("list",list);
+      else customerDistrictInput.removeAttribute("list");
+    }
+    customerDepartmentInput.addEventListener("change",()=>{
+      customerDistrictInput.value="";
+      suggestDistricts();
+    });
     async function renderAccess() {
       await authStore.ready;
       const session = getSession();
@@ -1260,40 +931,22 @@
       }
       resetPreview();
 
-      if (!session || !session.email) {
-        customerPanel.classList.add("d-none");
-        setAccessAlert("warning", "Puedes crear tu proforma como invitado en esta demostración.");
-        releaseProformaPreload();
-        return;
-      }
-
-      if (isAdminSession(session)) {
-        customerPanel.classList.add("d-none");
-        setAccessAlert("secondary", "El creador de proforma esta habilitado solo para cuentas cliente.");
-        releaseProformaPreload();
-        return;
-      }
-
-      ensurePreviewProformaSeed(session);
       hideAccessAlert();
       customerPanel.classList.remove("d-none");
       document.getElementById("toHistory").hidden = false;
-      document.getElementById("extraLabel").hidden = !window.EUREKA_DEMO_ENABLED;
-      document.getElementById("quoteExtras").open = !window.EUREKA_DEMO_ENABLED;
-      if (isDesignPreview()) {
         document.getElementById("quoteNote").textContent =
           "Tu borrador se guarda en este navegador. En el siguiente paso podrás enviar el pedido a Eureka Clean.";
-      }
 
       const meta = {...session.profile,...getProformaMeta(session)};
       rucInput.value = String(meta.ruc || "");
       customerNameInput.value = String(meta.customerName || "");
       if (customerDepartmentInput) customerDepartmentInput.value = String(meta.customerDepartment || "");
+      suggestDistricts();
       if (customerDistrictInput) customerDistrictInput.value = String(meta.customerDistrict || "");
       if (customerAddressInput) customerAddressInput.value = String(meta.customerAddress || "");
       if (customerPhoneInput) customerPhoneInput.value = String(meta.customerPhone || "");
-      if (customerEmailInput) customerEmailInput.value = String(meta.customerEmail || (String(session.email || "").endsWith(".local") ? "" : session.email));
-      if (window.EUREKA_DEMO_ENABLED && customerNameInput && meta.customerName == null && session.role !== "guest") {
+      if (customerEmailInput) customerEmailInput.value = String(meta.customerEmail || (session.email || ""));
+      if (customerNameInput && meta.customerName == null && session.role !== "guest") {
         customerNameInput.value = String(session.name || "");
       }
       renderProformaItems();
@@ -1315,16 +968,6 @@
         }
         return;
       }
-      if (isDesignPreview()) return;
-      renderHistory()
-        .then((historyState) => {
-          if (!historyState.ok && historyState.error) {
-            setAccessAlert("warning", `${historyState.error} Mostrando historial local disponible.`);
-          }
-        })
-        .catch(() => {
-          paintHistory(getProformaHistory(session));
-        });
     }
 
     proformaItemsEl.addEventListener("click", (event) => {
@@ -1373,43 +1016,13 @@
       });
     }
 
-    lookupRucBtn.addEventListener("click", async () => {
-      const session = getSession();
-      if (!isCustomerSession(session)) return;
-
-      const ruc = String(rucInput.value || "").trim();
-      if (!validateRuc(ruc)) {
-        showFieldWarning(rucInput, "Ingresa un RUC de 11 dígitos que empiece por 10 o 20.");
-        return;
-      }
-
-      const originalLabel = lookupRucBtn.textContent;
-      lookupRucBtn.disabled = true;
-      lookupRucBtn.textContent = "Consultando...";
-      try {
-        const lookup = await fetchSunatCustomerName(ruc);
-        if (!lookup.ok) {
-          setAccessAlert("warning", lookup.error || "No se pudo obtener el nombre desde SUNAT.");
-          return;
-        }
-
-        customerNameInput.value = lookup.name;
-        const currentMeta = getProformaMeta(session);
-        saveProformaMeta(session, { ...currentMeta, ...getCustomerDeliveryData(), ruc, customerName: lookup.name });
-        clearFieldWarning();
-        setAccessAlert("success", "RUC validado en SUNAT y nombre autocompletado.");
-      } finally {
-        lookupRucBtn.disabled = false;
-        lookupRucBtn.textContent = originalLabel;
-      }
-    });
 
     saveRucBtn.addEventListener("click", () => {
       const session = getSession();
       if (!isCustomerSession(session)) return;
 
       const ruc = String(rucInput.value || "").trim();
-      if ((!window.EUREKA_DEMO_ENABLED || ruc) && !validateRuc(ruc)) {
+      if (ruc && !validateRuc(ruc)) {
         showFieldWarning(rucInput, "Ingresa un RUC de 11 dígitos que empiece por 10 o 20.");
         return;
       }
@@ -1522,7 +1135,7 @@
       }
 
       const ruc = String(rucInput.value || "").trim();
-      if ((!window.EUREKA_DEMO_ENABLED || ruc) && !validateRuc(ruc)) {
+      if (ruc && !validateRuc(ruc)) {
         showFieldWarning(rucInput, "Ingresa un RUC de 11 dígitos que empiece por 10 o 20.");
         return;
       }
@@ -1563,6 +1176,9 @@
           openGeneratedProformaPage(session,record);
           return;
         }
+        await authStore.account("validateQuote",{
+          items:savedRecord.items.map(({code,name,qty,price})=>({code,name,qty,price})),totalAmount:savedRecord.totalAmount
+        });
         saveProformaHistory(session, mergeHistoryRecords([savedRecord], getProformaHistory(session)));
         currentPreviewRecord = savedRecord;
         proformaPreview.classList.add("d-none");
@@ -1572,16 +1188,6 @@
         paintHistory(getProformaHistory(session));
         setAccessAlert("success", `Proforma ${savedRecord.serial} creada y guardada en tu historial.`);
 
-        try {
-          const persistResult = await persistProformaRecord(session, savedRecord);
-          if (persistResult && persistResult.ok && persistResult.history) {
-            paintHistory(persistResult.history);
-          } else if (persistResult && persistResult.fallback && persistResult.error) {
-            setAccessAlert("warning", `${persistResult.error} La proforma ${savedRecord.serial} queda visible en este navegador.`);
-          }
-        } catch (persistError) {
-          paintHistory(getProformaHistory(session));
-        }
         openGeneratedProformaPage(session, savedRecord);
       } catch (error) {
         setAccessAlert("danger", error.name==="Error" ? error.message : "No pudimos confirmar el guardado. Reintenta sin cambiar los datos.");

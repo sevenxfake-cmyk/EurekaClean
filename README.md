@@ -19,13 +19,15 @@ Puedes ejecutar las pruebas aisladas con `node --test tests/gestion.test.mjs`. S
 Desde la proforma puedes revisar el documento y descargarlo. **Enviar pedido a Eureka Clean** registra una solicitud y devuelve su número. WhatsApp y correo siguen siendo opciones manuales. El envío no realiza cobros ni reserva existencias.
 
 - En [Gestión comercial](https://eurekaclean.vercel.app/gestion.html) puedes buscar por cliente, teléfono, producto o pedido, revisar el historial, añadir notas y cambiar el estado del pedido.
-- Para dar acceso a una persona, primero debe registrarse con Google en Mi cuenta. Luego entra como administrador en [Equipo](https://eurekaclean.vercel.app/gestion.html#equipo), escribe su nombre y el correo registrado y confirma. Puedes autorizar tu propia cuenta de esta forma. La persona podrá entrar con Google para gestionar pedidos y consultas. Los precios, la configuración y los permisos requieren la clave de administración.
+- Para habilitar tu primera cuenta, ingresa con Google en [Mi cuenta](https://eurekaclean.vercel.app/login.html). En [Equipo](https://eurekaclean.vercel.app/gestion.html#equipo) abre Acceso del administrador con la clave de gestión. Indica tu nombre, el mismo correo de Google y el rol Superadministrador. Cierra sesión y vuelve a entrar con Google. Reserva la clave para recuperar el acceso.
+- El superadministrador configura Google y gestiona el equipo y su actividad reciente. El administrador mantiene el inventario y gestiona pedidos y consultas. El vendedor atiende pedidos y consultas. El almacenero ve pedidos atendidos y registra su preparación y despacho. Las autorizaciones previas conservan el rol de vendedor. Suspender o retirar acceso al equipo conserva la cuenta de cliente.
+- El inventario permite crear productos y cambiar sus datos. El stock es manual. Si se deja vacío se confirma con la tienda. Con cero se retira el producto. Reponer existencias requiere marcarlo como visible. Los pedidos son solicitudes y no descuentan existencias ni generan cobros.
 - En Pedidos, abre una solicitud para descargar su proforma en PDF, revisar el detalle y seleccionar **Atendido**, **Enviado** o **Entregado** según corresponda. Guarda el cambio. Si entraste con una cuenta autorizada, el sistema registra automáticamente el responsable. Con la clave sola tendrás que indicar un nombre y quedará marcado como registro manual. Cada cambio queda fechado. El estado se refleja en Mi cuenta del cliente. No se despacha mercancía ni se envían mensajes automáticamente.
 - El PDF usa los artículos y precios registrados al enviar el pedido. Cuando falta el identificador de la proforma original, se utiliza el número de pedido. Las notas internas y los responsables quedan fuera del documento.
 - Al generar una proforma con sesión iniciada se conserva una copia con los precios de emisión. Puedes reabrirla, imprimirla o guardarla como PDF. El envío del pedido vuelve a validar precios y disponibilidad.
 - Desde **Contacto** el cliente con sesión iniciada puede enviar consultas a la tienda. Si accede desde una proforma, se incluyen sus artículos y el total. En [Gestión comercial · Consultas](https://eurekaclean.vercel.app/gestion.html#consultas) puedes responderlas. La respuesta aparece en **Mi cuenta → Consultas**. Los chats de WhatsApp y los correos externos se mantienen separados.
 - En **Precios y fotos** puedes corregir precios y descuentos, publicar o retirar artículos y añadir una URL HTTPS para la imagen. Un precio cero impide la venta. Los cambios se reflejan al volver a cargar la tienda.
-- Los perfiles de demostración y el editor de prueba siguen usando el navegador. La clave de administración permite configurar el acceso del personal. La cuenta de demostración no concede permisos comerciales. Los pedidos enviados explícitamente llegan al comercio incluso desde el perfil de cliente demo.
+- Los invitados pueden cotizar y enviar pedidos sin crear una cuenta. Sus borradores y proformas quedan en ese navegador. La tienda valida precios y disponibilidad al generar y al enviar.
 
 ### Configuración técnica
 
@@ -33,11 +35,11 @@ La función `api/gestion.mjs` utiliza Node.js con `node:sqlite`, un almacén pri
 
 El catálogo inicial procede de `catalogo_exportado.json`. Los cambios comerciales y los pedidos se guardan en `gestion/v1.sqlite`. Cada operación abre una copia temporal y cada escritura comprueba la versión previa. Esta arquitectura está pensada para un volumen bajo. Si aumenta el tráfico, conviene pasar a una base transaccional administrada y paginar las consultas en el servidor. Mantén copias de seguridad privadas y limita el acceso al almacén.
 
-La configuración de Python que sigue corresponde al entorno local, independiente de la base publicada.
+El despliegue de Vercel publica solo los archivos de la tienda y la función de gestión. El servidor Python local es independiente y no se usa en producción. Antes de abrir al público verifica con una cuenta externa el ingreso de Google, revisa los datos de contacto y confirma las condiciones de despacho.
 
 ---
 
-## Características del backend
+## Herramientas locales independientes
 
 El proyecto incluye un backend funcional con:
 

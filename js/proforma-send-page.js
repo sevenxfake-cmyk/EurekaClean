@@ -1,7 +1,5 @@
 (() => {
   const authStore = window.EUREKA_AUTH || null;
-  const previewStore = window.EUREKA_PREVIEW || null;
-  const ADMIN_EMAIL = String(window.EUREKA_ADMIN_EMAIL || "").trim().toLowerCase();
   const PROFORMA_HISTORY_PREFIX = "eurekaclean_proforma_history_";
   const PROFORMA_LAST_KEY_PREFIX = "eurekaclean_proforma_last_";
   const WHATSAPP_NUMBER = String(window.EUREKA_ORDER_WHATSAPP || "51981292376");
@@ -79,25 +77,12 @@
   }
 
   function getSession() {
-    const session = authStore && typeof authStore.getSession === "function"
-      ? authStore.getSession()
-      : null;
-    if (session) return session;
-    if (previewStore && typeof previewStore.getSession === "function") {
-      const demoSession = previewStore.getSession();
-      if (demoSession) return demoSession;
-    }
-    return window.EUREKA_DEMO_ENABLED ? window.EUREKA_DEMO_GUEST_SESSION : null;
+    return authStore.cartSession();
   }
 
-  function isAdminSession(session) {
-    const email = normalizeEmail(session && session.email);
-    const role = String(session && session.role ? session.role : "").trim().toLowerCase();
-    return role === "admin" || (!!ADMIN_EMAIL && email === ADMIN_EMAIL);
-  }
 
   function isCustomerSession(session) {
-    return !!(session && session.email) && !isAdminSession(session);
+    return !!(session && session.id);
   }
 
   function getHistoryKey(email) {
@@ -308,8 +293,7 @@
     sendAutoInfo.classList.add("received");
   }
   function checkAutomaticDelivery(){
-    const id=localStorage.getItem(receiptKey());
-    if(id)showReceipt(id);
+    try{const id=localStorage.getItem(receiptKey());if(id)showReceipt(id)}catch{}
   }
   async function requestAutomaticDelivery(){
     if(!currentRecord||sendAutoBtn.disabled)return;
@@ -318,7 +302,7 @@
     sendAutoInfo.textContent="Verificando precios y disponibilidad…";
     try{
       const res=await fetch("/api/gestion",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...currentRecord,action:"submit",accountId:getSession()?.id}),signal:AbortSignal.timeout(20000)});
+        body:JSON.stringify({...currentRecord,action:"submit",accountId:authStore.getSession()?.id}),signal:AbortSignal.timeout(20000)});
       const data=await res.json();
       if(!res.ok||!data.id){
         sendAutoInfo.textContent=data.error||"No se pudo registrar. Vuelve a intentarlo.";
@@ -395,9 +379,6 @@
     if (!isPrintMode) {
       if (orderId) showReceipt(orderId);
       else checkAutomaticDelivery();
-      if(session.preview && session.role==="customer" && !sendAutoBtn.disabled){
-        sendAutoInfo.textContent="Estás en un perfil de demostración. Si pulsas Enviar, el pedido llegará realmente a Eureka Clean.";
-      }
     }
   }
 

@@ -24,6 +24,7 @@
         <a href="acerca.html#entregas">Cobertura y entregas</a>
         <a href="${home}#blog-limpieza">Guía de limpieza</a>
         <a href="contacto.html">Contacto</a>
+        <a href="contacto.html#privacidad">Privacidad</a>
       </nav>
       <div class="foot-contact">
         <h2>Atención comercial</h2>

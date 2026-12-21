@@ -124,3 +124,21 @@ dialog.orderDetail{width:min(820px,95vw);background:var(--paper);padding:clamp(1
  #panel>.line{flex-wrap:wrap}
 }
 @view-transition{navigation:none}
+
+nav,#inventory,.staffActions,#events .item{flex-wrap:wrap}
+#members{align-items:start}
+#inventory{margin-bottom:18px;padding:14px 18px;border:1px solid var(--line);background:var(--surface);border-radius:16px}
+#newProduct{background:var(--action);color:white;border:0}
+#activity{grid-column:1/-1;overflow-wrap:anywhere}
+#activity summary{cursor:pointer;color:var(--green);font-weight:700}
+#events{max-height:430px;overflow:auto;margin-top:16px}
+#events span{flex:1 1 240px;font-size:14px}
+#roster .staffRow{padding:20px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#roster{margin-top:18px}
+.staffActions{display:flex;gap:8px;margin-top:8px}
+.staffActions select{font-size:14px}
+.staffActions button{padding:7px 12px}
+.staffActions button:last-child{color:#a93d2d}
+#roleHelp{padding:12px 14px;background:var(--soft);border-radius:12px}
+#teamFeedback{color:var(--green);font-weight:600}
+#panel [hidden],#details [hidden]{display:none!important}

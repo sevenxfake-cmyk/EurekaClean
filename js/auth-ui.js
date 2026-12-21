@@ -2,11 +2,8 @@
   const THEME_KEY = "eurekaclean_theme";
   const PROFORMA_KEY_PREFIX = "eurekaclean_proforma_";
   const NAV_SEARCH_LIMIT = 7;
-  const ADMIN_EMAIL = String(window.EUREKA_ADMIN_EMAIL || "").trim().toLowerCase();
   const authStore = window.EUREKA_AUTH || null;
-  const previewStore = window.EUREKA_PREVIEW || null;
   let mobileNavbarBound = false;
-  let authUiSyncInFlight = null;
 
   function escapeHtml(text) {
     return String(text)
@@ -92,24 +89,7 @@
         if (localItems.length) return localItems;
       }
 
-      const apiBase = String(
-        (window.EUREKA_CONFIG && window.EUREKA_CONFIG.apiBase)
-        || window.EUREKA_API_BASE
-        || ""
-      ).trim();
-
-      try {
-        const response = await fetch(buildApiUrl(apiBase, "/api/catalog?activeOnly=1"), {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          credentials: "same-origin"
-        });
-        if (!response.ok) return [];
-        const payload = await response.json();
-        return flattenCatalogProducts(payload && payload.catalog);
-      } catch (error) {
-        return [];
-      }
+      return [];
     })();
 
     return navbarCatalogPromise;
@@ -166,7 +146,6 @@
       }
 
       window.addEventListener("auth:session-changed", hidePanel);
-      window.addEventListener("preview:mode-changed", hidePanel);
       window.addEventListener("pageshow", event => { if (event.persisted) hidePanel(); });
 
       function setActive(index) {
@@ -265,10 +244,6 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
-  function isDesignPreview() {
-    return !!(previewStore && previewStore.enabled);
-  }
-
   function persistTheme(theme) {
     try {
       localStorage.setItem(THEME_KEY, normalizeTheme(theme));
@@ -317,27 +292,15 @@
       ? authStore.getSession()
       : null;
     if (session) return session;
-    if (previewStore && typeof previewStore.getSession === "function") {
-      return previewStore.getSession();
-    }
     return null;
   }
 
   function isAdminSession(session) {
-    const isPreviewAdmin = Boolean(
-      previewStore
-      && typeof previewStore.isPreviewSession === "function"
-      && previewStore.isPreviewSession(session)
-      && String(session && session.role ? session.role : "").trim().toLowerCase() === "admin"
-    );
-    if (isPreviewAdmin) return true;
-    const email = session && session.email ? String(session.email).trim().toLowerCase() : "";
-    const role = session && session.role ? String(session.role).trim().toLowerCase() : "";
-    return role === "admin" || (!!ADMIN_EMAIL && email === ADMIN_EMAIL);
+    return false; // La administración se realiza exclusivamente en Gestión comercial.
   }
 
   function isCustomerSession(session) {
-    return !!(session && session.email) && !isAdminSession(session);
+    return Boolean(session?.id);
   }
 
   function updateNavbarCartCount(session) {
@@ -347,7 +310,7 @@
     let count = 0;
     const cartSession = isCustomerSession(session)
       ? session
-      : (!session && window.EUREKA_DEMO_ENABLED ? window.EUREKA_DEMO_GUEST_SESSION : null);
+      : authStore.cartSession();
     if (isCustomerSession(cartSession)) {
       try {
         const raw = JSON.parse(localStorage.getItem(`${PROFORMA_KEY_PREFIX}${normalizeEmail(cartSession.id || cartSession.email)}`) || "[]");
@@ -387,9 +350,6 @@
     }
     if (authStore && typeof authStore.clearSession === "function") {
       authStore.clearSession("logout");
-    }
-    if (previewStore && typeof previewStore.isPreviewSession === "function" && previewStore.isPreviewSession(session)) {
-      previewStore.setMode("guest");
     }
     applyRoleVisibility(null);
     renderNavbarAuth();
@@ -470,47 +430,13 @@
     if (!proformaItem.isConnected) {
       navList.insertBefore(proformaItem, slot.closest("ul.navbar-nav") ? slot : null);
     }
-    proformaItem.hidden = isAdminSession(session) || (!isCustomerSession(session) && !window.EUREKA_DEMO_ENABLED);
+    proformaItem.hidden=false;
     if (proformaItem.hidden) return;
 
     const currentPage = String(window.location.pathname || "").split("/").pop().toLowerCase();
     const link = proformaItem.querySelector("a.nav-link");
     if (link) {
       link.classList.toggle("active", currentPage === "proforma.html");
-    }
-  }
-
-  function syncAdminEditorNavbar(slot, session) {
-    const navList = getNavbarList(slot);
-    if (!navList) return;
-
-    let editorItem = document.getElementById("navEditorItem");
-    if (!editorItem) {
-      const existingLink = navList.querySelector('a.nav-link[href="editor.html"]');
-      editorItem = existingLink ? existingLink.closest("li") : null;
-      if (editorItem) editorItem.id = "navEditorItem";
-    }
-
-    if (!editorItem) {
-      editorItem = document.createElement("li");
-      editorItem.id = "navEditorItem";
-      editorItem.className = "nav-item";
-      editorItem.innerHTML = `<a class="nav-link nav-editor-link" href="editor.html">Editor</a>`;
-    } else {
-      editorItem.classList.add("nav-item");
-    }
-
-    if (!editorItem.isConnected) {
-      navList.insertBefore(editorItem, slot.closest("ul.navbar-nav") ? slot : null);
-    }
-    editorItem.hidden = !isAdminSession(session);
-    if (editorItem.hidden) return;
-
-    const currentPage = String(window.location.pathname || "").split("/").pop().toLowerCase();
-    const link = editorItem.querySelector("a.nav-link");
-    if (link) {
-      link.classList.add("nav-editor-link");
-      link.classList.toggle("active", currentPage === "editor.html");
     }
   }
 
@@ -528,7 +454,6 @@
     if (slot.dataset.authSignature === authSignature) {updateNavbarCartCount(session);return;}
 
     syncProformaNavbar(slot, session);
-    syncAdminEditorNavbar(slot, session);
     syncThemeNavbar(slot, session);
     const menuList = getNavbarList(slot);
     menuList?.querySelector(".mobile-logout")?.remove();
@@ -584,52 +509,6 @@
   async function syncSessionBeforeRender() {
     renderNavbarAuth();
     markInitialAuthRenderComplete();
-
-    if (
-      !authStore
-      || typeof authStore.syncSessionWithBackend !== "function"
-      || typeof authStore.getSession !== "function"
-    ) {
-      return;
-    }
-
-    const session = authStore.getSession();
-    const isPreviewSession = Boolean(
-      previewStore
-      && typeof previewStore.isPreviewSession === "function"
-      && previewStore.isPreviewSession(session)
-    );
-    if (!session || !session.token || isPreviewSession) {
-      return;
-    }
-
-    const sessionBeforeSync = authStore.getSession();
-    const sessionSignatureBeforeSync = sessionBeforeSync
-      ? JSON.stringify([sessionBeforeSync.name, sessionBeforeSync.email, sessionBeforeSync.role, sessionBeforeSync.token])
-      : "";
-
-    if (authUiSyncInFlight) {
-      await authUiSyncInFlight;
-      const sessionAfterSharedSync = authStore.getSession();
-      const sharedSignature = sessionAfterSharedSync
-        ? JSON.stringify([sessionAfterSharedSync.name, sessionAfterSharedSync.email, sessionAfterSharedSync.role, sessionAfterSharedSync.token])
-        : "";
-      if (sharedSignature !== sessionSignatureBeforeSync) renderNavbarAuth();
-      return;
-    }
-
-    authUiSyncInFlight = authStore.syncSessionWithBackend({ clearOnUnauthorized: true })
-      .catch(() => null)
-      .finally(() => {
-        authUiSyncInFlight = null;
-      });
-
-    await authUiSyncInFlight;
-    const sessionAfterSync = authStore.getSession();
-    const sessionSignatureAfterSync = sessionAfterSync
-      ? JSON.stringify([sessionAfterSync.name, sessionAfterSync.email, sessionAfterSync.role, sessionAfterSync.token])
-      : "";
-    if (sessionSignatureAfterSync !== sessionSignatureBeforeSync) renderNavbarAuth();
   }
 
   function bindMobileNavbarBehavior() {
@@ -648,13 +527,6 @@
       if (e.key === "Escape" && !menu.hidden) { setMenu(false); toggle.focus(); }
     });
     const bar = document.querySelector(".shopbar");
-    if (previewStore?.clientView) {
-      const back = document.createElement("a");
-      back.href = "editor.html?vista=editor";
-      back.className = "return-editor";
-      back.textContent = "Vista de cliente · Volver al editor →";
-      bar.prepend(back);
-    }
     const compact = () => bar.classList.toggle("is-scrolled", scrollY > 60);
     addEventListener("scroll", compact, {passive:true});
     compact();
@@ -670,9 +542,6 @@
   syncSessionBeforeRender();
   window.addEventListener("auth:session-changed", () => {
     syncSessionBeforeRender();
-  });
-  window.addEventListener("preview:mode-changed", () => {
-    renderNavbarAuth();
   });
   window.addEventListener("proforma:changed", () => {
     updateNavbarCartCount(getSession());

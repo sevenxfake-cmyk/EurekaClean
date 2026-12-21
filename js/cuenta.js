@@ -23,14 +23,9 @@
     $("identityStatus").classList.toggle("isLoading",msg==="Verificando tu cuenta…");
     $("identityButton").setAttribute("aria-busy",String(Boolean(msg)));
   };
-  const preview=window.EUREKA_PREVIEW;
-  const change=(mode,path)=>{preview.setMode(mode);location.assign(path)};
-  $("tryClient").onclick=()=>change("customer","tienda.html");
-  $("tryEditor").onclick=()=>change("admin","editor.html");
-  $("shopping").onclick=e=>{e.preventDefault();change("guest","tienda.html")};
   function carryCart(id){
     const prefix="eurekaclean_proforma_";
-    const from=prefix+window.EUREKA_DEMO_GUEST_SESSION.email;
+    const from=prefix+auth.guest.id;
     const to=prefix+id;
     try{
       const guest=JSON.parse(localStorage.getItem(from)||"[]");
@@ -92,7 +87,6 @@
   function finishLogin(user,fromGoogle=false){
     if(!fromGoogle && !document.cookie.split(/;\s*/).includes("__Host-ec-online=1"))throw Error("Activa las cookies de la tienda para continuar.");
     carryCart(user.id);
-    preview.setMode("guest");
     try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
     if(teamLogin && user.staff)location.replace("gestion.html");
     else if(!fromGoogle){history.scrollRestoration="manual";location.reload()}
@@ -366,7 +360,6 @@
       ?"Google no pudo validar el regreso a la tienda. Vuelve a elegir tu cuenta."
       :"No se pudo recuperar la sesión de Google. Comprueba las cookies de la tienda y vuelve a intentarlo.";
   }
-  if(preview.getMode()!=="guest")$("accessMore").open=true;
   if(auth.unavailable){$("identityRecovery").hidden=false;status("No se pudo recuperar tu sesión.");retry.hidden=false;return}
   try{await googleButton()}
   catch{loadFailed()}

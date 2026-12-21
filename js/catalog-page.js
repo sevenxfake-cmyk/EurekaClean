@@ -9,11 +9,9 @@
   const DRAWER_TIP_KEY_PREFIX = "eurekaclean_catalog_tip_seen_";
   const ALL_PRODUCTS_CATEGORY = "all-products";
   const MERGED_CATEGORY_PREFIX = "merged-category::";
-  const ADMIN_EMAIL = String(window.EUREKA_ADMIN_EMAIL || "").trim().toLowerCase();
   const MARKET_PRIORITY_SOURCE = window.EUREKA_MARKET_PRIORITY && typeof window.EUREKA_MARKET_PRIORITY === "object"
     ? window.EUREKA_MARKET_PRIORITY
     : {};
-  const previewStore = window.EUREKA_PREVIEW || null;
   const catalogUrlParams = new URLSearchParams(window.location.search || "");
   const brands = window.EUREKA_BRANDS;
   const brandFilter = document.getElementById("brandFilter");
@@ -219,7 +217,7 @@
 
   function openProformaDrawer() {
     const session = getSession();
-    if (!session || !session.email) {
+    if (!session || !session.id) {
       showBottomNotice("Puedes revisar tu carrito sin iniciar sesión.");
       return;
     }
@@ -820,7 +818,7 @@
     productPreviewCodeEl.textContent = admin ? "Código · " + code : "";
     const edit = byId("detailEdit");
     edit.hidden = !admin;
-    if (admin) edit.href = "editor.html?sku=" + encodeURIComponent(code);
+    if (admin) edit.href = "gestion.html?sku=" + encodeURIComponent(code);
     else edit.removeAttribute("href");
   }
 
@@ -1076,32 +1074,15 @@
   };
 
   function getSession() {
-    const session = authStore && typeof authStore.getSession === "function"
-      ? authStore.getSession()
-      : null;
-    if (session) return session;
-    if (previewStore && previewStore.enabled && typeof previewStore.getSession === "function") {
-      const demoSession = previewStore.getSession();
-      if (demoSession) return demoSession;
-    }
-    return window.EUREKA_DEMO_ENABLED ? window.EUREKA_DEMO_GUEST_SESSION : null;
+    return authStore.cartSession();
   }
 
   function isAdminSession(session) {
-    const isPreviewAdmin = Boolean(
-      previewStore
-      && typeof previewStore.isPreviewSession === "function"
-      && previewStore.isPreviewSession(session)
-      && String(session && session.role ? session.role : "").trim().toLowerCase() === "admin"
-    );
-    if (isPreviewAdmin) return true;
-    const email = session && session.email ? String(session.email).trim().toLowerCase() : "";
-    const role = session && session.role ? String(session.role).trim().toLowerCase() : "";
-    return role === "admin" || (!!ADMIN_EMAIL && email === ADMIN_EMAIL);
+    return false;
   }
 
   function isCustomerSession(session) {
-    return !!(session && session.email) && !isAdminSession(session);
+    return !!(session && session.id) && !isAdminSession(session);
   }
 
   function normalizeEmail(email) {
@@ -1453,7 +1434,7 @@
             <div class="sale-money"><strong>S/ ${item.price}</strong><del>S/ ${item.originalPrice}</del></div>
             <span class="sale-saving">Ahorras S/ ${saved}</span>
           </div>
-          ${admin ? `<a class="sale-edit" href="editor.html?sku=${encodeURIComponent(item.code)}">Editar producto</a>` : `
+          ${admin ? `<a class="sale-edit" href="gestion.html?sku=${encodeURIComponent(item.code)}">Editar producto</a>` : `
           <div class="add-proforma-actions">
             <div class="add-qty-picker" role="group" aria-label="Cantidad de ${name}">
               <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">−</button>
@@ -1719,7 +1700,7 @@
             <h2 title="${name}">${name}</h2>
           </div>
           <div class="item-price"><strong>S/ ${item.price}</strong>${item.isPromotion ? `<del>S/ ${item.originalPrice}</del>` : ""}</div>
-          ${showCodes ? `<a href="editor.html?sku=${encodeURIComponent(item.code)}" class="shop-primary edit-link">Editar producto</a>` : `
+          ${showCodes ? `<a href="gestion.html?sku=${encodeURIComponent(item.code)}" class="shop-primary edit-link">Editar producto</a>` : `
           <div class="add-proforma-actions">
             <div class="add-qty-picker" aria-label="Cantidad a agregar">
               <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">−</button>
@@ -1743,10 +1724,10 @@
     const settings = options && typeof options === "object" ? options : {};
     const shouldOpenDrawer = settings.openDrawer !== false;
     const session = getSession();
-    if (!session || !session.email) {
+    if (!session || !session.id) {
       if (isRedirectingToLogin) return false;
       isRedirectingToLogin = true;
-      showBottomNotice("Puedes agregar productos sin iniciar sesión.");
+      showBottomNotice("No pudimos cargar tu cuenta. Vuelve a iniciar sesión.");
       setTimeout(() => {
         window.location.href = "login.html";
       }, 1500);
@@ -1775,7 +1756,13 @@
     const items = getProformaItems(session);
     const existingIndex = items.findIndex((item) => item.id === productCode);
 
+    const current=getGlobalCatalogItems().find(item=>item.code===productCode);
+    if(!current){showBottomNotice("Este producto ya no está disponible.");return false}
+    if(current.stock!=null && (items[existingIndex]?.qty||0)+qtyToAdd>current.stock){
+      showBottomNotice("Disponibles para cotizar: "+current.stock+" unidades.");return false;
+    }
     if (existingIndex >= 0) {
+      items[existingIndex].name=productName;
       items[existingIndex].qty += qtyToAdd;
       {
         items[existingIndex].price = productPrice;
@@ -2061,7 +2048,6 @@
 
   window.addEventListener("auth:logout", refreshSessionView);
   window.addEventListener("auth:session-changed", refreshSessionView);
-  window.addEventListener("preview:mode-changed", refreshSessionView);
   window.addEventListener("storage", (event) => {
     if (event.key === SESSION_SYNC_KEY) {
       refreshSessionView();
@@ -2073,11 +2059,7 @@
       updateProformaButton();
       return;
     }
-    if (
-      event.key !== catalogApi.CATALOG_EDITOR_KEY
-      && event.key !== catalogApi.CATALOG_CUSTOM_PRODUCTS_KEY
-      && event.key !== catalogApi.CATALOG_SYNC_KEY
-    ) return;
+    if(event.key!==catalogApi.CATALOG_SYNC_KEY)return;
     if (!catalogReady) return;
     refreshCatalogSnapshot();
     renderPromoCarousel();
@@ -2138,6 +2120,7 @@
     await window.EUREKA_AUTH.ready;
     await catalogApi.refreshBackendCatalog(true).catch(() => false);
     refreshCatalogSnapshot();
+    if(!Object.keys(catalogData).length)throw Error("Catálogo no disponible");
     const selected = resolveSelectedProduct();
     if (selected) {
       selectedProduct = selected;

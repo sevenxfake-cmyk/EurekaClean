@@ -49,6 +49,11 @@ async function transaction(action){
         id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE, created INTEGER, client TEXT, items TEXT,
         total INTEGER, status TEXT, notes TEXT, revision INTEGER, log TEXT, source TEXT);
         CREATE TABLE IF NOT EXISTS staff(customer TEXT PRIMARY KEY,email TEXT UNIQUE,name TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS staff_permissions(
+          customer TEXT PRIMARY KEY REFERENCES staff(customer) ON DELETE CASCADE,
+          role TEXT NOT NULL, suspended INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS staff_events(
+          id INTEGER PRIMARY KEY, created INTEGER, actor TEXT, name TEXT, action TEXT, detail TEXT);
         CREATE TABLE IF NOT EXISTS order_documents(id TEXT PRIMARY KEY,serial TEXT,issued INTEGER);
         CREATE TABLE IF NOT EXISTS changes(code TEXT PRIMARY KEY, data TEXT, revision INTEGER);
         CREATE INDEX IF NOT EXISTS by_date ON orders(created);
@@ -90,8 +95,12 @@ function patches(db){
   return Object.fromEntries(db.prepare("SELECT * FROM changes").all().map(r=>[r.code,{...JSON.parse(r.data),revision:r.revision}]));
 }
 function updateProduct(db,b){
-  check(products.has(b.code));
-  const prev=db.prepare("SELECT revision FROM changes WHERE code=?").get(b.code);
+  check(typeof b.code==="string" && /^[A-Z0-9][A-Z0-9-]{2,39}$/.test(b.code),400,"Revisa el código del producto.");
+  const prev=db.prepare("SELECT revision,data FROM changes WHERE code=?").get(b.code);
+  const previous=prev?JSON.parse(prev.data):{};
+  const extra=!products.has(b.code);
+  if(b.create)check(extra&&!prev,409,"Este código ya está registrado.");
+  if(extra)check(b.create===true||previous.categoryKey,400,"El producto no existe.");
   check((prev?.revision||0)===b.revision,409,"Otro usuario editó este producto. Actualiza el panel.");
   const {price,discountPct,active}=b;
   const image=clean(b.image,600);
@@ -104,6 +113,21 @@ function updateProduct(db,b){
     check(url && url.protocol==="https:" && !url.username && !url.password,400,"Revisa la dirección de la foto.");
   }
   const change={price:price.toFixed(2),discountPct,active,image};
+  const title=clean(b.name??previous.name,120).replace(/\s+/g," ");
+  if(extra||b.name!==undefined)check(title.length>1 && !/[<>]/.test(title),400,"Revisa el nombre del producto.");
+  if(title)change.name=title;
+  if(extra){
+    const categoryKey=previous.categoryKey||clean(b.categoryKey,60);
+    check(Object.hasOwn(catalog,categoryKey),400,"Elige una categoría disponible.");
+    change.categoryKey=categoryKey;
+    change.description="Categoria origen: "+catalog[categoryKey].label;
+  }
+  const stock=b.stock===undefined?previous.stock:b.stock;
+  if(stock!=null){
+    check(Number.isInteger(stock)&&stock>=0&&stock<=999999,400,"Revisa las existencias.");
+    change.stock=stock;
+    if(!stock)change.active=false;
+  }
   db.prepare("INSERT OR REPLACE INTO changes VALUES (?,?,?)").run(b.code,JSON.stringify(change),b.revision+1);
   return {data:{...change,revision:b.revision+1},write:true};
 }
@@ -112,11 +136,13 @@ function quoteClient(b){
   check(name && /^\d{7,15}$/.test(phone) && /^prf_\d{10,16}_\d{1,5}$/.test(clean(b.id,60)),400,"Revisa el nombre, teléfono y proforma.");
   const client={name,phone,email:clean(b.customerEmail),ruc:clean(b.customerRuc,11),
     department:clean(b.customerDepartment),district:clean(b.customerDistrict),address:clean(b.customerAddress)};
+  check(!client.email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(client.email),400,"Revisa el correo de contacto.");
   check(!client.ruc||/^(10|20)\d{9}$/.test(client.ruc));
   check(Array.isArray(b.items)&&b.items.length>0&&b.items.length<=300);
   return client;
 }
 function pricedItems(db,b){
+  check(Array.isArray(b.items)&&b.items.length>0&&b.items.length<=300,400,"Usa entre 1 y 300 productos por proforma.");
   const changes=patches(db);
   const seen=new Set();
   let total=0;
@@ -125,7 +151,8 @@ function pricedItems(db,b){
     seen.add(row.code);
     const base=products.get(row.code), product={...base,...changes[row.code]};
     const cents=Math.round(Math.round(Number(product.price)*100)*(100-product.discountPct)/100);
-    check(base && product.active && cents>0 && Number.isFinite(row.price) && cents===Math.round(row.price*100)
+    check(product.stock==null||row.qty<=product.stock,409,"La cantidad disponible cambió. Revisa "+product.name+".");
+    check((base || product.categoryKey) && product.active && cents>0 && Number.isFinite(row.price) && cents===Math.round(row.price*100)
       && product.name===row.name,409,"Cambió el precio o la disponibilidad. Vuelve al catálogo y actualiza los productos de tu proforma.");
     total+=cents*row.qty;
     return {code:row.code,name:product.name,qty:row.qty,cents};
@@ -162,28 +189,91 @@ function submit(db,b,source,req){
   if(owner)db.prepare("INSERT INTO customer_orders VALUES(?,?)").run(id,owner);
   return {data:{id,total},write:true};
 }
+const roles=["seller","warehouse","admin","owner"];
+const staffQuery=`SELECT s.customer,s.email,s.name,coalesce(p.role,'seller') role,
+  coalesce(p.suspended,0) suspended,coalesce(p.revision,0) revision
+  FROM staff s LEFT JOIN staff_permissions p ON p.customer=s.customer`;
 function staffMember(db,user){
-  return user && !user.subject.startsWith("local:") && db.prepare("SELECT customer,name FROM staff WHERE customer=? AND email=?").get(user.id,user.email);
+  if(!user || user.subject.startsWith("local:"))return null;
+  const row=db.prepare(staffQuery+" WHERE s.customer=? AND s.email=?").get(user.id,user.email);
+  return row && !row.suspended && roles.includes(row.role)?row:null;
 }
 function team(db){
-  return {data:{team:db.prepare("SELECT customer,email,name FROM staff ORDER BY name").all()}};
+  return {data:{team:db.prepare(staffQuery+" ORDER BY s.name").all(),
+    events:db.prepare("SELECT created,name,action,detail FROM staff_events ORDER BY id DESC LIMIT 60").all()}};
 }
 function grantAccess(db,b){
-  const email=clean(b.email,254).toLowerCase(), name=clean(b.name,70);
-  check(email.includes("@") && name.length>=2,400,"Indica el correo y el nombre de quien atenderá.");
+  const email=clean(b.email,254).toLowerCase(), name=clean(b.name,70),role=b.role??"seller";
+  check(email.includes("@") && name.length>=2 && roles.includes(role),400,"Indica el correo, el nombre y el rol.");
   const matches=db.prepare("SELECT id FROM customers WHERE email=? AND subject NOT LIKE 'local:%'").all(email);
-  check(matches.length===1,409,"Necesitas una cuenta única ya registrada. Pide a la persona que entre primero con Google en Mi cuenta.");
+  check(matches.length===1,409,"Pide a la persona que entre primero con Google en Mi cuenta. Se necesita una única cuenta de Google registrada.");
   check(db.prepare("INSERT OR IGNORE INTO staff(customer,email,name) VALUES(?,?,?)").run(matches[0].id,email,name).changes,
-    409,"La cuenta ya tiene acceso. Para cambiarla, retírala y vuelve a autorizarla.");
-  return {write:true,...team(db)};
+    409,"Esta persona ya está en el equipo. Puedes editar su rol en la lista.");
+  db.prepare("INSERT INTO staff_permissions(customer,role) VALUES(?,?)").run(matches[0].id,role);
+  return {write:true,data:{},detail:email+" · "+role};
 }
-function removeAccess(db,b){
-  db.prepare("DELETE FROM staff WHERE customer=?").run(clean(b.customer,60));
-  return {write:true,...team(db)};
+function updateAccess(db,b,actor){
+  const id=clean(b.customer,60);
+  const row=db.prepare(staffQuery+" WHERE s.customer=?").get(id);
+  check(row && (b.revision===row.revision || (b.action==="removeAccess" && b.revision==null)),409,"La cuenta cambió. Actualiza el equipo.");
+  const remove=b.action==="removeAccess";
+  check(remove || (roles.includes(b.role)&&typeof b.suspended==="boolean"));
+  if(row.role==="owner" && !row.suspended && (remove||b.suspended||b.role!=="owner")){
+    check(actor?.customer!==id,409,"Otro superadministrador debe cambiar tu acceso.");
+    check(db.prepare("SELECT 1 FROM staff_permissions WHERE role='owner' AND suspended=0 AND customer<>?").get(id),
+      409,"Asigna primero otro superadministrador activo.");
+  }
+  if(remove){
+    db.prepare("DELETE FROM staff_permissions WHERE customer=?").run(id);
+    db.prepare("DELETE FROM staff WHERE customer=?").run(id);
+  }else{
+    db.prepare("INSERT OR REPLACE INTO staff_permissions VALUES(?,?,?,?)").run(id,b.role,+b.suspended,row.revision+1);
+  }
+  return {write:true,data:{},detail:row.email+(remove?"":" · "+b.role+(b.suspended?" · suspendido":" · activo"))};
+}
+const dispatchStates=["En preparación","Enviado","En reparto","Entregado"];
+function workplace(db,b,req){
+  const key=Boolean(signedIn(req));
+  const actor=staffMember(db,member(db,req));
+  check(key||actor,401,"Ingresa con una cuenta autorizada del equipo.");
+  const role=key?"owner":actor.role;
+  const access={role,admin:["owner","admin"].includes(role),name:actor?.name||"",key};
+  const warehouse=role==="warehouse";
+  const teamActions=["team","grantAccess","removeAccess","updateAccess"];
+  const operations=new Map([
+    ["orders",listOrders],["update",changeOrder],["inquiries",inbox],["replyInquiry",replyInquiry],
+    ["team",team],["grantAccess",grantAccess],["removeAccess",updateAccess],["updateAccess",updateAccess],
+    ["product",updateProduct],["catalog",db=>({data:{changes:patches(db)}})],
+    ["googleSettings",db=>({data:{client:settings(db)}})],["googleConfigure",setClient]
+  ]);
+  const op=operations.get(b.action);
+  check(op);
+  if(teamActions.includes(b.action)||b.action.startsWith("google"))check(role==="owner",401,"Se requiere acceso de superadministrador.");
+  if(["catalog","product"].includes(b.action))check(access.admin,401,"Se requiere acceso de administrador.");
+  if(warehouse)check(["orders","update"].includes(b.action),401,"Acceso limitado a despachos.");
+  const result=op(db,b,key?null:actor);
+  if(result.write){
+    const detail=result.detail||b.code||b.id||"";
+    db.prepare("INSERT INTO staff_events(created,actor,name,action,detail) VALUES(?,?,?,?,?)")
+      .run(Date.now(),key?null:actor.customer,key?"Clave de gestión":actor.name,b.action,detail);
+    if(teamActions.includes(b.action))result.data=team(db).data;
+  }
+  if(warehouse&&result.data.orders){
+    result.data.orders=result.data.orders.filter(o=>!["Nuevo","Cancelado","Entregado"].includes(o.status)).map(o=>{
+      const {name,phone,address,district,department}=o.client;
+      return {id:o.id,created:o.created,issued:o.issued,serial:o.serial,status:o.status,revision:o.revision,
+        client:{name,phone,address,district,department},items:o.items.map(({code,name,qty})=>({code,name,qty})),
+        log:o.log.map(([state,time,who,id])=>[state,time,who,Boolean(id)]),next:o.next.filter(t=>dispatchStates.includes(t))};
+    });
+  }
+  if(["team","grantAccess","removeAccess","updateAccess","orders","inquiries","catalog","googleSettings"].includes(b.action))result.data.access=access;
+  return result;
 }
 function changeOrder(db,b,actor){
   const order=db.prepare("SELECT * FROM orders WHERE id=?").get(clean(b.id,20));
   check(order && order.revision===b.revision,409,"El pedido cambió. Actualiza la lista.");
+  const warehouse=actor?.role==="warehouse";
+  if(warehouse)check(!["Nuevo","Cancelado","Entregado"].includes(order.status)&&dispatchStates.includes(b.status)&&b.status!==order.status,403,"Selecciona un avance del despacho.");
   const log=JSON.parse(order.log);
   if(b.status!==order.status){
     check(transitions[order.status].includes(b.status),400,"Cambio de estado inválido.");
@@ -191,7 +281,7 @@ function changeOrder(db,b,actor){
     check(name.length>=2,400,"Indica quién realizó esta gestión.");
     log.push([b.status,Date.now(),name,actor?.customer||null]);
   }
-  const notes=typeof b.notes==="string"?b.notes.trim():"";
+  const notes=warehouse?order.notes:typeof b.notes==="string"?b.notes.trim():"";
   check(notes.length<=800);
   db.prepare("UPDATE orders SET status=?,notes=?,log=?,revision=revision+1 WHERE id=?").run(b.status,notes,JSON.stringify(log),b.id);
   return {data:{ok:true},write:true};
@@ -309,7 +399,7 @@ function startSession(db,req,user,token){
   return {write:true,data:{user:{...publicUser(user),staff:Boolean(staffMember(db,user))}}};
 }
 function setMemberCookies(res,token){
-  res.setHeader("Set-Cookie",[sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0),sessionCookie("return","",0)]);
+  res.setHeader("Set-Cookie",[cookie("",0),sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0),sessionCookie("return","",0)]);
 }
 function contactProfile(b){
   const profile={customerName:clean(b.name),customerPhone:clean(b.phone,22).replace(/\s/g,""),ruc:clean(b.ruc,11),customerAddress:clean(b.address)};
@@ -483,7 +573,7 @@ async function accountAction(req,res,b){
     case "customerExit":{
       const token=readCookie(req,"user");
       if(token)await transaction(db=>({write:db.prepare("DELETE FROM member_sessions WHERE token=?").run(sign("member:"+token)).changes>0}));
-      res.setHeader("Set-Cookie",[sessionCookie("user","",0),sessionCookie("online","",0,false)]);
+      res.setHeader("Set-Cookie",[sessionCookie("user","",0),sessionCookie("online","",0,false),cookie("",0)]);
       return {ok:true};
     }
     case "customerMe":return transaction(db=>{
@@ -534,8 +624,14 @@ export default async function handler(req,res){
   try {
     check(secret?.length>=24 && process.env.BLOB_READ_WRITE_TOKEN,503,"El servicio comercial aún no está configurado.");
     if(req.method==="GET" && req.query?.catalog==="1"){
-      res.setHeader("Vercel-CDN-Cache-Control","max-age=15");
-      return res.status(200).json(await transaction(db=>({data:patches(db)})));
+      return res.status(200).json(await transaction(db=>{
+        const prices=patches(db);
+        for(const [code,product] of Object.entries(prices)){
+          delete product.revision;
+          if(!product.active && product.categoryKey)delete prices[code];
+        }
+        return {data:prices};
+      }));
     }
     check(req.method==="POST",405);
     if(/^application\/x-www-form-urlencoded\b/i.test(req.headers["content-type"]||"")){
@@ -547,7 +643,15 @@ export default async function handler(req,res){
     const customer=await accountAction(req,res,b);
     if(customer)return res.status(200).json(customer);
     if(b.action==="login"){
-      check(typeof b.password==="string" && equal(secret,b.password),401,"La clave de gestión no es válida.");
+      const key=sign("admin:"+(req.headers["x-real-ip"]||req.socket?.remoteAddress||""));
+      const valid=typeof b.password==="string" && equal(secret,b.password);
+      await transaction(db=>{
+        db.prepare("DELETE FROM access_limits WHERE expires<=?").run(Date.now());
+        countAttempt(db,key,8,Date.now());
+        if(valid)db.prepare("DELETE FROM access_limits WHERE key=?").run(key);
+        return {write:true};
+      });
+      check(valid,401,"La clave de gestión no es válida.");
       const until=Date.now()+8*3600000;
       res.setHeader("Set-Cookie",cookie(until+"."+sign("session:"+until),28800));
       return res.status(200).json({ok:true});
@@ -556,27 +660,17 @@ export default async function handler(req,res){
       res.setHeader("Set-Cookie",cookie("",0));
       return res.status(200).json({ok:true});
     }
+    if(b.action==="validateQuote"){
+      return res.status(200).json(await transaction(db=>{
+        pricedItems(db,b);
+        return {data:{ok:true}};
+      }));
+    }
     if(b.action==="submit"){
       const source=sign("ip:"+(req.headers["x-real-ip"]||req.socket?.remoteAddress||""));
       return res.status(200).json(await transaction(db=>submit(db,b,source,req)));
     }
-    if(["orders","update","inquiries","replyInquiry"].includes(b.action)){
-      return res.status(200).json(await transaction(db=>{
-        const admin=Boolean(signedIn(req));
-        const actor=staffMember(db,member(db,req));
-        check(admin||actor,401,"Ingresa con una cuenta del equipo o con la clave de administración.");
-        const operation={orders:listOrders,update:changeOrder,inquiries:inbox,replyInquiry}[b.action];
-        const result=operation(db,b,actor);
-        result.data.access={admin,name:actor?.name||""};
-        return result;
-      }));
-    }
-    check(signedIn(req),401,"Ingresa con la clave de gestión.");
-    if(b.action==="googleSettings")return res.status(200).json(await transaction(db=>({data:{client:settings(db)}})));
-    if(b.action==="googleConfigure")return res.status(200).json(await transaction(db=>setClient(db,b)));
-    const operation=new Map([["team",team],["grantAccess",grantAccess],["removeAccess",removeAccess],["product",updateProduct],["catalog",db=>({data:patches(db)})]]).get(b.action);
-    check(operation,400);
-    return res.status(200).json(await transaction(db=>operation(db,b)));
+    return res.status(200).json(await transaction(db=>workplace(db,b,req)));
   } catch(error){
     if(req.body?.action==="googleLogin")console.warn("googleLogin",error.publicStatus||503);
     if(!error.publicStatus) console.error("gestion",error.name,error.code);
