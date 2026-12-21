@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 process.env.EUREKA_GESTION_CLAVE="a".repeat(40);
 process.env.BLOB_READ_WRITE_TOKEN="mock";
+delete process.env.EUREKA_RECOVERY_EMAIL;
+delete process.env.VERCEL_ENV;
 // Ejecución local desde la raíz del proyecto con node --test tests/gestion.test.mjs
 // Sustituir únicamente el proveedor de objetos. Se mantiene SQLite y el controlador real.
 const src=readFileSync("api/gestion.mjs","utf8").replace('import {get,put} from "@vercel/blob";',`
@@ -54,7 +56,7 @@ const testing=src.replace('await import("google-auth-library")',`({OAuth2Client:
     return {getPayload:()=>payload};
   }
 }})`);
-const accounts=(await import("data:text/javascript;base64,"+Buffer.from(testing).toString("base64"))).default;
+let accounts=(await import("data:text/javascript;base64,"+Buffer.from(testing).toString("base64"))).default;
 const cookies={};
 async function call(action,data={},status=200){
   const headers={host:"localhost",origin:"https://localhost","content-type":"application/json",
@@ -240,10 +242,10 @@ assert.equal(fromFirstTab.id,same.id);
 await call("customerExit");
 const direct=await call("googleStart",{redirect:true});
 const proof=cookies["__Host-ec-return"];
-async function callback(csrf,nonce,result,raw=false){
+async function callback(csrf,nonce,result,raw=false,challengeCookie=proof,identity={}){
   const headers={host:"localhost",origin:"https://accounts.google.com","content-type":"application/x-www-form-urlencoded;charset=UTF-8",
-    cookie:"g_csrf_token=test; __Host-ec-return="+proof};
-  const body={credential:JSON.stringify({...user,nonce,email:same.email}),g_csrf_token:csrf,action:"login"};
+    cookie:"g_csrf_token=test; __Host-ec-return="+challengeCookie};
+  const body={credential:JSON.stringify({...user,nonce,email:same.email,...identity}),g_csrf_token:csrf,action:"login"};
   const res={status(n){this.code=n;return this},setHeader(k,v){
     if(k==="Location")this.location=v;
     if(k==="Set-Cookie")for(const line of v){
@@ -253,7 +255,7 @@ async function callback(csrf,nonce,result,raw=false){
   },end(){this.done=true}};
   await accounts({method:"POST",headers,body:raw?new URLSearchParams(body).toString():body},res);
   assert.equal(res.code,303);
-  assert.equal(res.location,"/login.html?google="+result);
+  assert.equal(res.location,result==="admin"?"/gestion.html":"/login.html?google="+result);
   assert.equal(res.done,true);
 }
 await callback("distinto",direct.nonce,"caducado");
@@ -315,3 +317,41 @@ await call("customerExit");
 for(let i=0;i<8;i++)await call("login",{password:"incorrecta"},401);
 await call("login",{password:"incorrecta"},429);
 console.log("OK roles, suspensión, trazabilidad, catálogo y preparación de pedidos");
+
+// La instancia de producción se inicia con Google ya configurado y dos pedidos.
+process.env.VERCEL_ENV="production";
+process.env.EUREKA_RECOVERY_EMAIL="owner@gmail.com";
+const configured=testing.replace("function settings(db){", 'function settings(db){return '+JSON.stringify(client)+';');
+accounts=(await import("data:text/javascript;base64,"+Buffer.from(configured).toString("base64"))).default;
+const identity={email:process.env.EUREKA_RECOVERY_EMAIL,sub:"905",name:"Responsable"};
+await call("login",{password:process.env.EUREKA_GESTION_CLAVE},403);
+cookies["__Host-ec"]=cookie;
+await call("orders",{},401);
+await call("submit",draft);
+await call("submit",{...draft,id:"prf_1234567890124_8"});
+await call("emailRegister",{...credentials,email:identity.email});
+assert.equal((await call("customerMe")).user.staff,false);
+await call("orders",{admin:true,email:identity.email},401);
+await call("customerExit");
+await login({...identity,nonce:(await call("googleStart")).nonce,email_verified:false},401);
+await login({nonce:(await call("googleStart")).nonce,email:"other@gmail.com"});
+await call("orders",{},401);
+await call("customerExit");
+const redirectAdmin=await call("googleStart",{redirect:true});
+await callback("test",redirectAdmin.nonce,"admin",true,cookies["__Host-ec-return"],identity);
+assert.equal((await call("customerMe")).user.admin,true);
+const pendingOrders=await call("orders");
+assert.equal(pendingOrders.access.role,"admin");
+assert.equal(pendingOrders.orders.length,2);
+const selected=pendingOrders.orders[0];
+await call("update",{id:selected.id,status:"Atendido",revision:selected.revision,operator:"Otra persona"});
+assert.equal((await call("orders")).orders.find(o=>o.id===selected.id).log.at(-1)[2],identity.name);
+await call("inquiries");
+await call("catalog");
+for(const action of ["team","grantAccess","googleConfigure"])await call(action,{},401);
+await call("customerExit");
+await call("orders",{},401);
+assert((await login({...identity,nonce:(await call("googleStart")).nonce})).user.admin);
+await call("orders");
+await call("customerExit");
+console.log("OK gestión directa con Google, cliente separado, pedidos, responsable y cierre de sesión");

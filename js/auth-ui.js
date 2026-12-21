@@ -296,7 +296,7 @@
   }
 
   function isAdminSession(session) {
-    return false; // La administración se realiza exclusivamente en Gestión comercial.
+    return session?.admin===true && session.provider==="google";
   }
 
   function isCustomerSession(session) {
@@ -480,7 +480,7 @@
 
     slot.innerHTML = `
       <div class="auth-slot-wrap">
-        <a class="${pillClass}" href="login.html" title="Cuenta activa">
+        <a class="${pillClass}" href="${isAdmin ? "gestion.html" : "login.html"}" title="${isAdmin ? "Gestionar pedidos" : "Cuenta activa"}">
           <span class="auth-avatar">${initial}</span>
           <span class="auth-email">${safeDisplayName}</span>
           ${adminBadge}

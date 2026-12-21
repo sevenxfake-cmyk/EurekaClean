@@ -16,8 +16,13 @@
   $("emailAccess").hidden=teamLogin;
   $("accessModes").hidden=teamLogin;
   $("intro").hidden=!teamLogin;
-  if(teamLogin)$("accessTitle").textContent="Acceso del equipo";
-  if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
+  if(teamLogin){
+    $("accessTitle").textContent="Gestión de pedidos";
+    $("intro").textContent="Continúa con la cuenta de Google de administración.";
+    $("shopping").hidden=true;
+    document.querySelector(".accessPicture h2").innerHTML="Pedidos y<br><em>consultas.</em>";
+    document.querySelector(".accessPicture p").textContent="Revisa los pedidos pendientes, consulta las proformas y coordina los despachos.";
+  }
   const status=msg=>{
     $("identityStatus").textContent=msg;
     $("identityStatus").classList.toggle("isLoading",msg==="Verificando tu cuenta…");
@@ -86,9 +91,9 @@
   }
   function finishLogin(user,fromGoogle=false){
     if(!fromGoogle && !document.cookie.split(/;\s*/).includes("__Host-ec-online=1"))throw Error("Activa las cookies de la tienda para continuar.");
-    carryCart(user.id);
+    if(!user.admin)carryCart(user.id);
     try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
-    if(teamLogin && user.staff)location.replace("gestion.html");
+    if(user.admin || (teamLogin && user.staff))location.replace("gestion.html");
     else if(!fromGoogle){history.scrollRestoration="manual";location.reload()}
   }
   let registering=true;
@@ -295,12 +300,8 @@
     load(Object.keys(types).find(k=>location.hash==="#"+types[k][0])||"quotes");
   }
   async function showAccount(user){
-    if(teamLogin && user.staff){location.replace("gestion.html");return}
+    if(user.admin || (teamLogin && user.staff)){location.replace("gestion.html");return}
     $("staffDesk").hidden=!user.staff;
-    if(teamLogin && !user.staff){
-      const info=node("p",user.provider==="email"?"Para gestionar pedidos, cierra esta sesión y entra con tu cuenta de Google autorizada.":"Tu cuenta ya está registrada. Para ver pedidos del equipo, solicita al administrador que autorice este correo en Gestión comercial → Equipo.");
-      $("member").querySelector("header").after(info);
-    }
     document.title="Mi cuenta | Eureka Clean";
     $("member").hidden=false;
     $("memberType").textContent=user.provider==="email"?"MI CUENTA · CORREO":"MI CUENTA · GOOGLE";
@@ -344,17 +345,24 @@
   await auth.ready;
   const user=auth.getSession();
   $("checkingAccount").hidden=true;
-  $("welcomeAccount").hidden=Boolean(user);
+  const switchAccount=teamLogin && user && !user.staff;
+  $("welcomeAccount").hidden=Boolean(user) && !switchAccount;
+  if(switchAccount){
+    $("intro").textContent="Esta sesión es de cliente. Elige la cuenta de Google de administración para ver los pedidos.";
+    $("shopping").hidden=false;
+    $("shopping").href="login.html";
+    $("shopping").textContent="Volver a mi cuenta";
+  }
   if(auth.unavailable)$("emailAccess").hidden=true;
   document.documentElement.classList.remove("restoring-account");
-  if(user){
+  if(user && !switchAccount){
     if(mode==="listo" && user.provider==="google"){
       finishLogin(user,true);
-      if(teamLogin && user.staff)return;
+      if(user.admin || (teamLogin && user.staff))return;
     }
     return showAccount(user);
   }
-  if(returned){
+  if(returned && !switchAccount){
     $("identityRecovery").hidden=false;
     $("identityError").textContent=mode==="caducado"
       ?"Google no pudo validar el regreso a la tienda. Vuelve a elegir tu cuenta."

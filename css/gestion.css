@@ -68,9 +68,10 @@ html body.ec-site .shopbar .bar-inner{padding:14px 0;display:flex;flex-wrap:nowr
 #fields{overflow-wrap:anywhere}
 #fields .inquiryText{white-space:pre-wrap;border-left:3px solid var(--green);padding:12px;color:var(--ink)}
 #staffLogin{border-radius:13px;min-height:48px;text-decoration:none;font-weight:700;padding:12px}
-#privateEntry{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
-#privateEntry summary{font-weight:650;cursor:pointer;color:var(--green)}
-#privateEntry p{margin:14px 0}
+#orderViews:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+#orderViews button{font-size:14px;padding:9px 13px}
+#orderViews button[aria-pressed=true]{background:var(--soft);color:var(--green);border-color:var(--green)}
+
 #members{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
 #members>*,.orderHead,.handling,.orderSheet{background:var(--surface);border-radius:18px;border:1px solid var(--line);padding:clamp(15px,2.4vw,32px);min-width:0}
 #members a{color:var(--green)}

@@ -6,6 +6,10 @@ import {get,put} from "@vercel/blob";
 
 const file = "gestion/v1.sqlite";
 const secret = process.env.EUREKA_GESTION_CLAVE;
+// En producción se autoriza únicamente a la cuenta de Google configurada
+// por el titular. La clave de firmas no sirve para abrir el panel.
+const adminEmail=process.env.EUREKA_RECOVERY_EMAIL?.trim().toLowerCase();
+const googleOnly=Boolean(adminEmail)||process.env.VERCEL_ENV==="production";
 const catalog = JSON.parse(readFileSync(process.cwd()+"/catalogo_exportado.json","utf8"));
 const products = new Map(Object.values(catalog).flatMap(g=>g.items.map(row=>[row.code,{...row,name:row.name.replace(/\s+/g," ").trim().slice(0,120)}])));
 const transitions = {
@@ -195,6 +199,11 @@ const staffQuery=`SELECT s.customer,s.email,s.name,coalesce(p.role,'seller') rol
   FROM staff s LEFT JOIN staff_permissions p ON p.customer=s.customer`;
 function staffMember(db,user){
   if(!user || user.subject.startsWith("local:"))return null;
+  if(googleOnly){
+    if(!adminEmail?.endsWith("@gmail.com") || user.email!==adminEmail)return null;
+    const name=user.name.trim().slice(0,70);
+    return {customer:user.id,email:user.email,name:name.length>=2?name:"Eureka Clean",role:"admin"};
+  }
   const row=db.prepare(staffQuery+" WHERE s.customer=? AND s.email=?").get(user.id,user.email);
   return row && !row.suspended && roles.includes(row.role)?row:null;
 }
@@ -233,7 +242,7 @@ function updateAccess(db,b,actor){
 }
 const dispatchStates=["En preparación","Enviado","En reparto","Entregado"];
 function workplace(db,b,req){
-  const key=Boolean(signedIn(req));
+  const key=!googleOnly && Boolean(signedIn(req));
   const actor=staffMember(db,member(db,req));
   check(key||actor,401,"Ingresa con una cuenta autorizada del equipo.");
   const role=key?"owner":actor.role;
@@ -319,6 +328,10 @@ function member(db,req){
 function publicUser(row){
   return {id:row.id,name:row.name,email:row.email,profile:JSON.parse(row.profile),role:"customer",provider:row.subject.startsWith("local:")?"email":"google"};
 }
+function sessionUser(db,user){
+  const staff=staffMember(db,user);
+  return {...publicUser(user),staff:Boolean(staff),...(staff && ["admin","owner"].includes(staff.role)?{admin:true}:{})};
+}
 function requireMember(db,req){
   const user=member(db,req);
   check(user,401,"Tu sesión terminó. Vuelve a iniciar sesión.");
@@ -396,7 +409,7 @@ function startSession(db,req,user,token){
   const now=Date.now();
   db.prepare("DELETE FROM member_sessions WHERE expires<=? OR token=?").run(now,sign("member:"+readCookie(req,"user")));
   db.prepare("INSERT INTO member_sessions VALUES(?,?,?)").run(sign("member:"+token),user.id,now+userTTL*1000);
-  return {write:true,data:{user:{...publicUser(user),staff:Boolean(staffMember(db,user))}}};
+  return {write:true,data:{user:sessionUser(db,user)}};
 }
 function setMemberCookies(res,token){
   res.setHeader("Set-Cookie",[cookie("",0),sessionCookie("user",token,userTTL),sessionCookie("online","1",userTTL,false),sessionCookie("challenge","",0),sessionCookie("return","",0)]);
@@ -578,7 +591,7 @@ async function accountAction(req,res,b){
     }
     case "customerMe":return transaction(db=>{
       const user=member(db,req);
-      return {data:{user:user?{...publicUser(user),staff:Boolean(staffMember(db,user))}:null}};
+      return {data:{user:user?sessionUser(db,user):null}};
     });
     case "myHistory":case "saveQuote":case "getQuote":case "removeQuote":case "createInquiry":
       return transaction(db=>customerActivity(db,req,b));
@@ -609,13 +622,13 @@ async function googleReturn(req,res){
     const csrf=(req.headers.cookie||"").split(/;\s*/).find(c=>c.startsWith("g_csrf_token="))?.slice("g_csrf_token=".length);
     check(csrf && typeof form?.g_csrf_token==="string" && form.g_csrf_token.length<1024 &&
       equal(csrf,form.g_csrf_token),403);
-    await googleLogin(req,res,{credential:form.credential},"return");
-    result="listo";
+    const {user}=await googleLogin(req,res,{credential:form.credential},"return");
+    result=user.admin?"admin":"listo";
   }catch(error){
     if(error.publicStatus===401||error.publicStatus===403)result="caducado";
     console.warn("googleReturn",error.publicStatus||503);
   }
-  res.setHeader("Location","/login.html?google="+result);
+  res.setHeader("Location",result==="admin"?"/gestion.html":"/login.html?google="+result);
   return res.status(303).end();
 }
 export default async function handler(req,res){
@@ -643,6 +656,7 @@ export default async function handler(req,res){
     const customer=await accountAction(req,res,b);
     if(customer)return res.status(200).json(customer);
     if(b.action==="login"){
+      check(!googleOnly,403,"Ingresa con la cuenta de Google autorizada.");
       const key=sign("admin:"+(req.headers["x-real-ip"]||req.socket?.remoteAddress||""));
       const valid=typeof b.password==="string" && equal(secret,b.password);
       await transaction(db=>{

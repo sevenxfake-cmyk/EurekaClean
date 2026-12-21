@@ -9,7 +9,7 @@
   <title>Gestión comercial · Eureka Clean</title>
   <link rel="icon" href="img/logo.png">
   <link rel="stylesheet" href="css/shop.css?v=17">
-  <link rel="stylesheet" href="css/gestion.css?v=lanzamiento24">
+  <link rel="stylesheet" href="css/gestion.css?v=pedidos25">
 </head>
 <body class="ec-site">
   <script src="js/shop-icons.js"></script>
@@ -19,24 +19,15 @@
     <button id="logout" hidden>Salir</button>
   </div></header>
   <main>
-    <form id="login" hidden method="post">
-      <div class="badge"><svg class="ico"><use href="#i-box"/></svg></div>
-      <small>EQUIPO EUREKA CLEAN</small><h1>Pedidos y consultas</h1>
-      <p id="connectInfo" hidden>Ingresa como administrador para configurar el acceso con Google.</p>
-      <p id="generalInfo">Si ya formas parte del equipo autorizado, entra con tu cuenta de Google para atender pedidos.</p>
-      <a class="primary" id="staffLogin" href="login.html?equipo=1">Entrar con Google <svg class="ico"><use href="#i-arrow"/></svg></a>
-      <details id="privateEntry">
-        <summary>Acceso del administrador</summary>
-        <p>Usa la clave para configurar el primer superadministrador o recuperar el acceso. Para el trabajo diario, utiliza tu cuenta de Google.</p>
-        <label>Clave de gestión<input id="key" autocomplete="current-password" type="password" required></label>
-        <button class="primary">Ingresar como administrador</button>
-      </details>
+    <section id="login" hidden>
+      <h1>No se pudo abrir el panel</h1>
       <p id="loginError" role="alert"></p>
-    </form>
+      <a class="primary" id="staffLogin" href="gestion.html">Reintentar</a>
+    </section>
     <div id="message" role="status">Conectando con la tienda…</div>
     <section id="panel" hidden>
       <small id="sessionLabel">ADMINISTRACIÓN · TIENDA EN LÍNEA</small>
-      <div class="line"><h1>Gestión comercial</h1><button id="reload">Actualizar</button></div>
+      <div class="line"><h1 id="panelTitle">Pedidos</h1><button id="reload">Actualizar</button></div>
       <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="inquiries">Consultas</button><button id="team" aria-pressed="false">Equipo</button><button id="catalog">Inventario</button><button id="googleTab" aria-pressed="false">Google</button></nav>
       <section id="members" hidden>
         <form id="teamForm">
@@ -83,6 +74,10 @@
       </section>
       <div id="work">
       <div id="stats"></div>
+      <div id="orderViews" hidden aria-label="Ver pedidos" role="group">
+        <button id="pending" aria-pressed="true">Pendientes</button>
+        <button id="allOrders" aria-pressed="false">Todos los pedidos</button>
+      </div>
       <div id="inventory" class="line" hidden><p>Las existencias son manuales. Actualízalas tras cada despacho o reposición.</p><button id="newProduct">+ Nuevo producto</button></div>
       <div class="tools">
         <input type="search" id="query" placeholder="Buscar por pedido, cliente, teléfono o producto" aria-label="Buscar">
@@ -101,6 +96,6 @@
     </dialog>
   </main>
   <script src="js/pedido-pdf.js?v=p19"></script>
-  <script src="js/gestion.js?v=lanzamiento24"></script>
+  <script src="js/gestion.js?v=pedidos25"></script>
 </body>
 </html>

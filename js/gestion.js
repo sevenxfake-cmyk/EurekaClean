@@ -1,5 +1,6 @@
 (() => {
   const $=id=>document.getElementById(id);
+  try{sessionStorage.removeItem("ec.googleTeam")}catch{}
   const money=n=>"S/ "+(n/100).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
   const date=n=>new Date(n).toLocaleString("es-PE",{timeZone:"America/Lima",dateStyle:"medium",timeStyle:"short"});
   const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -13,7 +14,7 @@
   };
   let categories=[];
   const latest=o=>o.log.filter(entry=>entry[2]).at(-1)?.[2]||"";
-  const currentTab=()=>location.hash==="#catalogo"?"catalog":location.hash==="#equipo"?"team":location.hash==="#google"?"google":location.hash==="#consultas"?"inquiries":"orders";
+  const currentTab=()=>location.hash==="#catalogo"?"catalog":location.hash==="#consultas"?"inquiries":"orders";
   let tab=currentTab(),rows=[],page=0,selection=null,version=0;
   function node(tag,text,css){
     const el=document.createElement(tag);
@@ -21,29 +22,28 @@
     if(css)el.className=css;
     return el;
   }
-  function login(){
+  function clearPanel(){
     ++version;
     rows=[];selection=null;
     $("details").close();
     for(const id of ["fields","stats","list","query","message","count","caption"]) $(id).replaceChildren();
     $("query").value="";page=0;$("filter").replaceChildren();
     $("panel").hidden=$("logout").hidden=true;
-    $("connectInfo").hidden=tab!=="google";
-    $("generalInfo").hidden=tab==="google";
     $("client").value="";
-    $("login").hidden=false;
+    $("login").hidden=true;
     $("loginError").textContent="";
-    $("privateEntry").open=["google","team","catalog"].includes(tab);
     $("roster").replaceChildren();$("events").replaceChildren();
     $("teamForm").reset();
     $("teamFeedback").textContent="";
-    $("key").value="";
     $("sessionLabel").textContent="";
     access={admin:false,name:""};
   }
   async function api(action,fields={}){
     const res=await fetch("/api/gestion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...fields})});
-    if(res.status===401||res.status===403)login();
+    if(res.status===401){
+      clearPanel();
+      location.replace("login.html?equipo=1");
+    }
     const data=await res.json().catch(()=>({error:"Servicio no disponible."}));
     if(!res.ok||data.error)throw Error(data.error||"Vuelve a intentarlo.");
     return data;
@@ -71,8 +71,19 @@
       const card=node("section");card.append(node("span",label),node("strong",value));return card;
     }));
   }
+  function orderView(value){
+    $("filter").value=value;
+    $("query").value="";
+    page=0;
+    render();
+  }
+  $("pending").onclick=()=>orderView("Nuevo");
+  $("allOrders").onclick=()=>orderView("");
   function render(){
     const orders=tab==="orders",filter=$("filter").value;
+    $("orderViews").hidden=!orders || access.role==="warehouse";
+    $("pending").setAttribute("aria-pressed",String(filter==="Nuevo"));
+    $("allOrders").setAttribute("aria-pressed",String(!filter));
     const query=normalize($("query").value.trim());
     const result=rows.filter(o=>{
       if(tab==="inquiries"){
@@ -93,7 +104,9 @@
     if(!result.length) {
       const empty=node("div",null,"empty");
       const initial=(orders||tab==="inquiries")&&!rows.length;
-      empty.append(node("h2",initial?(orders?"Aún no hay pedidos":"Aún no hay consultas"):"Sin coincidencias"),node("p",initial?(orders?"Los pedidos enviados desde la proforma aparecerán aquí.":"Aquí aparecerán las consultas enviadas desde las cuentas de clientes."):"Prueba otra búsqueda o cambia el filtro."));
+      if(orders && filter==="Nuevo" && !query){
+        empty.append(node("h2","No hay pedidos pendientes"),node("p","Aquí verás cada pedido nuevo hasta que lo atiendas."));
+      }else empty.append(node("h2",initial?(orders?"Aún no hay pedidos":"Aún no hay consultas"):"Sin coincidencias"),node("p",initial?(orders?"Los pedidos enviados desde la proforma aparecerán aquí.":"Aquí aparecerán las consultas enviadas desde las cuentas de clientes."):"Prueba otra búsqueda o cambia el filtro."));
       list.append(empty);
     }
     for(const o of result.slice(start,start+size)){
@@ -223,6 +236,7 @@
       }
       if(ticket!==version)return;
       access=rights||data.access;
+      $("panelTitle").textContent=({orders:"Pedidos",catalog:"Inventario",inquiries:"Consultas",google:"Google",team:"Equipo"})[next];
       $("sessionLabel").textContent=(access.key?"CLAVE DE GESTIÓN":roles[access.role][0].toUpperCase())+(access.name?" · "+access.name:"");
       for(const id of ["googleTab","team"])$(id).hidden=access.role!=="owner";
       $("catalog").hidden=!access.admin;
@@ -244,6 +258,7 @@
         const orders=next==="orders",inquiries=next==="inquiries";
         $("filter").replaceChildren(new Option(orders||inquiries?"Todos los estados":"Todos los productos",""),
           ...(inquiries?["Recibida","Respondida"]:orders?status:["Sin precio","Sin foto","Retirados","En oferta"]).map(s=>new Option(s,s)));
+        if(orders && access.role!=="warehouse")$("filter").value="Nuevo";
         $("query").placeholder=inquiries?"Buscar por consulta, cliente o proforma":orders?"Buscar pedido, proforma, cliente, producto o responsable":"Buscar por producto o código";
       }
       rows=data;tab=next;
@@ -255,7 +270,7 @@
     } catch(err) {
       if(ticket===version){
         $("message").textContent="No se pudo actualizar. "+err.message;
-        if($("panel").hidden){login();$("loginError").textContent=err.message;}
+        if($("panel").hidden){clearPanel();$("login").hidden=false;$("loginError").textContent=err.message;}
       }
     }
   }
@@ -407,20 +422,12 @@
   };
   $("newProduct").onclick=()=>detail({create:true,revision:0,price:"",discountPct:0,name:"",image:"",active:true});
   $("close").onclick=()=>$("details").close();
-  $("login").onsubmit=async e=>{
-    e.preventDefault();
-    $("loginError").textContent="";
-    try{await api("login",{password:$("key").value});await refresh()}
-    catch(err){$("privateEntry").open=true;$("loginError").textContent=err.message}
-    finally{$("key").value=""}
-  };
   $("logout").onclick=async()=>{
     try{
-      if(access.name||access.key){
-        await api("customerExit");
-        try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
-      }
-      await api("logout");login();
+      await api("customerExit");
+      clearPanel();
+      try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
+      location.replace("index.html");
     }
     catch{$("message").textContent="No se pudo cerrar sesión. Vuelve a intentarlo."}
   };
@@ -429,8 +436,8 @@
   $("next").onclick=()=>{page++;render()};
   for(const id of ["orders","inquiries","catalog","team"])$(id).onclick=()=>refresh(id);
   $("reload").onclick=()=>refresh();
-  window.addEventListener("storage",e=>{if(e.key==="ec.accountChange"){login();refresh()}});
-  window.addEventListener("hashchange",()=>{tab=currentTab();refresh()});
-  window.addEventListener("pageshow",e=>{if(e.persisted){login();refresh()}});
+  window.addEventListener("storage",e=>{if(e.key==="ec.accountChange"){clearPanel();refresh()}});
+  window.addEventListener("hashchange",()=>refresh(currentTab()));
+  window.addEventListener("pageshow",e=>{if(e.persisted){clearPanel();refresh()}});
   refresh();
 })();
