@@ -4,42 +4,72 @@
 #account h2{font-size:clamp(26px,3vw,36px);margin-bottom:14px}
 #account p{font-size:16px;color:var(--sub)}
 #account a,#account button{color:var(--green);font:inherit;font-weight:650;text-decoration:none;cursor:pointer;background:none;border:0;padding:0}
-#welcomeAccount,.memberColumns{display:grid;grid-template-columns:1fr 1fr}
-#welcomeAccount,#member form,.pastOrders{border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--lift);overflow:hidden}
-.accessPicture{background:#063d33;position:relative;min-height:500px;isolation:isolate}
-.accessPicture img{position:absolute;inset:auto 0 0;width:100%;height:64%;object-fit:cover;object-position:65% 20%;z-index:-2}
-.accessPicture::before{content:"";position:absolute;inset:0;background:linear-gradient(#064638 22%,#063d33 36%,#063d33bf 44%,transparent 70%);z-index:-1}
-.accessPicture>div,.accessCard,#member header,#member form,.pastOrders{padding:clamp(24px,4vw,55px)}
-#account .accessPicture h1,#member h1{font-size:clamp(36px,4vw,56px);margin:12px 0;color:#fff}
-#account .accessPicture em{font-style:normal;color:var(--lime)}
-.accessPicture span,#member header span{color:var(--lime);font-weight:750;letter-spacing:.1em;font-size:12px}
-.accessCard{min-width:0;align-self:center}
+.memberColumns{display:grid;grid-template-columns:1fr 1fr}
+#member form,.pastOrders{border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--lift);overflow:hidden}
+#member header,#member form,.pastOrders{padding:clamp(24px,4vw,55px)}
+#member h1{margin:12px 0;color:#fff}
+#member header span{color:var(--lime);font-weight:750;letter-spacing:.1em;font-size:12px}
 html:not(.store-login) #account{display:none}
 #account [hidden]{display:none!important}
 #checkingAccount{min-height:62vh;display:grid;place-items:center;color:var(--sub)}
-#account:has(#welcomeAccount:not([hidden])){margin-block:clamp(20px,3vw,48px)}
-#account .accessCard{padding:clamp(20px,3vw,40px) clamp(20px,3.7vw,52px)}
-#account .accessCard h2{margin-bottom:8px}
-#account #intro{font-size:15px}
-#account .accessModes{display:flex;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:4px;margin-top:20px}
-#account .accessModes button{border-radius:10px;flex:1;padding:10px 4px;color:var(--sub);font-size:14px}
-#account .accessModes [aria-pressed=true]{background:var(--surface);color:var(--green);box-shadow:0 1px 6px #00281e21}
+#account:has(#welcomeAccount:not([hidden])){max-width:1016px;margin-block:clamp(24px,5vh,68px) clamp(22px,4vh,50px)}
+.accountPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);align-items:stretch;border-radius:28px;padding:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 54px -24px #103e3529,0 2px 6px #103e3506}
+.accessPicture{display:flex;align-items:end;position:relative;min-height:506px;border-radius:20px;overflow:hidden;background:#053f33;isolation:isolate}
+.accessPicture img,.accessPicture::before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:60% center}
+.accessPicture::before{content:"";z-index:-1;background:linear-gradient(0deg,#022f27 0%,#012d26eb 15%,#032b24a8 33%,#021d1810 68%,transparent)}
+.accessPicture>div{padding:clamp(25px,3.1vw,44px)}
+.accessPicture span{color:var(--lime);display:flex;align-items:center;gap:12px;text-transform:uppercase;letter-spacing:.15em;font-size:11px;font-weight:750}
+.accessPicture span::before{content:"";width:28px;height:2px;background:currentColor}
+#account .accessPicture h2{font-size:clamp(34px,3.7vw,50px);letter-spacing:-.055em;color:white;line-height:1.04;margin:16px 0}
+#account .accessPicture em{font-style:normal;color:var(--lime)}
+#account .accessPicture p{color:#eefbf6;max-width:39ch;font-size:15px;line-height:1.55;text-wrap:pretty}
+.accessCard{width:min(400px,100% - clamp(56px,8vw,106px));margin:auto;padding:clamp(26px,4vh,46px) 0}
+#account #accessTitle{font-size:clamp(30px,3.1vw,40px);line-height:1.12}
+#account #accessModes p,#account #intro{font-size:15px;margin-top:8px}
+#account #accessModes button{margin-left:2px;text-underline-offset:3px}
+#accessModes button:hover,#account .accessLinks a:hover,#account .accessLinks button:hover{text-decoration:underline}
+#account #emailAccess .orGoogle{margin:16px 0;color:var(--sub);font-size:13px}
 #accessForm label{display:block}
-#accessForm .passField{display:flex;position:relative}
-html body.page-login #accountPassword{padding-right:86px}
-#account #passwordToggle{position:absolute;right:0;top:6px;bottom:0;font-size:14px;padding-inline:14px}
-#account #signupFields{margin:14px 0 0;border:0;padding:0}
-#account #signupFields summary{color:var(--green);padding:3px 0}
+.accessField{display:flex;position:relative;align-items:center;margin-top:6px;color:var(--sub)}
+.accessField>.ico{position:absolute;left:15px;width:19px;height:19px;pointer-events:none}
+.accessField:focus-within{color:var(--green)}
+html body.page-login #account #accessForm input{background:var(--surface)!important;border-color:color-mix(in srgb,var(--line),var(--sub) 16%);border-radius:11px;height:48px;transition:box-shadow .18s,border-color .18s;min-width:0}
+html body.page-login #account #accessForm .accessField input{margin:0;padding-inline:44px 10px}
+html body.page-login #account #accessForm .accessField #accountPassword{padding-right:46px}
+html body.page-login #account #accessForm input:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--soft);outline:none}
+html body.page-login #account #accessForm input::placeholder{color:var(--sub);font-size:14px;opacity:.84}
+#account #passwordToggle{position:absolute;right:2px;display:grid;place-items:center;color:var(--sub);width:44px;height:44px;border-radius:10px}
+#account #passwordToggle:hover{color:var(--green)}
+#accountPassword[type=password]+button .eyeSlash{display:none}
+#account #signupFields{margin:12px 0 0;border:0;padding:0}
+#account #signupFields summary{color:var(--green);font-weight:650;display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 0}
+#signupFields summary::-webkit-details-marker,.accessLinks summary::-webkit-details-marker{display:none}
+#signupFields svg{width:16px;height:16px;transition:transform .18s}
+#signupFields[open] svg{transform:rotate(45deg)}
 #signupFields span{color:var(--sub);font-weight:400}
 .signupPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#account #accessSubmit{margin:16px 0 12px}
+#account #accessSubmit{margin:18px 0 12px;min-height:48px;border-radius:11px;transition:background .18s,transform .18s}
+#account #accessSubmit::after{content:"";width:18px;height:18px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12h17m-7-7 7 7-7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+#account #accessSubmit:active{transform:scale(.985)}
+#account .accessLinks{margin-top:16px;display:flex;align-items:baseline;justify-content:center;gap:12px 28px;flex-wrap:wrap}
+#account .accessLinks details{padding:0;margin:0;border:0;color:var(--sub)}
+#account .accessLinks summary{font-size:13px;font-weight:550;display:flex;align-items:center;gap:9px;list-style:none;padding:8px 0}
+#account .accessLinks summary::after{content:"";height:6px;width:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#account .accessLinks summary:hover,#account .accessLinks details[open] summary{color:var(--green)}
+#account .accessLinks details[open] summary::after{transform:translateY(1px) rotate(225deg)}
+#account .accessLinks details[open]{flex-basis:100%;text-align:center;order:1}
+#account .accessLinks details[open] summary{justify-content:center}
+#account .accessLinks details>div,#account #privacy{margin:4px auto 0;max-width:64ch;font-size:14px;text-wrap:pretty}
+#account .accessLinks details a,#account .accessLinks details button{display:inline-block;margin:4px 8px}
 #account #formError:not(:empty){margin-top:12px;font-size:14px;color:var(--ink);border-left:3px solid #df6242;padding-left:10px}
 #account button:disabled{cursor:wait;opacity:.72}
 #account :is(button,input,summary,a):focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .orGoogle{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--sub)}
 .orGoogle::before,.orGoogle::after{content:"";flex:1;height:1px;background:var(--line)}
-#account #shopping{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;padding:10px 0;margin-bottom:10px}
-#account #shopping svg{width:18px;height:18px}
+#account #shopping{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;padding:8px 0;color:var(--sub);font-weight:550}
+#account #shopping svg{width:17px;height:17px;transition:transform .2s}
+#account #shopping:hover{color:var(--green)}
+#account #shopping:hover svg{transform:translateX(3px)}
 #member header>div{min-width:0}
 #account #salute{font-size:clamp(28px,3vw,42px)}
 #account #exitAccount:hover{background:#ffffff20}
@@ -47,12 +77,17 @@ html body.page-login #accountPassword{padding-right:86px}
 @media(max-width:400px){.signupPair{grid-template-columns:1fr;gap:0}}
 
 /* La vista previa y el iframe de Google pueden coexistir durante un fotograma. */
-.identitySlot{margin-top:10px;min-height:44px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+.identitySlot{margin-top:24px;min-height:44px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 #identityButton{display:flex;justify-content:center;min-width:0;height:44px;align-items:center}
 #identityButton iframe{max-width:none}
 #identityButton,#identityStatus{grid-area:1/1}
 #identityButton[aria-busy=true]{visibility:hidden;pointer-events:none}
+#identityStatus{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:42px}
 #identityStatus:empty{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #identityStatus.isLoading::before{content:"";width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--green);border-radius:100%;animation:accountWait .8s linear infinite}
+ @keyframes accountWait{to{transform:rotate(1turn)}}
+}
 #account #identityError:not(:empty){margin-top:10px;font-size:14px;color:var(--ink)}
 #identityRecovery{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;min-height:32px;font-size:14px}
 #account #identityRecovery :is(a,button){padding:6px 0;text-underline-offset:3px}
@@ -70,10 +105,10 @@ html body.page-login #accountPassword{padding-right:86px}
 #account #saved:not(:empty){margin-top:14px}
 #account .accountAction{display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;font-size:15px;font-weight:700;color:white;background:var(--action);padding:14px 12px;border-radius:14px;width:100%;margin:20px 0}
 #account .accountAction:hover{filter:brightness(1.08)}
-#account #privacy{font-size:13px}
+
 #account details{border-top:1px solid var(--line);padding-top:16px;margin-top:20px;font-size:14px}
 #account summary{font-weight:620;cursor:pointer;color:var(--sub)}
-#accessMore :is(a,button){margin:14px 0;display:block;text-align:left}
+
 #member header{border-radius:24px;background:linear-gradient(115deg,#043931,#096750);display:flex;justify-content:space-between;align-items:center;gap:20px}
 #account #email{color:#defff1}
 #account #exitAccount{color:white;border:1px solid #ffffff7a;border-radius:13px;padding:10px 16px;flex-shrink:0}
@@ -84,18 +119,26 @@ html body.page-login :is(#profile,#accessForm) input{padding:12px 14px;width:100
 #orderList strong{display:block;width:fit-content;border-radius:12px;background:var(--soft);color:var(--green);padding:5px 12px;margin-top:8px}
 #account #orderList p{font-size:14px;margin-top:12px}
 @media(max-width:800px){
- #welcomeAccount,.memberColumns{grid-template-columns:minmax(0,1fr)}
- .accessPicture{min-height:168px}
- .accessPicture img{left:auto;right:0;height:100%;width:min(64%,254px);object-position:55% 50%}
- .accessPicture::before{background:linear-gradient(90deg,#063d33 max(36%,100% - 254px),#063d3380 max(56%,100% - 200px),transparent max(73%,100% - 150px))}
- #account .accessPicture h1{font-size:clamp(26px,5.5vw,36px);max-width:62%;margin-bottom:0}
+ .memberColumns{grid-template-columns:minmax(0,1fr)}
  #member header{align-items:flex-start;flex-direction:column}
- #account .accessPicture{min-height:120px}
  #account :is(input,button,summary){scroll-margin-block:128px 96px}
- #account .accessPicture>div{padding:16px 22px}
- #account .accessPicture h1{font-size:clamp(22px,5vw,30px);margin:6px 0 0}
  #account #profile{padding:22px}
- #account .accessPicture span{font-size:10px}
+ .accountPanel{display:block;padding:0;border-radius:22px}
+ .accessPicture{display:none}
+ #account:has(#welcomeAccount:not([hidden])){max-width:488px;margin-block:20px 28px}
+ .accessCard{width:min(400px,100% - 44px);padding-block:28px 20px}
+ #account .accessLinks{gap:0 18px;margin-top:12px}
+}
+@media(max-width:440px){
+ #account .accessLinks{justify-content:flex-start;display:block;padding-inline:10px}
+ #account .accessLinks details{border-bottom:1px solid var(--line)}
+ #account .accessLinks summary,#account .accessLinks details[open] summary{justify-content:space-between;min-height:42px}
+ #account .accessLinks details>div,#account #privacy{text-align:left;padding-bottom:10px}
+ .identitySlot{margin-top:18px}
+}
+@media(max-width:360px){
+ .accessCard{width:calc(100% - 32px)}
+ #account #accessModes p,#account #signupFields summary{font-size:13px}
 }
 #account .pastOrders{padding:clamp(18px,3vw,36px)}
 #historyTabs{display:flex;border-bottom:1px solid var(--line);gap:clamp(9px,1.5vw,22px)}

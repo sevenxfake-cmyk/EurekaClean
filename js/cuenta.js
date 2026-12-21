@@ -14,9 +14,13 @@
     history.replaceState(null,"",teamLogin?"login.html?equipo=1":"login.html");
   }
   $("emailAccess").hidden=teamLogin;
+  $("accessModes").hidden=teamLogin;
+  $("intro").hidden=!teamLogin;
+  if(teamLogin)$("accessTitle").textContent="Acceso del equipo";
   if(teamLogin)$("intro").textContent="Ingresa con la cuenta de Google que el administrador autorizó para atender pedidos.";
   const status=msg=>{
     $("identityStatus").textContent=msg;
+    $("identityStatus").classList.toggle("isLoading",msg==="Verificando tu cuenta…");
     $("identityButton").setAttribute("aria-busy",String(Boolean(msg)));
   };
   const preview=window.EUREKA_PREVIEW;
@@ -57,6 +61,9 @@
     ventana:"Usar ventana de Google",
     directo:"Continuar en esta pestaña"
   }[fallback];
+  $("helpAlternate").href=otherMode.href;
+  $("helpAlternate").textContent=alternate.textContent;
+  $("helpAlternate").hidden=!canChoose && !directAvailable;
   retry.onclick=()=>location.reload();
   let hintTimer,checking=false;
   function showHelp(){
@@ -64,11 +71,13 @@
     $("identityError").textContent=redirect||integrated
       ?"Si Google no se abre, elige «"+alternate.textContent+"» y vuelve a pulsar «Continuar con Google»."
       :"Si Google no se abre, permite las ventanas emergentes para esta tienda y vuelve a intentarlo.";
+    $("identityRecovery").hidden=false;
     retry.hidden=false;
   }
   function onGoogleClick(){
     clearTimeout(hintTimer);
     $("identityError").textContent="";
+    $("identityRecovery").hidden=true;
     retry.hidden=true;
     if(redirect){
       try{sessionStorage.setItem("ec.googleTeam",teamLogin?"1":"0")}catch{}
@@ -77,6 +86,7 @@
   }
   function loadFailed(){
     status("Google no está disponible en este momento. Comprueba tu conexión y vuelve a intentarlo.");
+    $("identityRecovery").hidden=false;
     retry.hidden=false;
   }
   function finishLogin(user,fromGoogle=false){
@@ -91,14 +101,16 @@
   const password=$("accountPassword");
   function showPassword(visible){
     password.type=visible?"text":"password";
-    $("passwordToggle").textContent=visible?"Ocultar":"Mostrar";
+    $("passwordToggle").setAttribute("aria-label",visible?"Ocultar contraseña":"Mostrar contraseña");
   }
   $("passwordToggle").onclick=()=>showPassword(password.type==="password");
   function switchMode(create){
     if(checking || registering===create)return;
     registering=create;
-    $("newAccount").setAttribute("aria-pressed",String(create));
-    $("existingAccount").setAttribute("aria-pressed",String(!create));
+    $("accessTitle").textContent=create?"Crea tu cuenta":"Inicia sesión";
+    $("loginPrompt").hidden=!create;
+    $("registerPrompt").hidden=create;
+    $(create?"existingAccount":"newAccount").focus({preventScroll:true});
     $("signupFields").hidden=!create;
     $("formError").textContent="";
     $("accessSubmit").textContent=create?"Crear cuenta":"Iniciar sesión";
@@ -148,6 +160,7 @@
     }catch(err){
       checking=false;
       status("");
+      $("identityRecovery").hidden=false;
       retry.hidden=false;
       alternate.hidden=!canChoose && !directAvailable;
       $("identityError").textContent=err.name==="TimeoutError"
@@ -177,8 +190,23 @@
     const target=$("identityButton");
     target.setAttribute("aria-busy","true");
     target.hidden=false;
-    google.accounts.id.renderButton(target,{theme:"outline",text:"continue_with",shape:"pill",size:"large",
-      locale:"es",width:Math.min(400,target.clientWidth),click_listener:onGoogleClick});
+    let drawnWidth=0;
+    function draw(){
+      const width=Math.min(400,target.clientWidth);
+      if(!width || width===drawnWidth || checking)return;
+      drawnWidth=width;
+      target.replaceChildren();
+      google.accounts.id.renderButton(target,{theme:"outline",text:"continue_with",shape:"rectangular",
+        size:"large",logo_alignment:"center",locale:"es",width,click_listener:onGoogleClick});
+    }
+    draw();
+    if("ResizeObserver" in window){
+      let resizeTimer;
+      new ResizeObserver(()=>{
+        clearTimeout(resizeTimer);
+        resizeTimer=setTimeout(draw,180);
+      }).observe(target);
+    }
     // Espera al botón definitivo sin exponer el contenido provisional del proveedor.
     const deadline=performance.now()+3000;
     while(performance.now()<deadline){
@@ -333,12 +361,13 @@
     return showAccount(user);
   }
   if(returned){
+    $("identityRecovery").hidden=false;
     $("identityError").textContent=mode==="caducado"
       ?"Google no pudo validar el regreso a la tienda. Vuelve a elegir tu cuenta."
       :"No se pudo recuperar la sesión de Google. Comprueba las cookies de la tienda y vuelve a intentarlo.";
   }
   if(preview.getMode()!=="guest")$("accessMore").open=true;
-  if(auth.unavailable){status("No se pudo recuperar tu sesión.");retry.hidden=false;return}
+  if(auth.unavailable){$("identityRecovery").hidden=false;status("No se pudo recuperar tu sesión.");retry.hidden=false;return}
   try{await googleButton()}
   catch{loadFailed()}
 })();
