@@ -43,18 +43,26 @@
   }
   const alternate=$("identityAlternate"),retry=$("identityRetry");
   const canChoose="IdentityCredential" in window;
-  const redirect=mode==="directo";
+  // Solo el dominio registrado en Google puede recibir el POST de regreso.
+  const directAvailable=location.origin==="https://eurekaclean.vercel.app";
+  const redirect=directAvailable && (mode==="directo" || !mode);
   const integrated=canChoose && !redirect && mode!=="ventana";
   const otherMode=new URL(location.href);
-  otherMode.searchParams.set("google",integrated||!canChoose?"ventana":"integrado");
+  const fallback=!redirect && directAvailable && (integrated || !canChoose)
+    ?"directo":canChoose && !integrated?"integrado":"ventana";
+  otherMode.searchParams.set("google",fallback);
   alternate.href=otherMode.href;
-  alternate.textContent=integrated||!canChoose?"Usar ventana de Google":"Usar el selector del navegador";
+  alternate.textContent={
+    integrado:"Usar el selector del navegador",
+    ventana:"Usar ventana de Google",
+    directo:"Continuar en esta pestaña"
+  }[fallback];
   retry.onclick=()=>location.reload();
   let hintTimer,checking=false;
   function showHelp(){
     if(checking)return;
-    $("identityError").textContent=redirect?"Si la página no cambia, vuelve a intentarlo con el otro método de Google.":integrated
-      ?"Si no aparece el selector, cambia a la ventana de Google y vuelve a pulsar «Continuar con Google»."
+    $("identityError").textContent=redirect||integrated
+      ?"Si Google no se abre, elige «"+alternate.textContent+"» y vuelve a pulsar «Continuar con Google»."
       :"Si Google no se abre, permite las ventanas emergentes para esta tienda y vuelve a intentarlo.";
     retry.hidden=false;
   }
@@ -72,7 +80,7 @@
     retry.hidden=false;
   }
   function finishLogin(user,fromGoogle=false){
-    if(!document.cookie.split(/;\s*/).includes("__Host-ec-online=1"))throw Error("Activa las cookies de la tienda para continuar.");
+    if(!fromGoogle && !document.cookie.split(/;\s*/).includes("__Host-ec-online=1"))throw Error("Activa las cookies de la tienda para continuar.");
     carryCart(user.id);
     preview.setMode("guest");
     try{localStorage.setItem("ec.accountChange",String(Date.now()))}catch{}
@@ -141,7 +149,7 @@
       checking=false;
       status("");
       retry.hidden=false;
-      alternate.hidden=!canChoose && !redirect;
+      alternate.hidden=!canChoose && !directAvailable;
       $("identityError").textContent=err.name==="TimeoutError"
         ?"La verificación tardó demasiado. Vuelve a intentarlo.":err.message;
     }
@@ -183,7 +191,7 @@
     }
     if(!target.querySelector("iframe,button,[role=button]"))return loadFailed();
     status("");
-    alternate.hidden=!canChoose && !redirect;
+    alternate.hidden=!canChoose && !directAvailable;
   }
   const money=n=>"S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
   const date=n=>new Date(n).toLocaleString("es-PE",{timeZone:"America/Lima",dateStyle:"medium",timeStyle:"short"});
