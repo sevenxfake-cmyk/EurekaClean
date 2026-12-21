@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="css/shop.css?v=ec19scroll">
   <link rel="stylesheet" href="css/pie.css?v=1">
   <script src="js/presentacion.js?v=tienda23" defer></script>
-  <link rel="stylesheet" href="css/cuenta.css?v=acceso22">
+  <link rel="stylesheet" href="css/cuenta.css?v=equipo26">
   <style>@view-transition{navigation:none}</style>
 </head>
 
@@ -68,6 +68,7 @@
           </div>
         </div>
         <div class="accessCard">
+          <a href="login.html" hidden id="backToCustomer"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg>Volver al acceso de clientes</a>
           <h1 id="accessTitle">Crea tu cuenta</h1>
           <div id="accessModes">
             <p id="loginPrompt">¿Ya tienes cuenta? <button type="button" id="existingAccount">Inicia sesión</button></p>
@@ -111,6 +112,26 @@
             </form>
           </div>
           <a href="tienda.html" id="shopping">Continuar como invitado <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <details id="teamEntry">
+            <summary>
+              <svg class="ico teamCase" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 12q10 5 20 0M12 13v3"/></svg>
+              <span><strong>¿Trabajas aquí?</strong>Ingresa con tu correo de trabajo</span>
+              <svg class="ico teamChevron" aria-hidden="true"><use href="#i-down"/></svg>
+            </summary>
+            <form id="teamForm" action="login.html" method="get">
+              <input type="hidden" name="equipo" value="1">
+              <label for="teamEmail">Correo de Google autorizado</label>
+              <div class="teamField">
+                <input id="teamEmail" type="email" required autocomplete="section-equipo email" maxlength="254" placeholder="nombre@gmail.com" autocapitalize="none" spellcheck="false">
+                <button type="submit" aria-label="Continuar con este correo"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              </div>
+              <a href="login.html?equipo=1">Elegir una cuenta en Google</a>
+            </form>
+          </details>
+          <ul id="teamAreas" hidden>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><div><strong>Solicitudes de pedidos</strong><span>Revisa pendientes, proformas y envíos.</span></div></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg><div><strong>Editor de catálogo</strong><span>Actualiza productos, precios y stock.</span></div></li>
+          </ul>
         </div>
       </div>
       <div class="accessLinks">
@@ -126,7 +147,7 @@
     </section>
     <section id="member" hidden>
       <header><div><span id="memberType">MI CUENTA</span><h1 id="salute"></h1><p id="email"></p></div><button type="button" id="exitAccount">Cerrar sesión</button></header>
-      <a hidden class="accountAction" id="staffDesk" href="gestion.html">Gestionar pedidos y consultas →</a>
+      <a id="staffDesk" href="login.html?equipo=1">¿Trabajas aquí? Ingresa con Google →</a>
       <div class="memberColumns">
         <form id="profile">
           <h2>Mis datos</h2>
@@ -154,7 +175,7 @@
     </section>
   </main>
   <footer class="store-foot"></footer>
-  <script src="js/cuenta.js?v=pedidos25"></script>
+  <script src="js/cuenta.js?v=equipo26"></script>
   <script src="js/catalog-brands.js?v=ec1216ficha"></script>
   <script src="js/catalog-store.js?v=tienda23"></script>
   <script src="js/auth-ui.js?v=pedidos25"></script>

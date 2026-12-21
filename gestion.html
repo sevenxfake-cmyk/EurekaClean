@@ -9,7 +9,7 @@
   <title>Gestión comercial · Eureka Clean</title>
   <link rel="icon" href="img/logo.png">
   <link rel="stylesheet" href="css/shop.css?v=17">
-  <link rel="stylesheet" href="css/gestion.css?v=pedidos25">
+  <link rel="stylesheet" href="css/gestion.css?v=equipo26">
 </head>
 <body class="ec-site">
   <script src="js/shop-icons.js"></script>
@@ -27,8 +27,14 @@
     <div id="message" role="status">Conectando con la tienda…</div>
     <section id="panel" hidden>
       <small id="sessionLabel">ADMINISTRACIÓN · TIENDA EN LÍNEA</small>
-      <div class="line"><h1 id="panelTitle">Pedidos</h1><button id="reload">Actualizar</button></div>
-      <nav><button id="orders" aria-pressed="true">Pedidos</button><button id="inquiries">Consultas</button><button id="team" aria-pressed="false">Equipo</button><button id="catalog">Inventario</button><button id="googleTab" aria-pressed="false">Google</button></nav>
+      <div class="line"><h1 id="panelTitle">Panel de administración</h1><button id="reload">Actualizar</button></div>
+      <nav aria-label="Panel de administración">
+        <button id="orders" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg>Solicitudes de pedidos</button>
+        <button id="catalog" hidden><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg>Editor de catálogo</button>
+        <button id="inquiries"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Consultas</button>
+        <button id="team" hidden aria-pressed="false">Equipo</button>
+        <button id="googleTab" hidden aria-pressed="false">Google</button>
+      </nav>
       <section id="members" hidden>
         <form id="teamForm">
           <small>PERMISOS DE LA TIENDA</small>
@@ -96,6 +102,6 @@
     </dialog>
   </main>
   <script src="js/pedido-pdf.js?v=p19"></script>
-  <script src="js/gestion.js?v=pedidos25"></script>
+  <script src="js/gestion.js?v=equipo26"></script>
 </body>
 </html>

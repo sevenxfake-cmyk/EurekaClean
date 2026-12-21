@@ -167,3 +167,26 @@ html body.page-login :is(#profile,#accessForm) input{padding:12px 14px;width:100
 ::view-transition-group(root),::view-transition-new(root),::view-transition-old(root){animation:none}
 ::view-transition-old(root){display:none}
 ::view-transition-new(root){mix-blend-mode:normal}
+
+#account #teamEntry{border:1px solid color-mix(in srgb,var(--green) 15%,var(--line));border-radius:15px;background:var(--soft);margin:13px 0 0;padding:0}
+#teamEntry summary::-webkit-details-marker{display:none}
+#account #teamEntry summary{display:flex;gap:12px;align-items:center;padding:13px 15px;list-style:none;color:var(--green);border-radius:15px}
+#teamEntry .teamCase{width:23px;height:23px}
+#teamEntry summary span,#teamAreas span{display:block;color:var(--sub);font-size:13px;font-weight:450;line-height:1.4}
+#teamEntry strong,#teamAreas strong{display:block;color:var(--ink);font-size:15px;font-weight:720;margin-bottom:2px}
+#teamEntry .teamChevron{margin-left:auto;width:17px}
+#teamEntry[open] .teamChevron{transform:rotate(180deg)}
+#teamEntry summary:hover strong{color:var(--green)}
+#account #teamForm{margin:0 15px;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+#teamForm label{font-weight:650}
+.teamField{display:flex;align-items:center;gap:7px;margin:6px 0 11px}
+#account #teamForm input[type=email]{width:100%;min-width:0;height:46px;background:var(--surface)!important;border:1px solid var(--line);border-radius:11px;color:var(--ink)!important;padding:0 12px;font-size:16px}
+#account #teamForm button{display:grid;place-items:center;flex:0 0 46px;height:46px;color:#fff;background:var(--action);border-radius:11px}
+#account #teamForm a{text-decoration:underline;text-underline-offset:3px}
+#account #backToCustomer{display:inline-flex;gap:5px;align-items:center;margin-bottom:22px;font-size:14px}
+#teamAreas{padding:20px 0 0;margin:24px 0 0;border-top:1px solid var(--line);display:grid;gap:18px;list-style:none}
+#teamAreas li{display:flex;align-items:center;gap:12px}
+#teamAreas svg{width:42px;height:42px;background:var(--soft);color:var(--green);padding:10px;border-radius:12px;box-sizing:border-box}
+@media(max-width:400px){#account #teamEntry summary{padding:12px 10px;gap:8px}#teamEntry summary span{font-size:12px}}
+#account #staffDesk{display:block;text-align:right;font-size:14px;margin:14px 6px 0}
+#account #staffDesk:hover{text-decoration:underline}

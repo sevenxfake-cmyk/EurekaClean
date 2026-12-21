@@ -16,11 +16,24 @@
   $("emailAccess").hidden=teamLogin;
   $("accessModes").hidden=teamLogin;
   $("intro").hidden=!teamLogin;
+  // El correo solo sugiere una cuenta a Google. El servidor comprueba los permisos.
+  let teamHint="";
+  try{
+    if(teamLogin)teamHint=sessionStorage.getItem("ec.teamHint")||"";
+    sessionStorage.removeItem("ec.teamHint");
+  }catch{}
+  $("teamForm").onsubmit=()=>{
+    try{sessionStorage.setItem("ec.teamHint",$("teamEmail").value.trim())}catch{}
+  };
   if(teamLogin){
-    $("accessTitle").textContent="Gestión de pedidos";
-    $("intro").textContent="Continúa con la cuenta de Google de administración.";
+    document.title="Acceso del equipo | Eureka Clean";
+    $("teamEntry").hidden=true;
+    $("teamAreas").hidden=$("backToCustomer").hidden=false;
+    $("accessTitle").textContent="Panel de administración";
+    $("intro").textContent="Ingresa con tu cuenta de Google autorizada para gestionar la tienda.";
     $("shopping").hidden=true;
-    document.querySelector(".accessPicture h2").innerHTML="Pedidos y<br><em>consultas.</em>";
+    document.querySelector(".accessPicture span").textContent="Equipo Eureka Clean";
+    document.querySelector(".accessPicture h2").innerHTML="Tu tienda,<br><em>al día.</em>";
     document.querySelector(".accessPicture p").textContent="Revisa los pedidos pendientes, consulta las proformas y coordina los despachos.";
   }
   const status=msg=>{
@@ -185,6 +198,7 @@
     const options=redirect
       ?{ux_mode:"redirect",login_uri:location.origin+"/api/gestion"}
       :{ux_mode:"popup",callback:signIn,use_fedcm_for_button:integrated};
+    if(teamLogin && teamHint)options.login_hint=teamHint;
     google.accounts.id.initialize({client_id:client,nonce,auto_select:false,button_auto_select:false,...options});
     const target=$("identityButton");
     target.setAttribute("aria-busy","true");
@@ -301,7 +315,10 @@
   }
   async function showAccount(user){
     if(user.admin || (teamLogin && user.staff)){location.replace("gestion.html");return}
-    $("staffDesk").hidden=!user.staff;
+    if(user.staff){
+      $("staffDesk").href="gestion.html";
+      $("staffDesk").textContent="Abrir panel de administración →";
+    }
     document.title="Mi cuenta | Eureka Clean";
     $("member").hidden=false;
     $("memberType").textContent=user.provider==="email"?"MI CUENTA · CORREO":"MI CUENTA · GOOGLE";
@@ -349,9 +366,7 @@
   $("welcomeAccount").hidden=Boolean(user) && !switchAccount;
   if(switchAccount){
     $("intro").textContent="Esta sesión es de cliente. Elige la cuenta de Google de administración para ver los pedidos.";
-    $("shopping").hidden=false;
-    $("shopping").href="login.html";
-    $("shopping").textContent="Volver a mi cuenta";
+    $("backToCustomer").lastChild.textContent="Volver a mi cuenta";
   }
   if(auth.unavailable)$("emailAccess").hidden=true;
   document.documentElement.classList.remove("restoring-account");

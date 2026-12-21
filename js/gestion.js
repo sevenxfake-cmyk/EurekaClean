@@ -236,7 +236,7 @@
       }
       if(ticket!==version)return;
       access=rights||data.access;
-      $("panelTitle").textContent=({orders:"Pedidos",catalog:"Inventario",inquiries:"Consultas",google:"Google",team:"Equipo"})[next];
+      $("panelTitle").textContent=access.admin?"Panel de administración":"Gestión de pedidos";
       $("sessionLabel").textContent=(access.key?"CLAVE DE GESTIÓN":roles[access.role][0].toUpperCase())+(access.name?" · "+access.name:"");
       for(const id of ["googleTab","team"])$(id).hidden=access.role!=="owner";
       $("catalog").hidden=!access.admin;
