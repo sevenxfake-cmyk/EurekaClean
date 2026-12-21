@@ -818,7 +818,7 @@
     productPreviewCodeEl.textContent = admin ? "Código · " + code : "";
     const edit = byId("detailEdit");
     edit.hidden = !admin;
-    if (admin) edit.href = "gestion.html?sku=" + encodeURIComponent(code);
+    if (admin) edit.href = "editor.html?sku=" + encodeURIComponent(code);
     else edit.removeAttribute("href");
   }
 
@@ -1078,7 +1078,7 @@
   }
 
   function isAdminSession(session) {
-    return false;
+    return session?.admin===true && session.provider==="google";
   }
 
   function isCustomerSession(session) {
@@ -1434,7 +1434,7 @@
             <div class="sale-money"><strong>S/ ${item.price}</strong><del>S/ ${item.originalPrice}</del></div>
             <span class="sale-saving">Ahorras S/ ${saved}</span>
           </div>
-          ${admin ? `<a class="sale-edit" href="gestion.html?sku=${encodeURIComponent(item.code)}">Editar producto</a>` : `
+          ${admin ? `<a class="sale-edit" href="editor.html?sku=${encodeURIComponent(item.code)}">Editar producto</a>` : `
           <div class="add-proforma-actions">
             <div class="add-qty-picker" role="group" aria-label="Cantidad de ${name}">
               <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">−</button>
@@ -1700,7 +1700,7 @@
             <h2 title="${name}">${name}</h2>
           </div>
           <div class="item-price"><strong>S/ ${item.price}</strong>${item.isPromotion ? `<del>S/ ${item.originalPrice}</del>` : ""}</div>
-          ${showCodes ? `<a href="gestion.html?sku=${encodeURIComponent(item.code)}" class="shop-primary edit-link">Editar producto</a>` : `
+          ${showCodes ? `<a href="editor.html?sku=${encodeURIComponent(item.code)}" class="shop-primary edit-link">Editar producto</a>` : `
           <div class="add-proforma-actions">
             <div class="add-qty-picker" aria-label="Cantidad a agregar">
               <button type="button" class="add-qty-btn" data-action="dec-add-qty" aria-label="Disminuir cantidad">−</button>

@@ -365,3 +365,5 @@ html body.page-editor #editorPanel:not(.d-none){grid-template-columns:clamp(200p
   box-shadow:var(--lift)
 }
 #editorProductPreviewModal #modalStatus[data-type=warning] {border-left-color:#d68425}
+
+@view-transition{navigation:none}

@@ -12,7 +12,6 @@
     admin:["Administrador","Gestiona pedidos, consultas, productos, precios y existencias."],
     owner:["Superadministrador","Tiene control total de la tienda, incluidos el equipo y la configuración de Google."]
   };
-  let categories=[];
   const latest=o=>o.log.filter(entry=>entry[2]).at(-1)?.[2]||"";
   const currentTab=()=>location.hash==="#catalogo"?"catalog":location.hash==="#consultas"?"inquiries":"orders";
   let tab=currentTab(),rows=[],page=0,selection=null,version=0;
@@ -58,14 +57,11 @@
     const metrics=tab==="inquiries"?[
       ["Consultas",rows.length],["Por responder",rows.filter(o=>!o.answered).length],
       ["Respondidas",rows.filter(o=>o.answered).length],["Con proforma",rows.filter(o=>o.attachment).length]
-    ]:tab==="orders"?[
+    ]:[
       ["Por atender",rows.filter(o=>o.status==="Nuevo").length],
       ["Atendidos",rows.filter(o=>["Atendido","Confirmado","En preparación"].includes(o.status)).length],
       ["Enviados",rows.filter(o=>["Enviado","En reparto"].includes(o.status)).length],
       ["Entregados",rows.filter(o=>o.status==="Entregado").length]
-    ]:[
-      ["Productos",rows.length],["Visibles",rows.filter(o=>o.active&&+o.price>0).length],
-      ["Sin precio",rows.filter(o=>+o.price===0).length],["Sin foto",rows.filter(o=>!o.image).length]
     ];
     $("stats").replaceChildren(...metrics.map(([label,value])=>{
       const card=node("section");card.append(node("span",label),node("strong",value));return card;
@@ -90,8 +86,7 @@
         return (!filter || filter===o.status) && normalize([o.id,o.subject,o.message,o.attachment?.serial,...Object.values(o.client)].join(" ")).includes(query);
       }
       if(orders && filter && filter!==o.status)return false;
-      if(!orders && filter && !({"Sin precio":+o.price===0,"Sin foto":!o.image,"Retirados":!o.active,"En oferta":o.discountPct>0})[filter])return false;
-      const text=orders?[o.id,o.serial,...Object.values(o.client),...o.log.map(i=>i[2]),...o.items.map(i=>i.name+" "+i.code)]:[o.name,o.code];
+      const text=[o.id,o.serial,...Object.values(o.client),...o.log.map(i=>i[2]),...o.items.map(i=>i.name+" "+i.code)];
       return normalize(text.join(" ")).includes(query);
     });
     const size=16;
@@ -128,10 +123,6 @@
         summary.append(node("b",o.items[0].name),node("span",(o.items.length>1?"y "+(o.items.length-1)+" más · ":"")+units+" unid. · "+o.serial));
         state.append(node("span",o.status,"pill "+style),node("span",latest(o)||(o.status==="Nuevo"?"Sin atender":"")));
         btn.append(title,summary,state,node("b",access.role==="warehouse"?units+" unid.":money(o.total)),node("span","›"));
-      }else{
-        title.append(node("b",o.name),node("span",o.code+" · "+(o.stock==null?"Stock por confirmar":o.stock+" en stock")+" · "+(o.image?"Con foto":"Foto pendiente")));
-        const state=!+o.price?"Sin precio":!o.active?"Retirado":o.discountPct?"−"+o.discountPct+"%":"Visible";
-        btn.append(title,node("span",state,"pill"),node("b",money(Math.round(Math.round(o.price*100)*(100-o.discountPct)/100))),node("span","›"));
       }
       btn.onclick=()=>detail(o);
       list.append(btn);
@@ -170,7 +161,7 @@
       controls.append(select,save,toggle,remove);
       row.append(info,controls);list.append(row);
     }
-    const actions={product:"Actualizó el inventario",replyInquiry:"Respondió una consulta",update:"Actualizó un pedido",grantAccess:"Autorizó una cuenta",removeAccess:"Retiró una cuenta",updateAccess:"Cambió permisos",googleConfigure:"Actualizó Google"};
+    const actions={editProducts:"Actualizó el inventario",product:"Actualizó el inventario",replyInquiry:"Respondió una consulta",update:"Actualizó un pedido",grantAccess:"Autorizó una cuenta",removeAccess:"Retiró una cuenta",updateAccess:"Cambió permisos",googleConfigure:"Actualizó Google"};
     $("events").replaceChildren(...events.map(e=>{
       const row=node("div",null,"item");
       const detail=e.detail.split(" · ").map(v=>Object.hasOwn(roles,v)?roles[v][0]:v).join(" · ");
@@ -215,6 +206,7 @@
   };
   $("googleTab").onclick=()=>refresh("google");
   async function refresh(next=tab){
+    if(next==="catalog"){location.replace("editor.html");return}
     const ticket=++version;
     $("message").textContent="Actualizando…";
     try{
@@ -225,14 +217,6 @@
         const result=await api(next);
         rights=result.access;
         data=next==="orders"?result.orders:result.inquiries.map(o=>({...o,status:o.answered?"Respondida":"Recibida"}));
-      }else{
-        const [{changes,access:permissions},base]=await Promise.all([api("catalog"),fetch("catalogo_exportado.json").then(r=>r.json())]);
-        rights=permissions;
-        categories=Object.entries(base).map(([key,g])=>[key,g.label]);
-        for(const [code,item] of Object.entries(changes)){
-          if(item.categoryKey && base[item.categoryKey])base[item.categoryKey].items.push({code});
-        }
-        data=Object.values(base).flatMap(group=>group.items.map(o=>({...o,revision:0,...changes[o.code]})));
       }
       if(ticket!==version)return;
       access=rights||data.access;
@@ -241,8 +225,7 @@
       for(const id of ["googleTab","team"])$(id).hidden=access.role!=="owner";
       $("catalog").hidden=!access.admin;
       $("inquiries").hidden=access.role==="warehouse";
-      $("inventory").hidden=next!=="catalog";
-      history.replaceState(null,"",next==="catalog"?"#catalogo":next==="team"?"#equipo":next==="google"?"#google":next==="inquiries"?"#consultas":location.pathname);
+      history.replaceState(null,"",next==="team"?"#equipo":next==="google"?"#google":next==="inquiries"?"#consultas":location.pathname);
       $("setup").hidden=next!=="google";
       $("members").hidden=next!=="team";
       $("work").hidden=next==="google"||next==="team";
@@ -256,13 +239,13 @@
       }else if(next!==tab || !$("filter").length){
         page=0;$("query").value="";
         const orders=next==="orders",inquiries=next==="inquiries";
-        $("filter").replaceChildren(new Option(orders||inquiries?"Todos los estados":"Todos los productos",""),
-          ...(inquiries?["Recibida","Respondida"]:orders?status:["Sin precio","Sin foto","Retirados","En oferta"]).map(s=>new Option(s,s)));
+        $("filter").replaceChildren(new Option("Todos los estados",""),
+          ...(inquiries?["Recibida","Respondida"]:status).map(s=>new Option(s,s)));
         if(orders && access.role!=="warehouse")$("filter").value="Nuevo";
-        $("query").placeholder=inquiries?"Buscar por consulta, cliente o proforma":orders?"Buscar pedido, proforma, cliente, producto o responsable":"Buscar por producto o código";
+        $("query").placeholder=inquiries?"Buscar por consulta, cliente o proforma":"Buscar pedido, proforma, cliente, producto o responsable";
       }
       rows=data;tab=next;
-      for(const id of ["orders","inquiries","catalog","team"]) $(id).setAttribute("aria-pressed",String(id===tab));
+      for(const id of ["orders","inquiries","team"]) $(id).setAttribute("aria-pressed",String(id===tab));
       $("login").hidden=true;
       $("panel").hidden=$("logout").hidden=false;
       $("message").textContent="";
@@ -365,37 +348,6 @@
       const notes=field("Notas internas",node("textarea"),"notes");notes.maxLength=800;notes.value=o.notes;
       handling.append(notes.parentElement);
       }
-    }else{
-      $("caption").textContent=o.create?"Nuevo producto":o.code;
-      if(o.create){
-        Object.assign(field("Código interno",node("input"),"newCode"),{required:true,maxLength:40,placeholder:"Ej. EC-1001"});
-        const category=field("Categoría",node("select"),"category");
-        for(const [id,label] of categories)category.add(new Option(label,id));
-      }
-      Object.assign(field("Nombre del producto",node("input"),"productName"),{required:true,value:o.name,maxLength:120,minLength:2});
-      Object.assign(field("Existencias disponibles (opcional)",node("input"),"stock"),{type:"number",min:0,max:999999,value:o.stock??"",placeholder:"Por confirmar"});
-      box.append(node("p","Con cero unidades se retira de la tienda. Para volver a publicarlo, repón el stock y elige Visible."));
-      box.append(node("p","Estos cambios se publican en la tienda. El catálogo puede tardar unos segundos en actualizarse."));
-      const price=field("Precio base en soles",node("input"),"price");
-      Object.assign(price,{type:"number",step:"0.01",min:0,required:true,value:o.price});
-      const discount=field("Descuento (%)",node("input"),"discount");
-      Object.assign(discount,{type:"number",min:0,max:90,required:true,value:o.discountPct});
-      const photo=field("Foto del producto (URL HTTPS)",node("input"),"photo");
-      const local=o.image.startsWith("img/productos/");
-      Object.assign(photo,{type:"url",maxLength:600,value:local?new URL(o.image,location.href).href:o.image,placeholder:"https://…"});
-      const preview=node("img",null,"preview");preview.alt="Vista previa de la foto";
-      preview.referrerPolicy="no-referrer";preview.hidden=true;
-      preview.onload=()=>preview.hidden=false;
-      preview.onerror=()=>preview.hidden=true;
-      box.append(preview);
-      photo.onchange=()=>{
-        preview.hidden=true;
-        if(photo.value.startsWith("https://"))preview.src=photo.value;
-      };
-      photo.onchange();
-      const select=field("Publicación",node("select"),"visible");
-      select.add(new Option("Visible con precio válido","1"));select.add(new Option("Retirado","0"));
-      select.value=o.active?"1":"0";
     }
     $("details").showModal();
     $("details").scrollTop=0;
@@ -411,16 +363,11 @@
         const state=$("state").value;
         if(state!==o.status && ["Cancelado","Entregado"].includes(state) && !confirm("Marcar como "+state+". El estado quedará cerrado. ¿Continuar?"))return;
         await api("update",{id:o.id,revision:o.revision,status:state,operator:$("operator").value.trim(),notes:$("notes")?.value});
-      }else{
-        await api("product",{code:o.create?$("newCode").value.trim().toUpperCase():o.code,create:!!o.create,categoryKey:$("category")?.value,
-          name:$("productName").value.trim(),stock:$("stock").value===""?null:+$("stock").value,revision:o.revision,price:+$("price").value,discountPct:+$("discount").value,image:$("photo").value,active:$("visible").value==="1"});
       }
-      if(tab==="catalog")try{localStorage.setItem("eurekaclean_catalog_sync_v2",String(Date.now()))}catch{}
       $("details").close();await refresh();
     }catch(err){$("feedback").textContent=err.message}
     finally{$("save").disabled=false}
   };
-  $("newProduct").onclick=()=>detail({create:true,revision:0,price:"",discountPct:0,name:"",image:"",active:true});
   $("close").onclick=()=>$("details").close();
   $("logout").onclick=async()=>{
     try{
@@ -434,7 +381,8 @@
   $("query").oninput=$("filter").onchange=()=>{page=0;render()};
   $("prev").onclick=()=>{page--;render()};
   $("next").onclick=()=>{page++;render()};
-  for(const id of ["orders","inquiries","catalog","team"])$(id).onclick=()=>refresh(id);
+  for(const id of ["orders","inquiries","team"])$(id).onclick=()=>refresh(id);
+  $("catalog").onclick=()=>location.assign("editor.html");
   $("reload").onclick=()=>refresh();
   window.addEventListener("storage",e=>{if(e.key==="ec.accountChange"){clearPanel();refresh()}});
   window.addEventListener("hashchange",()=>refresh(currentTab()));

@@ -108,10 +108,11 @@ function updateProduct(db,b){
   check((prev?.revision||0)===b.revision,409,"Otro usuario editó este producto. Actualiza el panel.");
   const {price,discountPct,active}=b;
   const image=clean(b.image,600);
-  check(!image||/^https:\/\/[^\s<>"']+$/i.test(image),400,"Usa una dirección HTTPS válida para la foto.");
-  check(Number.isFinite(price)&&price>=0&&price<=1000000&&Number.isInteger(discountPct)&&discountPct>=0&&discountPct<=90
+  const localPhoto=/^img\/productos\/[a-zA-Z0-9_-]+\.(?:avif|webp|png|jpe?g)$/i.test(image);
+  check(!image||localPhoto||/^https:\/\/[^\s<>"']+$/i.test(image),400,"Usa una dirección HTTPS válida para la foto.");
+  check(Number.isFinite(price)&&price>=0&&price<=1000000&&Number.isFinite(discountPct)&&Number(discountPct.toFixed(2))===discountPct&&discountPct>=0&&discountPct<=90
     &&typeof active==="boolean"&&(!active||Math.round(price*100*(100-discountPct)/100)>0),400,"Verifica el precio y el descuento.");
-  if(image){
+  if(image && !localPhoto){
     let url;
     try{url=new URL(image)}catch{}
     check(url && url.protocol==="https:" && !url.username && !url.password,400,"Revisa la dirección de la foto.");
@@ -126,6 +127,9 @@ function updateProduct(db,b){
     change.categoryKey=categoryKey;
     change.description="Categoria origen: "+catalog[categoryKey].label;
   }
+  const description=clean(b.description??previous.description??change.description,600);
+  check(!/[<>]/.test(description),400,"Revisa la descripción del producto.");
+  if(description || b.description!==undefined)change.description=description;
   const stock=b.stock===undefined?previous.stock:b.stock;
   if(stock!=null){
     check(Number.isInteger(stock)&&stock>=0&&stock<=999999,400,"Revisa las existencias.");
@@ -134,6 +138,21 @@ function updateProduct(db,b){
   }
   db.prepare("INSERT OR REPLACE INTO changes VALUES (?,?,?)").run(b.code,JSON.stringify(change),b.revision+1);
   return {data:{...change,revision:b.revision+1},write:true};
+}
+// La instantánea solo se publica cuando todas las revisiones del lote coinciden.
+function editProducts(db,b){
+  check(Array.isArray(b.rows) && b.rows.length>0 && b.rows.length<=50);
+  const changes={};
+  for(const row of b.rows){
+    check(row && typeof row.code==="string" && !Object.hasOwn(changes,row.code));
+    try{
+      changes[row.code]=updateProduct(db,row).data;
+    }catch(error){
+      if(error.publicStatus)error.message=row.code.slice(0,40)+" · "+error.message;
+      throw error;
+    }
+  }
+  return {data:{changes},write:true,detail:b.rows.length+" productos"};
 }
 function quoteClient(b){
   const name=clean(b.customerName), phone=clean(b.customerPhone,18).replace(/\D/g,"");
@@ -252,13 +271,13 @@ function workplace(db,b,req){
   const operations=new Map([
     ["orders",listOrders],["update",changeOrder],["inquiries",inbox],["replyInquiry",replyInquiry],
     ["team",team],["grantAccess",grantAccess],["removeAccess",updateAccess],["updateAccess",updateAccess],
-    ["product",updateProduct],["catalog",db=>({data:{changes:patches(db)}})],
+    ["product",updateProduct],["editProducts",editProducts],["catalog",db=>({data:{changes:patches(db)}})],
     ["googleSettings",db=>({data:{client:settings(db)}})],["googleConfigure",setClient]
   ]);
   const op=operations.get(b.action);
   check(op);
   if(teamActions.includes(b.action)||b.action.startsWith("google"))check(role==="owner",401,"Se requiere acceso de superadministrador.");
-  if(["catalog","product"].includes(b.action))check(access.admin,401,"Se requiere acceso de administrador.");
+  if(["catalog","product","editProducts"].includes(b.action))check(access.admin,401,"Se requiere acceso de administrador.");
   if(warehouse)check(["orders","update"].includes(b.action),401,"Acceso limitado a despachos.");
   const result=op(db,b,key?null:actor);
   if(result.write){
@@ -631,11 +650,37 @@ async function googleReturn(req,res){
   res.setHeader("Location",result==="admin"?"/gestion.html":"/login.html?google="+result);
   return res.status(303).end();
 }
+// La foto se guarda separada de SQLite y se sirve como una imagen de catálogo.
+async function savePhoto(req,b){
+  await transaction(db=>{
+    const actor=staffMember(db,member(db,req));
+    check(["admin","owner"].includes(actor?.role),401,"Acceso de administración requerido.");
+    return {};
+  });
+  check(typeof b.image==="string" && b.image.length<=550000 &&
+    /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(b.image),400,"Imagen WebP no válida.");
+  const bytes=Buffer.from(b.image.split(",")[1],"base64");
+  check(bytes.length>=20 && bytes.toString("latin1",0,4)==="RIFF" && bytes.readUInt32LE(4)===bytes.length-8 &&
+    bytes.toString("latin1",8,12)==="WEBP" && ["VP8 ","VP8L","VP8X"].includes(bytes.toString("latin1",12,16)),
+    400,"El formato de la imagen es incorrecto.");
+  const id=randomUUID();
+  await put("catalogo/"+id+".webp",bytes,{access:"private",addRandomSuffix:false,contentType:"image/webp"});
+  return {url:"https://"+req.headers.host+"/api/gestion?photo="+id};
+}
 export default async function handler(req,res){
   res.setHeader("Cache-Control","private, no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
   try {
     check(secret?.length>=24 && process.env.BLOB_READ_WRITE_TOKEN,503,"El servicio comercial aún no está configurado.");
+    if(req.method==="GET" && req.query?.photo){
+      const id=req.query.photo;
+      check(typeof id==="string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id),404);
+      const photo=await get("catalogo/"+id+".webp",{access:"private"});
+      check(photo?.statusCode===200,404,"Imagen no encontrada.");
+      res.setHeader("Content-Type","image/webp");
+      res.setHeader("Cache-Control","public, max-age=31536000, immutable");
+      return res.status(200).end(Buffer.from(await new Response(photo.stream).arrayBuffer()));
+    }
     if(req.method==="GET" && req.query?.catalog==="1"){
       return res.status(200).json(await transaction(db=>{
         const prices=patches(db);
@@ -652,6 +697,7 @@ export default async function handler(req,res){
     }
     check(req.headers.origin==="https://"+req.headers.host && /^application\/json\b/i.test(req.headers["content-type"]||""),403,"Origen no autorizado.");
     const b=req.body;
+    if(b?.action==="savePhoto")return res.status(200).json(await savePhoto(req,b));
     check(b && typeof b.action==="string" && JSON.stringify(b).length<120000);
     const customer=await accountAction(req,res,b);
     if(customer)return res.status(200).json(customer);

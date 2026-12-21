@@ -7,9 +7,9 @@ delete process.env.VERCEL_ENV;
 // Ejecución local desde la raíz del proyecto con node --test tests/gestion.test.mjs
 // Sustituir únicamente el proveedor de objetos. Se mantiene SQLite y el controlador real.
 const src=readFileSync("api/gestion.mjs","utf8").replace('import {get,put} from "@vercel/blob";',`
-let snap=null,version=0;
-async function get(){return snap && {statusCode:200,stream:snap,blob:{etag:String(version)}}}
-async function put(path,buf,opts){
+let snap=null,version=0;const photos=new Map();
+async function get(path){if(photos.has(path))return {statusCode:200,stream:photos.get(path)};return snap && {statusCode:200,stream:snap,blob:{etag:String(version)}}}
+async function put(path,buf,opts){if(path.startsWith("catalogo/")){photos.set(path,buf);return}
  await new Promise(r=>setTimeout(r,5));
  if(snap && opts.ifMatch!==String(version))throw Error('precondition failed');
  snap=buf;version++;
@@ -332,6 +332,9 @@ await call("submit",{...draft,id:"prf_1234567890124_8"});
 await call("emailRegister",{...credentials,email:identity.email});
 assert.equal((await call("customerMe")).user.staff,false);
 await call("orders",{admin:true,email:identity.email},401);
+await call("editProducts",{rows:[edit]},401);
+await call("savePhoto",{image:""},401);
+await call("catalog",{},401);
 await call("customerExit");
 await login({...identity,nonce:(await call("googleStart")).nonce,email_verified:false},401);
 await login({nonce:(await call("googleStart")).nonce,email:"other@gmail.com"});
@@ -347,7 +350,27 @@ const selected=pendingOrders.orders[0];
 await call("update",{id:selected.id,status:"Atendido",revision:selected.revision,operator:"Otra persona"});
 assert.equal((await call("orders")).orders.find(o=>o.id===selected.id).log.at(-1)[2],identity.name);
 await call("inquiries");
-await call("catalog");
+// Un lote fallido no cambia los precios ni las revisiones de las demás filas.
+const localImage={...edit,name:"Nuevo nombre",image:"img/productos/UNI00026.png",stock:11,description:"Unidad",discountPct:12.5};
+await call("editProducts",{rows:[localImage,{...product,revision:4}]},409);
+assert.equal((await call("catalog")).changes[item.code],undefined);
+await call("editProducts",{rows:[{...localImage,image:"img/productos/../otra.jpg"}]},400);
+await call("editProducts",{rows:[localImage,product]});
+const savedItems=(await call("catalog")).changes;
+assert.equal(savedItems[item.code].stock,11);
+assert.equal(savedItems[item.code].description,"Unidad");
+assert.equal(savedItems[item.code].discountPct,12.5);
+assert.equal(savedItems[product.code].revision,1);
+await call("editProducts",{rows:[localImage]},409);
+await call("savePhoto",{image:"data:image/webp;base64,AAAA"},400);
+const webp=Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA","base64");
+const picture=await call("savePhoto",{image:"data:image/webp;base64,"+webp.toString("base64")});
+const photoId=new URL(picture.url).searchParams.get("photo");
+const photoRes={status(n){this.code=n;return this},setHeader(){},end(data){this.bytes=data}};
+await accounts({method:"GET",query:{photo:photoId},headers:{}},photoRes);
+assert.equal(photoRes.code,200);
+assert.deepEqual(photoRes.bytes,webp);
+console.log("OK editor de catálogo, imágenes, lotes y control de revisiones");
 for(const action of ["team","grantAccess","googleConfigure"])await call(action,{},401);
 await call("customerExit");
 await call("orders",{},401);
