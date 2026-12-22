@@ -2038,7 +2038,16 @@
     });
   }
 
+  // Evita iniciar una transición de la tienda al panel privado, que no la admite.
+  const editorNavigation = document.createElement("style");
+  editorNavigation.textContent = "@view-transition{navigation:none}";
+  function syncEditorNavigation() {
+    if (isAdminSession(getSession())) document.head.append(editorNavigation);
+    else editorNavigation.remove();
+  }
+  syncEditorNavigation();
   function refreshSessionView() {
+    syncEditorNavigation();
     updateProformaButton();
     if (!catalogReady) return;
     renderPromoCarousel();
